@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { isAbort } from "../lib/errors";
 import type { Entry } from "./workspace/entries";
 
 /** An address for a blob, given back when the blob changes or the component goes. */
@@ -97,6 +98,25 @@ export function useRestart(): () => AbortSignal {
     controller.current = new AbortController();
     return controller.current.signal;
   };
+}
+
+/** Something that is made again a moment after `key` changes. What was made before stays until then. */
+export function useMade<T>(make: (signal: AbortSignal) => Promise<T>, key: string, active = true): { made: T | null; busy: boolean; failed: boolean } {
+  const [state, setState] = useState<{ made: T | null; busy: boolean; failed: boolean }>({ made: null, busy: true, failed: false });
+  const settled = useDebounced(key, 200);
+  const latest = useRef(make);
+  latest.current = make;
+  useEffect(() => {
+    if (!active) return;
+    const controller = new AbortController();
+    setState((now) => ({ ...now, busy: true, failed: false }));
+    latest.current(controller.signal).then(
+      (made) => { if (!controller.signal.aborted) setState({ made, busy: false, failed: false }); },
+      (error: unknown) => { if (!isAbort(error) && !controller.signal.aborted) setState({ made: null, busy: false, failed: true }); },
+    );
+    return () => controller.abort();
+  }, [settled, active]);
+  return state;
 }
 
 /** Files that are pasted anywhere on the page. */

@@ -15,7 +15,7 @@ import FileTextOutlined from "uireload/icons/FileTextOutlined";
 import { navigate } from "../../app/router";
 import { handOver, setUnsaved } from "../../app/session";
 import { download } from "../../lib/download";
-import { groupOf, shownByBrowsers } from "../../lib/fileType";
+import { groupOf, isInput, shownByBrowsers, type InputKind } from "../../lib/fileType";
 import { formatBytes, percentChange } from "../../lib/format";
 import { uniqueNames } from "../../lib/names";
 import { T } from "../../text/en";
@@ -67,11 +67,12 @@ export function Results({ tool, files, failed, stale, tabs, picked, onPick, sect
   };
 
   // A protected result cannot be opened by the others, and a good file is of no use to a tool for locked or damaged ones.
-  const next = tool.locks ? [] : toolsFor(files.map(({ kind }) => groupOf(kind))).filter((other) => other !== tool && !other.takes);
+  const kinds = files.map(({ kind }) => kind);
+  const next = tool.locks || !kinds.every(isInput) ? [] : toolsFor(kinds.map(groupOf)).filter((other) => other !== tool && !other.takes);
   const go = (id: string) => {
     const target = next.find((other) => other.id === id);
     if (!target) return;
-    handOver(files.map(({ blob, kind, origin }, i) => ({ ...makeWorkFile(names[i]!, blob, kind), ...(origin ? { origin } : {}) })));
+    handOver(files.map(({ blob, kind, origin }, i) => ({ ...makeWorkFile(names[i]!, blob, kind as InputKind), ...(origin ? { origin } : {}) })));
     setUnsaved(false);
     navigate(toolPath(target));
   };

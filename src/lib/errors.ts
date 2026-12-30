@@ -11,6 +11,8 @@ export type ErrorCode =
   | "no-pages"
   | "no-pictures"
   | "only-small-pictures"
+  | "no-raw-preview"
+  | "odd-psd"
   | "cant-write"
   | "old-browser"
   | "internal";

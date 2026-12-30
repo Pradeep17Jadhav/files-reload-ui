@@ -1,6 +1,6 @@
 import type { Op } from "../engines/image/types";
 import { errorCode, type ErrorCode } from "./errors";
-import { detect, type FileKind, type ImageKind } from "./fileType";
+import { detect, type ImageKind, type InputKind } from "./fileType";
 
 /** Where a picture came from. Edits made one after the other are all done on these pixels, and written once. */
 export interface ImageOrigin {
@@ -20,7 +20,7 @@ export interface WorkFile {
   name: string;
   file: Blob;
   size: number;
-  kind: FileKind;
+  kind: InputKind;
   error?: ErrorCode;
   /** For a picture that was edited by another tool just before. */
   origin?: ImageOrigin;
@@ -30,7 +30,7 @@ export interface WorkFile {
 }
 
 let next = 1;
-export const makeWorkFile = (name: string, file: Blob, kind: FileKind): WorkFile =>
+export const makeWorkFile = (name: string, file: Blob, kind: InputKind): WorkFile =>
   ({ id: `f${next++}`, name, file, size: file.size, kind, page: 0, svgWidth: null });
 
 export const makeWorkFiles = (files: readonly File[]): Promise<WorkFile[]> =>

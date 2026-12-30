@@ -12,6 +12,32 @@ declare module "gifenc" {
     bytes(): Uint8Array;
   };
 }
+declare module "imagetracerjs" {
+  const tracer: { imagedataToSVG(image: ImageData, options: Record<string, number | boolean>): string };
+  export default tracer;
+}
 declare module "*.mjs" {
   export const HEADERS: Record<string, string>;
+}
+declare module "tesseract.js-core/tesseract-core-simd-lstm.js" {
+  interface Engine {
+    Init(path: null, languages: string, mode: number): number;
+    SetImageFile(exif: number, angle: number): number;
+    Recognize(monitor: null): number;
+    GetJSONText(): string;
+    GetUTF8Text(): string;
+    MeanTextConf(): number;
+    Clear(): void;
+    End(): void;
+  }
+  interface Core {
+    FS: { writeFile(path: string, data: Uint8Array): void };
+    TessBaseAPI: new () => Engine;
+  }
+  export default function create(options: {
+    wasmBinary: ArrayBuffer;
+    print(text: string): void;
+    printErr(text: string): void;
+    TesseractProgress(percent: number): void;
+  }): Promise<Core>;
 }

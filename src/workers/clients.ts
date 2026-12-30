@@ -1,9 +1,13 @@
+import type { TraceOptions } from "../engines/image/trace";
 import type { ImageInfo, ImageOutput, ImageResult, ImageSource, Op } from "../engines/image/types";
 import type { PageSize, PdfInfo, Takes } from "../engines/pdf/types";
-import type { Area } from "../lib/geometry";
+import type { Area, Quad, Size } from "../lib/geometry";
 import { drawSvg } from "../lib/svg";
 import { plainOrigin, type ImageOrigin, type WorkFile } from "../lib/workFiles";
+import type { Language } from "../engines/ocr/languages";
+import type { ReadPage } from "../engines/ocr/recognize";
 import type { ImageJobs } from "./image.worker";
+import type { OcrJobs } from "./ocr.worker";
 import type { PdfJobs } from "./pdf.worker";
 import { WorkerPool, type RunOptions } from "./pool";
 import type { ZipJobs } from "./zip.worker";
@@ -21,7 +25,12 @@ const imagePool = new WorkerPool<ImageJobs>(imageWorker, few);
 /** Previews have a worker of their own, so that they never wait for a batch. */
 const previewPool = new WorkerPool<ImageJobs>(imageWorker, () => 1);
 const pdfPool = new WorkerPool<PdfJobs>(pdfWorker, () => Math.min(2, few()));
+/** Kept for a minute, since loading a language takes a moment. */
+const ocrPool = new WorkerPool<OcrJobs>(() => new Worker(new URL("./ocr.worker.ts", import.meta.url), { type: "module", name: "ocr" }), few, 60_000);
 const zipPool = new WorkerPool<ZipJobs>(zipWorker, () => 1, 1000);
+
+/** How many pages can be read at the same time. */
+export const readersAtOnce = few;
 
 const isHeavy = (bytes: number) => bytes > 25_000_000;
 
@@ -49,6 +58,24 @@ export async function findFaces(work: WorkFile, { signal }: { signal: AbortSigna
   return imagePool.run("faces", source, { ...options, signal });
 }
 
+/** The corners of a sheet of paper in a photo, or `null` when none was found. */
+export async function findSheet(work: WorkFile, { signal }: { signal: AbortSignal }): Promise<Quad | null> {
+  const { source, ...options } = await toSource(plainOrigin(work));
+  return imagePool.run("sheet", source, { ...options, signal });
+}
+
+/** What stands out in a picture, as white with an opacity. */
+export async function findCutout(work: WorkFile, { signal }: { signal: AbortSignal }): Promise<Blob> {
+  const { source, ...options } = await toSource(plainOrigin(work));
+  return imagePool.run("cutout", source, { ...options, signal });
+}
+
+/** A picture as a drawing made of shapes (SVG). */
+export async function traceImage(work: WorkFile, options: TraceOptions, run: RunOptions): Promise<Blob> {
+  const { source, ...more } = await toSource(plainOrigin(work));
+  return imagePool.run("trace", { source, options }, { ...run, ...more });
+}
+
 export interface ImageRequest {
   origin: ImageOrigin;
   ops: Op[];
@@ -74,6 +101,9 @@ export const runPdf = <Name extends PdfJobName>(name: Name, input: PdfInput<Name
   const { size = "file" in input ? (input.file as Blob).size : 0, ...rest } = options;
   return pdfPool.run(name, input, { ...rest, heavy: isHeavy(size) });
 };
+
+/** Reads the words in a JPG or a PNG. */
+export const readWords = (picture: Blob, size: Size, languages: Language[], options: RunOptions): Promise<ReadPage> => ocrPool.run("read", { picture, size, languages }, options);
 
 export const inspectPdf = (file: Blob, takes: Takes | null = null): Promise<PdfInfo | null> => runPdf("inspect", { file, takes });
 

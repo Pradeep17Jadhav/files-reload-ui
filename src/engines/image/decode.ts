@@ -25,6 +25,30 @@ async function decodeTiff(data: Blob, page: number): Promise<{ image: Surface; p
   return { image, pages: ifds.length };
 }
 
+/** The whole picture that Photoshop keeps beside the layers. */
+async function decodePsd(data: Blob): Promise<Surface> {
+  const bytes = await data.arrayBuffer();
+  const v = new DataView(bytes);
+  if (bytes.byteLength < 26) throw new AppError("damaged");
+  checkSize(v.getUint32(18), v.getUint32(14));
+  const { initializeCanvas, readPsd } = await import("ag-psd");
+  // It asks for a canvas of a page, and there is none in a worker.
+  initializeCanvas((width, height) => new OffscreenCanvas(width, height) as unknown as HTMLCanvasElement, (width, height) => new ImageData(width, height));
+  let picture;
+  try {
+    picture = readPsd(bytes, { skipLayerImageData: true, skipThumbnail: true, skipLinkedFilesData: true, useImageData: true, imageResourcesWhitelist: [] }).imageData;
+  } catch {
+    throw new AppError("odd-psd");
+  }
+  if (!picture) throw new AppError("odd-psd");
+  const { width, height } = picture;
+  // Files with 16 or 32 bits for each color.
+  const rgba = picture.data instanceof Uint16Array ? Uint8ClampedArray.from(picture.data, (value) => value / 257)
+    : picture.data instanceof Float32Array ? Uint8ClampedArray.from(picture.data, (value, i) => 255 * (i % 4 === 3 ? value : value ** (1 / 2.2)))
+    : new Uint8ClampedArray(picture.data);
+  return fromPixels(new ImageData(rgba, width, height));
+}
+
 /** Turns a picture the way its EXIF number says. Browsers do this themselves for their own formats. */
 function orient(source: Surface, orientation: number): Surface {
   if (orientation <= 1 || orientation > 8) return source;
@@ -76,6 +100,13 @@ export async function decode(source: ImageSource): Promise<{ image: Surface; pag
     return { image, pages: 1 };
   }
   if (kind === "tiff") return decodeTiff(data, source.page ?? 0);
+  if (kind === "psd") return { image: await decodePsd(data), pages: 1 };
+  if (kind === "raw") {
+    const { rawPreview } = await import("./raw");
+    const { jpg, orientation } = rawPreview(await bytesOf(data));
+    const { image } = await decode({ data: new Blob([jpg], { type: MIME.jpg }), kind: "jpg" });
+    return { image: orient(image, orientation), pages: 1 };
+  }
   // The size sits near the start, except in a JPEG with a large preview inside.
   const size = readSize(await bytesOf(data.slice(0, 1_000_000)), kind);
   if (size) checkSize(size.width, size.height);

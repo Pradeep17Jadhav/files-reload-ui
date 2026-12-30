@@ -4,7 +4,7 @@ import { bytesOf } from "../../lib/blobs";
 import { AppError } from "../../lib/errors";
 import { scaledSize } from "../../lib/geometry";
 import { countTo } from "../../lib/lists";
-import type { PageArea, PageSize } from "./types";
+import type { PageArea, PageSize, PageWord } from "./types";
 
 let engine: Promise<WrappedPdfiumModule> | undefined;
 
@@ -24,6 +24,9 @@ const FPDF_REVERSE_BYTE_ORDER = 0x10;
 const FPDF_ERR_PASSWORD = 4;
 
 const MAX_SIDE = 16_000;
+/** Positions come as whole numbers, so a page is measured in small steps. */
+const GRID = 100_000;
+const ALONE = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}]/u;
 
 export class PdfiumDocument {
   /** PDFium draws the answers in a form only through this. */
@@ -95,6 +98,60 @@ export class PdfiumDocument {
     return sizes;
   }
 
+  /** The words of a page in reading order, as the file has them. A scan has none. */
+  words(index: number): PageWord[] {
+    const { m } = this;
+    const { malloc, free } = m.pdfium.wasmExports;
+    const page = m.FPDF_LoadPage(this.doc, index);
+    if (!page) return [];
+    const content = m.FPDFText_LoadPage(page);
+    const numbers = malloc(40);
+    const place = this.placeOn(page, numbers + 32);
+    const words: PageWord[] = [];
+    let word: { text: string; x1: number; y1: number; x2: number; y2: number } | null = null;
+    let line = 0;
+    const finish = () => {
+      if (word) words.push({ text: word.text, line, x: word.x1, y: word.y1, width: word.x2 - word.x1, height: word.y2 - word.y1 });
+      word = null;
+    };
+    const count = m.FPDFText_CountChars(content);
+    for (let i = 0; i < count; i++) {
+      const code = m.FPDFText_GetUnicode(content, i);
+      // 2 stands for a hyphen at the end of a line.
+      const letter = code === 2 ? "-" : String.fromCodePoint(code);
+      if (code !== 2 && (code < 32 || /\s/.test(letter))) {
+        finish();
+        if (code === 10) line++;
+        continue;
+      }
+      m.FPDFText_GetCharBox(content, i, numbers, numbers + 8, numbers + 16, numbers + 24);
+      const v = new DataView(heap(m).buffer, numbers, 32);
+      const [a, b] = [place(v.getFloat64(0, true), v.getFloat64(24, true)), place(v.getFloat64(8, true), v.getFloat64(16, true))];
+      const [x1, y1, x2, y2] = [Math.min(a.x, b.x), Math.min(a.y, b.y), Math.max(a.x, b.x), Math.max(a.y, b.y)];
+      // These scripts have no spaces, so each letter stands for itself.
+      if (ALONE.test(letter)) finish();
+      word = word
+        ? { text: word.text + letter, x1: Math.min(word.x1, x1), y1: Math.min(word.y1, y1), x2: Math.max(word.x2, x2), y2: Math.max(word.y2, y2) }
+        : { text: letter, x1, y1, x2, y2 };
+      if (ALONE.test(letter)) finish();
+    }
+    finish();
+    free(numbers);
+    m.FPDFText_ClosePage(content);
+    m.FPDF_ClosePage(page);
+    return words;
+  }
+
+  /** From a point in the file to its place on the page as it is seen, as parts of it. */
+  private placeOn(page: number, room: number): (x: number, y: number) => { x: number; y: number } {
+    const { m } = this;
+    return (x, y) => {
+      m.FPDF_PageToDevice(page, 0, 0, GRID, GRID, 0, x, y, room, room + 4);
+      const at = new DataView(heap(m).buffer, room, 8);
+      return { x: at.getInt32(0, true) / GRID, y: at.getInt32(4, true) / GRID };
+    };
+  }
+
   /** Every place of some words, ignoring capitals. */
   find(text: string): PageArea[] {
     const { m } = this;
@@ -103,11 +160,11 @@ export class PdfiumDocument {
     const words = malloc(text.length * 2 + 2);
     const numbers = malloc(40);
     heap(m).set(new Uint8Array(Uint16Array.from([...Array.from(text, (_, i) => text.charCodeAt(i)), 0]).buffer), words);
-    const GRID = 100_000; // Positions come as whole numbers, so the page is measured in small steps.
     for (let index = 0; index < this.pageCount; index++) {
       const page = m.FPDF_LoadPage(this.doc, index);
       if (!page) continue;
       const content = m.FPDFText_LoadPage(page);
+      const place = this.placeOn(page, numbers + 32);
       const search = m.FPDFText_FindStart(content, words, 0, 0);
       while (m.FPDFText_FindNext(search)) {
         const count = m.FPDFText_CountRects(content, m.FPDFText_GetSchResultIndex(search), m.FPDFText_GetSchCount(search));
@@ -115,14 +172,8 @@ export class PdfiumDocument {
           m.FPDFText_GetRect(content, i, numbers, numbers + 8, numbers + 16, numbers + 24);
           const v = new DataView(heap(m).buffer, numbers, 40);
           const [left, top, right, bottom] = [0, 8, 16, 24].map((at) => v.getFloat64(at, true)) as [number, number, number, number];
-          const seen = (x: number, y: number): [number, number] => {
-            m.FPDF_PageToDevice(page, 0, 0, GRID, GRID, 0, x, y, numbers + 32, numbers + 36);
-            const at = new DataView(heap(m).buffer, numbers + 32, 8);
-            return [at.getInt32(0, true) / GRID, at.getInt32(4, true) / GRID];
-          };
-          const [x1, y1] = seen(left, top);
-          const [x2, y2] = seen(right, bottom);
-          found.push({ page: index, x: Math.min(x1, x2), y: Math.min(y1, y2), width: Math.abs(x1 - x2), height: Math.abs(y1 - y2) });
+          const [a, b] = [place(left, top), place(right, bottom)];
+          found.push({ page: index, x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), width: Math.abs(a.x - b.x), height: Math.abs(a.y - b.y) });
         }
       }
       m.FPDFText_FindClose(search);

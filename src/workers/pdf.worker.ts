@@ -1,10 +1,13 @@
 import type { PdfiumDocument } from "../engines/pdf/pdfium";
 import type {
-  CompressLevel, FormAnswers, MergePart, PageArea, PageImageOptions, PageLayout, PageNumberOptions, PageResize, PageSize, PdfDetails,
+  CompressLevel, FormAnswers, MergePart, NewField, PageArea, PageImageOptions, PageLayout, PageNumberOptions, PageResize, PageSize, PdfDetails,
   PdfWatermarkOptions, PlannedPage, Takes,
 } from "../engines/pdf/types";
 import type { ImageSource } from "../engines/image/types";
+import type { ComparedPair, ReportWords } from "../engines/pdf/compare";
+import type { PageWords } from "../engines/pdf/textLayer";
 import type { Area } from "../lib/geometry";
+import { countTo } from "../lib/lists";
 import { serve } from "./serve";
 
 interface JobOnFile {
@@ -68,8 +71,14 @@ const jobs = serve({
     const onPages = await (await pdfium()).PdfiumDocument.use(file, (doc) => doc.find(text));
     return [...onPages, ...await (await redact()).findInNotes(file, text)];
   },
+  words: async ({ file }: JobOnFile) => (await pdfium()).PdfiumDocument.use(file, (doc) => countTo(doc.pageCount).map((page) => doc.words(page))),
+  textLayer: async ({ file, pages: list }: JobOnFile & { pages: PageWords[] }) => (await import("../engines/pdf/textLayer")).addTextLayer(file, list),
+  compare: async ({ file, other }: JobOnFile & { other: Blob }, { progress }) => (await import("../engines/pdf/compare")).comparePdfs(file, other, progress),
+  compareReport: async ({ file, other, pairs, words }: JobOnFile & { other: Blob; pairs: ComparedPair[]; words: ReportWords }, { progress }) =>
+    (await import("../engines/pdf/compare")).compareReport(file, other, pairs, words, progress),
   redact: async ({ file, areas }: JobOnFile & { areas: PageArea[] }, { progress }) => (await redact()).redactPdf(file, areas, progress),
   form: async ({ file }: JobOnFile) => (await forms()).readForm(file),
+  createForm: async ({ file, fields }: JobOnFile & { fields: NewField[] }) => (await import("../engines/pdf/createForm")).createForm(file, fields),
   fill: async ({ file, answers, fixed }: JobOnFile & { answers: FormAnswers; fixed: boolean }) => (await forms()).fillForm(file, answers, fixed),
   details: async ({ file }: JobOnFile) => (await details()).readDetails(file),
   setDetails: async ({ file, details: next }: JobOnFile & { details: PdfDetails | null }) => (await details()).writeDetails(file, next),

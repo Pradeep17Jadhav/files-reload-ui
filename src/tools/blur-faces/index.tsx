@@ -4,18 +4,16 @@ import { Button } from "uireload/components/button";
 import { Switch } from "uireload/components/switch";
 import { Text } from "uireload/components/text";
 import { BoxButtons } from "../../components/BoxButtons";
-import { areasOf, BoxEditor, newBoxId, type Box } from "../../components/BoxEditor";
+import { areasOf, newBoxId, type Box } from "../../components/BoxEditor";
 import { ChoiceRadios, ColorField, SliderField } from "../../components/fields";
 import { useFileState, useRestart, useSettings } from "../../components/hooks";
+import { EditedBoxes } from "../../components/image/EditedBoxes";
 import { ImageTool } from "../../components/image/ImageTool";
-import { useEdited } from "../../components/image/Preview";
 import type { ImageEntry } from "../../components/workspace/entries";
 import type { Op } from "../../engines/image/types";
 import { isAbort } from "../../lib/errors";
 import type { Area } from "../../lib/geometry";
-import { keyOf } from "../../lib/keyOf";
 import { sum } from "../../lib/numbers";
-import { plainOrigin } from "../../lib/workFiles";
 import { T } from "../../text/en";
 import { findFaces } from "../../workers/clients";
 import type { ToolProps } from "../registry";
@@ -63,7 +61,8 @@ export default function BlurFaces({ tool }: ToolProps) {
       settings={[settings, boxes.all]}
       blocked={({ ready }) => (ready.some((entry) => boxes.of(entry).length) ? null : t.none)}
       stage={({ active }) => (
-        <BlurStage entry={active} ops={opsFor(active)} round={settings.round} boxes={boxes.of(active)} onBoxes={(next) => boxes.set(active, next)} selected={selected} onSelect={setSelected} />
+        <EditedBoxes draw look={settings.round ? "round" : "outline"} entry={active} ops={opsFor(active)}
+          boxes={boxes.of(active)} onBoxes={(next) => boxes.set(active, next)} selected={selected} onSelect={setSelected} />
       )}
       options={({ ready, active }) => (
         <>
@@ -86,27 +85,5 @@ export default function BlurFaces({ tool }: ToolProps) {
         </>
       )}
     />
-  );
-}
-
-interface StageProps {
-  entry: ImageEntry;
-  ops: Op[];
-  round: boolean;
-  boxes: Box[];
-  onBoxes(boxes: Box[]): void;
-  selected: number | null;
-  onSelect(id: number | null): void;
-}
-
-/** The picture with its hidden parts, and the boxes over them. */
-function BlurStage({ entry, ops, round, boxes, onBoxes, selected, onSelect }: StageProps) {
-  const { work, image } = entry;
-  const output = { format: "png", quality: 90, background: null, removeMetadata: true } as const;
-  const { src } = useEdited({ entry, request: { origin: work.origin ?? plainOrigin(work), ops, output }, requestKey: keyOf(ops) });
-  return (
-    <figure className="preview">
-      <BoxEditor draw look={round ? "round" : "outline"} src={src} imageRatio={image.width / image.height} boxes={boxes} onChange={onBoxes} selected={selected} onSelect={onSelect} />
-    </figure>
   );
 }

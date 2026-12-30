@@ -1,3 +1,13 @@
+import Checklist from "uireload/icons/Checklist";
+import CutOutlined from "uireload/icons/CutOutlined";
+import Polyline from "uireload/icons/Polyline";
+import TableOutlined from "uireload/icons/TableOutlined";
+import CompareArrows from "uireload/icons/CompareArrows";
+import TextFields from "uireload/icons/TextFields";
+import AppsOutlined from "uireload/icons/AppsOutlined";
+import EmojiOutlined from "uireload/icons/EmojiOutlined";
+import SmartphoneOutlined from "uireload/icons/SmartphoneOutlined";
+import TuneOutlined from "uireload/icons/TuneOutlined";
 import type { ComponentType, ReactNode } from "react";
 import type { Takes } from "../engines/pdf/types";
 import type { FileGroup } from "../lib/fileType";
@@ -42,6 +52,8 @@ export interface ToolMeta {
   keywords: string;
   /** Wants files that every other tool turns away. Nothing is known about their pages. */
   takes?: Takes;
+  /** Offers to take a photo, on devices that are held in the hand. */
+  camera?: true;
   /** Its results cannot be opened by other tools. */
   locks?: true;
   load(): Promise<{ default: ComponentType<ToolProps> }>;
@@ -103,6 +115,11 @@ export const TOOLS: readonly ToolMeta[] = [
     keywords: "form fields flatten acroform checkbox", load: () => import("./fill-pdf"),
   },
   {
+    id: "create-pdf-form", name: "Create PDF form", group: "pdf", accepts: PDF, multiple: false, icon: <Checklist />,
+    description: "Put fields on a PDF, so that others can fill it in on a screen.",
+    keywords: "fillable form fields add text box checkbox dropdown make", load: () => import("./create-pdf-form"),
+  },
+  {
     id: "redact-pdf", name: "Redact PDF", group: "pdf", accepts: PDF, multiple: false, icon: <EraserOutlined />,
     description: "Black out names, numbers and pictures, and really remove them from the file.",
     keywords: "black out hide censor remove text private sensitive", load: () => import("./redact-pdf"),
@@ -113,9 +130,29 @@ export const TOOLS: readonly ToolMeta[] = [
     keywords: "jpg to pdf png photo convert", load: () => import("./images-to-pdf"),
   },
   {
+    id: "scan-to-pdf", name: "Scan to PDF", group: "pdf", accepts: IMAGE, multiple: true, camera: true, icon: <SmartphoneOutlined />,
+    description: "Turn photos of paper into a clean, straight PDF with your phone or computer.",
+    keywords: "camera document scanner photo paper receipt straighten phone", load: () => import("./scan-to-pdf"),
+  },
+  {
+    id: "ocr-pdf", name: "OCR PDF", group: "pdf", accepts: ["pdf", "image"], multiple: true, icon: <TextFields />,
+    description: "Read the text in scans and photos, to search it, copy it or save it.",
+    keywords: "text recognition scan searchable image to text extract copy hindi", load: () => import("./ocr-pdf"),
+  },
+  {
+    id: "compare-pdf", name: "Compare PDF", group: "pdf", accepts: PDF, multiple: true, icon: <CompareArrows />,
+    description: "See what changed between two PDFs, side by side, in the text and in the looks.",
+    keywords: "difference diff changes versions contract", load: () => import("./compare-pdf"),
+  },
+  {
     id: "pdf-to-images", name: "PDF to images", group: "pdf", accepts: PDF, multiple: true, icon: <FileTextOutlined />,
     description: "Save every page of a PDF as a JPG, PNG or WebP picture.",
     keywords: "pdf to jpg png webp convert export dpi", load: () => import("./pdf-to-images"),
+  },
+  {
+    id: "pdf-to-excel", name: "PDF to Excel", group: "pdf", accepts: PDF, multiple: true, icon: <TableOutlined />,
+    description: "Take the tables out of a PDF into an Excel or CSV file.",
+    keywords: "xlsx csv spreadsheet table bank statement convert extract", load: () => import("./pdf-to-excel"),
   },
   {
     id: "extract-images", name: "Extract images", group: "pdf", accepts: PDF, multiple: true, icon: <CameraOutlined />,
@@ -201,6 +238,31 @@ export const TOOLS: readonly ToolMeta[] = [
     id: "blur-faces", name: "Blur faces", group: "image", accepts: IMAGE, multiple: true, icon: <BlurOutlined />,
     description: "Find faces and blur them, or hide any other part of a picture.",
     keywords: "hide censor pixelate face privacy number plate", load: () => import("./blur-faces"),
+  },
+  {
+    id: "remove-background", name: "Remove background", group: "image", accepts: IMAGE, multiple: true, icon: <CutOutlined />,
+    description: "Cut out a person, a product or an animal, on a clear or colored background.",
+    keywords: "background remover transparent cutout png white background product passport", load: () => import("./remove-background"),
+  },
+  {
+    id: "photo-editor", name: "Photo editor", group: "image", accepts: IMAGE, multiple: false, icon: <TuneOutlined />,
+    description: "Change the light and colors of a photo, use a filter, and write on it.",
+    keywords: "brightness contrast saturation filter sepia black and white sharpen add text to photo", load: () => import("./photo-editor"),
+  },
+  {
+    id: "meme-generator", name: "Meme generator", group: "image", accepts: IMAGE, multiple: false, icon: <EmojiOutlined />,
+    description: "Put bold text on your own picture and save it as a meme.",
+    keywords: "meme maker caption text on picture funny", load: () => import("./meme-generator"),
+  },
+  {
+    id: "image-to-svg", name: "Image to SVG", group: "image", accepts: IMAGE, multiple: true, icon: <Polyline />,
+    description: "Turn a logo or drawing into an SVG that stays sharp at any size.",
+    keywords: "vectorize vector trace png to svg jpg to svg logo convert", load: () => import("./image-to-svg"),
+  },
+  {
+    id: "favicon-generator", name: "Favicon generator", group: "image", accepts: IMAGE, multiple: false, icon: <AppsOutlined />,
+    description: "Turn one picture into every icon a website or web app needs.",
+    keywords: "favicon ico app icon apple touch android manifest website png", load: () => import("./favicon-generator"),
   },
   {
     id: "remove-metadata", name: "Remove photo details", group: "image", accepts: IMAGE, multiple: true, icon: <ShieldOutlined />,

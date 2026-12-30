@@ -37,6 +37,15 @@ Each frame needs `settings`: everything that changes the result. When it changes
 | Boxes on a picture or a page | `BoxEditor`, `PageBoxes`, `BoxButtons` |
 | Dragging into another order | `Sortable`, always with `MoveButtons` for people who cannot drag |
 | A picture from the person | `PictureUpload` |
+| Something shown again a moment after options change | `useMade` |
+| Something read out of each PDF once, such as its words | `useFileData` |
+| Text boxes on a picture | `useTextBoxes`, `EditedBoxes` |
+| The four corners of a sheet | `SheetEditor` |
+| A brush | `CutoutEditor`, `engines/image/stroke.ts` |
+| Marks over a page | children of `PagePicture` |
+| Many jobs, a few at a time and in order | `lib/limited.ts` |
+| What changed between two lists | `lib/diff.ts` |
+| Rows and columns, CSV, Excel | `lib/table.ts`, `lib/xlsx.ts` |
 | Sizes and positions | `lib/geometry.ts` |
 | Drawing outside a worker | `lib/pictures.ts`, `lib/ink.ts` |
 

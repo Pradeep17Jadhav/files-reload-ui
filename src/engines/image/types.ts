@@ -1,5 +1,9 @@
 import type { ImageKind } from "../../lib/fileType";
-import type { Anchor, Area } from "../../lib/geometry";
+import type { Anchor, Area, Quad } from "../../lib/geometry";
+import type { Adjustments } from "./adjust";
+import type { PaperLook } from "./paper";
+import type { Stroke } from "./stroke";
+import type { TextBox } from "./textBoxes";
 
 export type WriteFormat = "jpg" | "png" | "webp" | "avif" | "gif" | "bmp" | "tiff" | "ico" | "jxl";
 export const WRITE_FORMATS: readonly WriteFormat[] = ["jpg", "png", "webp", "avif", "gif", "bmp", "tiff", "ico", "jxl"];
@@ -34,6 +38,15 @@ export type Op =
       color: string;
       round: boolean;
     }
+  /** Takes a sheet that was photographed at an angle, and lays it flat. */
+  | { type: "straighten"; corners: Quad }
+  | { type: "paper"; look: PaperLook }
+  /** Takes the background away. Without a mask only the lines by hand count. */
+  | { type: "cutout"; mask: Blob | null; strokes: Stroke[] }
+  | ({ type: "adjust" } & Adjustments)
+  | { type: "texts"; texts: TextBox[] }
+  /** Into the middle of a square, with empty room around it, as a part of the side. */
+  | { type: "square"; size: number; margin: number; color: string | null }
   | { type: "flatten"; color: string };
 
 export interface ImageSource {

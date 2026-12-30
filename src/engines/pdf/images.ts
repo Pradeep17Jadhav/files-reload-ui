@@ -3,6 +3,7 @@ import {
 } from "@cantoo/pdf-lib";
 import { bytesOf } from "../../lib/blobs";
 import { AppError } from "../../lib/errors";
+import type { Size } from "../../lib/geometry";
 import { picturePage } from "../../lib/pageSize";
 import { fromPixels, hasAlpha, pixels, release } from "../image/canvas";
 import { decode } from "../image/decode";
@@ -84,7 +85,7 @@ export async function imagesToPdf(sources: ImageSource[], layout: PageLayout, pr
 const MAX_RENDER = 60_000_000;
 
 export interface PageImages {
-  images: { page: number; blob: Blob }[];
+  images: (Size & { page: number; blob: Blob })[];
   notes: PdfNote[];
 }
 
@@ -98,7 +99,7 @@ export const pdfToImages = (file: Blob, options: PageImageOptions, progress: (va
       const { image, lowered } = doc.renderAt(page, sizes[page]!, options.dpi, MAX_RENDER);
       if (lowered && !result.notes.length) result.notes.push("dpi-lowered");
       const picture = fromPixels(image);
-      result.images.push({ page, blob: await encode(picture, image, options.format, { quality: options.quality, small: false }) });
+      result.images.push({ page, width: image.width, height: image.height, blob: await encode(picture, image, options.format, { quality: options.quality, small: false }) });
       release(picture);
       progress((i + 1) / pages.length);
     }

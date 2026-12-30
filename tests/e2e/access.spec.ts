@@ -1,14 +1,15 @@
 import { expect, needsDrawing, openTool, results, test } from "./helpers";
 import { TOOLS } from "./tool-names";
 
-const PDF_ONLY = /pdf$|pages$|page-numbers|pdf-details|extract-images/;
+/** Tools with "pdf" or "pages" in their name open a PDF, except those that make one out of pictures. */
+const PDF_ONLY = /^(?!images-to-|scan-to-)(.*pdf|.*pages$|page-numbers|extract-images)/;
 
 for (const part of [0, 1]) {
   test(`fits a narrow phone, and every control has a name, part ${part + 1}`, async ({ page }) => {
     await needsDrawing(page);
     await page.setViewportSize({ width: 320, height: 640 });
     for (const { id } of TOOLS.filter((_, i) => i % 2 === part)) {
-      const file = id === "unlock-pdf" ? "locked.pdf" : id !== "images-to-pdf" && PDF_ONLY.test(id) || id === "pdf-to-images" ? "five.pdf" : "quarters.jpg";
+      const file = id === "unlock-pdf" ? "locked.pdf" : PDF_ONLY.test(id) ? "five.pdf" : "quarters.jpg";
       await openTool(page, id, [file]);
       const found = await page.evaluate(() => ({
         wide: document.documentElement.scrollWidth - innerWidth,

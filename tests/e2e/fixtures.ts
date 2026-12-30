@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join, resolve } from "node:path";
 import { chromium } from "@playwright/test";
+import { writePsdUint8Array } from "ag-psd";
 import gifenc from "gifenc";
 import { degrees, PDFDocument, PDFName, PDFString, rgb, StandardFonts } from "@cantoo/pdf-lib";
 import { addExif } from "../../src/engines/image/metadata";
@@ -91,6 +92,14 @@ export default async function setup(): Promise<void> {
   save("empty.pdf", "");
   save("notes.txt", "just some text");
   save("drawing.svg", `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 30"><script>window.hacked = true</script><rect width="20" height="30" fill="#f00"/><rect x="20" width="20" height="30" fill="#00f"/></svg>`);
+  // A Photoshop file: red on the left, blue on the right. And a RAW file the way cameras build one: a small picture, a large one, and data.
+  const flat = { width: 40, height: 30, data: Uint8ClampedArray.from({ length: 40 * 30 * 4 }, (_, i) => (i % 4 === 3 || (i % 4 === 0) === (Math.floor(i / 4) % 40 < 20) && i % 4 !== 1 ? 255 : 0)) };
+  save("layers.psd", writePsdUint8Array({ width: 40, height: 30, imageData: flat }));
+  const small = await draw(160, 120, "image/jpeg");
+  const rawHead = exif(6); // Lies on its side, which only the RAW file says.
+  rawHead.set([0x4d, 0x4d, 0, 0x2a]);
+  save("camera.nef", Buffer.concat([rawHead, small, Buffer.alloc(3000, 0x5a), jpg, Buffer.alloc(9000, 0xa5)]));
+  save("no-preview.dng", Buffer.concat([rawHead, Buffer.alloc(9000, 0xa5)]));
   const noise = await draw(2400, 1800, "image/jpeg", { noise: true });
   const noisePng = await draw(900, 700, "image/png", { noise: true });
   // A drawn face, since no real person belongs in here. Small and off the middle, as in a photo of a group.
@@ -131,6 +140,24 @@ export default async function setup(): Promise<void> {
     return [...new Uint8Array(await (await canvas.convertToBlob({ type: "image/png" })).arrayBuffer())];
   });
   save("face.png", Uint8Array.from(face));
+  /** A sheet of paper with some lines on it: alone, as a scanner sees it, or lying on a table a little askew. */
+  const drawPaper = async (onTable: boolean) => Uint8Array.from(await page.evaluate(async (table) => {
+    const canvas = new OffscreenCanvas(1240, 1754);
+    const ctx = canvas.getContext("2d")!;
+    ctx.fillStyle = "#6b4a2f";
+    ctx.fillRect(0, 0, 1240, 1754);
+    if (table) ctx.setTransform(0.8, 0.07, -0.06, 0.8, 170, 100);
+    ctx.fillStyle = "#f1eee6";
+    ctx.fillRect(0, 0, 1240, 1754);
+    ctx.fillStyle = "#222";
+    ctx.font = "bold 72px Arial, sans-serif";
+    ctx.fillText("Rental agreement", 140, 220);
+    ctx.font = "40px Arial, sans-serif";
+    ["The garden house is rented to the tenant", "for twelve months, starting in March.", "The monthly payment is 850 dollars."].forEach((line, i) => ctx.fillText(line, 140, 340 + i * 70));
+    return [...new Uint8Array(await (await canvas.convertToBlob({ type: "image/jpeg", quality: 0.92 })).arrayBuffer())];
+  }, onTable));
+  const scanned = await drawPaper(false);
+  save("table.jpg", await drawPaper(true));
   await browser.close();
 
   // Three frames of 60 by 40. Each only holds the square that is new, and the second goes away again.
@@ -168,6 +195,52 @@ export default async function setup(): Promise<void> {
   for (const p of scan.getPages()) p.drawImage(photo, { x: 50, y: 300, width: 480, height: 360 });
   scan.getPage(0).drawImage(lossless, { x: 200, y: 50, width: 300, height: 220 });
   save("photos.pdf", await scan.save());
+
+  // A page with real text, then the same scan upright and stored sideways.
+  const scans = await pdf(1);
+  const typed = await scans.embedFont(StandardFonts.Helvetica);
+  scans.getPage(0).drawText("This page already has enough text of its own to be left alone.", { x: 50, y: 600, size: 14, font: typed });
+  const sheet = await scans.embedJpg(scanned);
+  scans.addPage([595, 842]).drawImage(sheet, { x: 0, y: 0, width: 595, height: 842 });
+  const turned = scans.addPage([842, 595]);
+  turned.drawImage(sheet, { x: 842, y: 0, width: 595, height: 842, rotate: degrees(90) });
+  turned.setRotation(degrees(90));
+  save("scan.pdf", await scans.save());
+
+  // A statement with a heading, columns to the left and to the right, an empty cell, and a page without a table.
+  const statement = await PDFDocument.create();
+  const [regular, right] = [await statement.embedFont(StandardFonts.Helvetica), 520];
+  const listed = statement.addPage([595, 842]);
+  listed.drawText("Statement of account for March", { x: 50, y: 780, size: 18, font: regular });
+  [["Date", "Description", "Paid out", "Balance"], ["01/03/2026", "Opening balance", "", "1,250.00"], ["04/03/2026", "Corner shop, main street", "24.50", "1,225.50"], ["09/03/2026", "Rent", "1,000.00", "225.50"], ["0042", "=1+1", "(12)", "-7"]].forEach((row, i) => {
+    const y = 740 - i * 22;
+    listed.drawText(row[0]!, { x: 50, y, size: 11, font: regular });
+    listed.drawText(row[1]!, { x: 140, y, size: 11, font: regular });
+    listed.drawText(row[2]!, { x: 420 - regular.widthOfTextAtSize(row[2]!, 11), y, size: 11, font: regular });
+    listed.drawText(row[3]!, { x: right - regular.widthOfTextAtSize(row[3]!, 11), y, size: 11, font: regular });
+  });
+  statement.addPage([595, 842]).drawText("Thank you", { x: 50, y: 780, size: 18, font: regular });
+  save("statement.pdf", await statement.save());
+
+  /** Two versions of a contract. The newer one has other words, a page more, and a square of another color. */
+  const contract = async (newer: boolean) => {
+    const doc = await PDFDocument.create();
+    const font = await doc.embedFont(StandardFonts.Helvetica);
+    const sheets = [
+      ["The tenant pays the rent on the first day of each month.", `The rent is ${newer ? "1250" : "1000"} dollars and includes water.`, "Pets are allowed in the garden but not in the house."],
+      ...(newer ? [["Parking was added later and gives one place to the tenant.", "Guests may use the street in front of the building.", "Bicycles belong in the cellar near the back door."]] : []),
+      ["Either side can end this agreement with three months notice.", "Repairs are done by the owner within two weeks.", "Small repairs below fifty dollars are done by the tenant."],
+    ];
+    sheets.forEach((lines, i) => {
+      const p = doc.addPage([595, 842]);
+      lines.forEach((line, row) => p.drawText(line, { x: 50, y: 740 - row * 30, size: 14, font }));
+      const changed = newer && i === sheets.length - 1;
+      p.drawRectangle({ x: 400, y: 100, width: 100, height: 100, color: changed ? rgb(0.8, 0.1, 0.1) : rgb(0.1, 0.5, 0.4) });
+    });
+    return doc.save();
+  };
+  save("older.pdf", await contract(false));
+  save("newer.pdf", await contract(true));
 
   // Something to hide in every corner that a PDF has.
   const secret = await pdf(3);

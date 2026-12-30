@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { unzipSync } from "fflate";
 import { expect, needsDrawing, openTool, readPdf, runTool, test } from "./helpers";
+import { TOOLS } from "./tool-names";
 import { fixture } from "./fixtures";
 
 test("home page: search, and tools that fit the dropped files", async ({ page }) => {
@@ -11,7 +12,7 @@ test("home page: search, and tools that fit the dropped files", async ({ page })
   await page.getByRole("searchbox").fill("zzz");
   await expect(page.getByText("No tool matches that")).toBeVisible();
   await page.locator('input[type="file"]').setInputFiles([fixture("five.pdf"), fixture("quarters.jpg")]);
-  await expect(page.locator(".tool-grid li")).toHaveCount(2); // Merge, and Make files fit a limit.
+  await expect(page.locator(".tool-grid li")).toHaveCount(3); // Merge, OCR, and Make files fit a limit.
   await expect(page.locator(".hero-drop")).toContainText("five.pdf");
   await expect(page.locator(".hero-drop")).toContainText("quarters.jpg");
   await page.getByRole("link", { name: "Merge PDF" }).last().click();
@@ -148,10 +149,10 @@ test("home page says which tools support the chosen file, and that there are mor
   await expect(page.locator(".hero-drop")).toContainText("five.pdf");
   await expect(page.getByRole("heading", { name: "Supported tools for PDF files" })).toBeVisible();
   await expect(page.getByText("More tools are available for other file types")).toBeVisible();
-  await expect(page.locator(".tool-grid li")).toHaveCount(20);
+  await expect(page.locator(".tool-grid li")).toHaveCount(24);
   await expect(page.getByRole("link", { name: "Compress image" })).toHaveCount(0);
   await page.getByRole("button", { name: "Clear files and show all tools" }).click();
-  await expect(page.locator(".tool-grid li")).toHaveCount(30);
+  await expect(page.locator(".tool-grid li")).toHaveCount(TOOLS.length);
   await expect(page.locator(".hero-drop")).not.toContainText("five.pdf");
 });
 

@@ -1,15 +1,14 @@
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import { Button } from "uireload/components/button";
 import { Spinner } from "uireload/components/spinner";
+import { Text } from "uireload/components/text";
 import { Stack } from "uireload/components/stack";
 import OpenFull from "uireload/icons/OpenFull";
-import type { ImageResult } from "../../engines/image/types";
-import { isAbort } from "../../lib/errors";
 import { shownByBrowsers } from "../../lib/fileType";
 import { formatBytes, percentChange } from "../../lib/format";
 import { T } from "../../text/en";
 import { runImage, type ImageRequest } from "../../workers/clients";
-import { useBlobUrl, useDebounced } from "../hooks";
+import { useBlobUrl, useMade } from "../hooks";
 import { LargePicture } from "../LargePicture";
 import type { ImageEntry } from "../workspace/entries";
 
@@ -17,26 +16,10 @@ import type { ImageEntry } from "../workspace/entries";
 const PREVIEW_SIDE = 1000;
 
 /** The result of a request, made again a moment after `key` changes. */
-export function usePreview(request: ImageRequest, key: string, active = true) {
-  const [state, setState] = useState<{ result: ImageResult | null; busy: boolean; failed: boolean }>({ result: null, busy: true, failed: false });
-  const settled = useDebounced(key, 200);
-  // The key says when the request has changed, since a new object is made for each drawing of the page.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const current = useMemo(() => request, [settled]);
-  useEffect(() => {
-    if (!active) return;
-    const controller = new AbortController();
-    setState((now) => ({ ...now, busy: true, failed: false }));
-    runImage(current, { preview: true, signal: controller.signal }).then(
-      (result) => setState({ result, busy: false, failed: false }),
-      (error: unknown) => {
-        if (!isAbort(error)) setState({ result: null, busy: false, failed: true });
-      },
-    );
-    return () => controller.abort();
-  }, [current, active]);
-  return state;
-}
+export const usePreview = (request: ImageRequest, key: string, active = true) => {
+  const { made: result, ...state } = useMade((signal) => runImage(request, { preview: true, signal }), key, active);
+  return { result, ...state };
+};
 
 export interface PreviewProps {
   entry: ImageEntry;
@@ -108,13 +91,14 @@ export function QualityPreview({ entry, request, requestKey }: PreviewProps) {
 }
 
 /** A picture as it is, with a way to look closer. */
-export function PictureView({ blob, name }: { blob: Blob; name: string }) {
+export function PictureView({ blob, name, note }: { blob: Blob; name: string; note?: ReactNode }) {
   const url = useBlobUrl(blob);
   const [large, setLarge] = useState(false);
   return (
     <figure className="preview">
       <div className="preview-box checker">{url && <img src={url} alt={name} />}</div>
-      <Stack as="figcaption" direction="row" justifyContent="center">
+      <Stack as="figcaption" direction="row" spacing={1.5} alignItems="center" justifyContent="center">
+        {note && <Text as="span" size="sm" tone="muted">{note}</Text>}
         <Button size="sm" variant="ghost" startIcon={<OpenFull />} onClick={() => setLarge(true)}>{T.preview.large}</Button>
       </Stack>
       {large && <LargePicture blob={blob} name={name} onClose={() => setLarge(false)} />}

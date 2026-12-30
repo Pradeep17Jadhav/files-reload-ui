@@ -29,7 +29,7 @@ export interface BoxEditorProps {
   /** Width by height that boxes keep, in pixels. */
   ratio?: number | null;
   /** How the boxes look. */
-  look: "cover" | "outline" | "round" | "picture";
+  look: "cover" | "outline" | "round" | "picture" | "text";
   /** What a box shows. */
   children?: (box: Box) => ReactNode;
 }
@@ -53,7 +53,7 @@ export function BoxEditor({ src, imageRatio, boxes, onChange, selected, onSelect
   const { frameRef, pointAt } = useFramePoint();
   const drag = useRef<Drag | null>(null);
   const relative = ratio ? ratio / imageRatio : null;
-  const put = (id: number, area: Area) => onChange(boxes.map((box) => (box.id === id ? { ...area, id } : box)));
+  const put = (id: number, area: Area) => onChange(boxes.map((box) => (box.id === id ? { ...box, ...area } : box)));
   const at = (event: PointerEvent) => {
     const { x, y } = pointAt(event);
     return { x: clamp(x, 0, 1), y: clamp(y, 0, 1) };

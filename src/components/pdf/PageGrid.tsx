@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import { Stack } from "uireload/components/stack";
 import { Text } from "uireload/components/text";
 import { Tile } from "uireload/components/tile";
@@ -20,10 +20,12 @@ interface PagePictureProps {
   turn?: number;
   width?: number;
   label?: string;
+  /** What lies over the page, placed by `areaStyle`. */
+  children?: ReactNode;
 }
 
 /** A picture of one page, drawn when it comes near the screen and let go when it is far from it. */
-export function PagePicture({ pictures, page, size, paper = size, turn = 0, width = WIDTH, label = "" }: PagePictureProps) {
+export function PagePicture({ pictures, page, size, paper = size, turn = 0, width = WIDTH, label = "", children }: PagePictureProps) {
   const box = useRef<HTMLSpanElement>(null);
   const [near, setNear] = useState(false);
   const [url, setUrl] = useState<string>();
@@ -62,8 +64,9 @@ export function PagePicture({ pictures, page, size, paper = size, turn = 0, widt
   const ratio = paper.width / paper.height;
   return (
     <span ref={box} className="page-picture">
-      <span className="sheet" style={{ aspectRatio: ratio, width: `${Math.min(1, sideways ? Math.min(1, ratio) : ratio) * 100}%`, transform: turn ? `rotate(${turn}deg)` : undefined }}>
+      <span className="sheet" style={{ aspectRatio: ratio, "--ratio": ratio, width: `${Math.min(1, sideways ? Math.min(1, ratio) : ratio) * 100}%`, transform: turn ? `rotate(${turn}deg)` : undefined } as CSSProperties}>
         {url && <img src={url} alt={label} draggable={false} />}
+        {children}
       </span>
     </span>
   );

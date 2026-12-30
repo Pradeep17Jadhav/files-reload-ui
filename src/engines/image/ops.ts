@@ -1,6 +1,10 @@
 import { anchorPoint, leaningBox, scaledSize, tilePoints, type Size } from "../../lib/geometry";
 import { clamp } from "../../lib/numbers";
+import { adjust } from "./adjust";
 import { fromPixels, pixels, release, surface, type Surface } from "./canvas";
+import { cleanPaper, straighten } from "./paper";
+import { cutOut } from "./stroke";
+import { drawTexts } from "./textBoxes";
 import type { Op } from "./types";
 
 type OpOf<T extends Op["type"]> = Extract<Op, { type: T }>;
@@ -185,6 +189,17 @@ function averages({ data, width, height }: ImageData, across: number, down: numb
   return out;
 }
 
+async function square(source: Surface, op: OpOf<"square">): Promise<Surface> {
+  const room = op.size * (1 - 2 * op.margin);
+  const { width, height } = source.canvas;
+  const small = await resizeTo(source, scaledSize(source.canvas, room / Math.max(width, height)));
+  const out = surface(op.size, op.size);
+  if (op.color) flatten(out, op.color);
+  out.ctx.drawImage(small.canvas, Math.round((op.size - small.canvas.width) / 2), Math.round((op.size - small.canvas.height) / 2));
+  release(small);
+  return out;
+}
+
 export async function applyOp(image: Surface, op: Op): Promise<Surface> {
   switch (op.type) {
     case "resize": return resizeTo(image, resizedSize(op, image.canvas));
@@ -193,6 +208,12 @@ export async function applyOp(image: Surface, op: Op): Promise<Surface> {
     case "round": return round(image, op);
     case "watermark": return watermark(image, op);
     case "blur": return hide(image, op);
+    case "straighten": return straighten(image, op.corners);
+    case "paper": return cleanPaper(image, op.look);
+    case "cutout": return cutOut(image, op.mask, op.strokes);
+    case "adjust": return adjust(image, op);
+    case "texts": return drawTexts(image, op.texts);
+    case "square": return square(image, op);
     case "flatten": return flatten(image, op.color);
   }
 }

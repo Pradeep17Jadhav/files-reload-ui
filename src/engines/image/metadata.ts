@@ -269,7 +269,8 @@ export function hasMetadata(b: Uint8Array, kind: ImageKind): boolean {
   if (kind === "jxl") return jxlPieces(b).some(isJxlDetail);
   // Listed by type in the part before the pixels.
   if (kind === "heic") return /infe.{8}(Exif|mime)/s.test(latin1(b.subarray(0, HEIC_HEAD)));
-  return false;
+  // Every camera writes its name and the date into these.
+  return kind === "raw";
 }
 
 /** The description of a HEIC file is at its start, and much smaller than this. */

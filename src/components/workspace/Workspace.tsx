@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Alert } from "uireload/components/alert";
 import { Avatar } from "uireload/components/avatar";
+import { Button } from "uireload/components/button";
 import { FileUpload } from "uireload/components/file-upload";
 import { PageHeader } from "uireload/components/page-header";
+import CameraOutlined from "uireload/icons/CameraOutlined";
 import { ACCEPT } from "../../lib/fileType";
 import { keyOf } from "../../lib/keyOf";
 import { T } from "../../text/en";
@@ -151,7 +153,8 @@ interface AddFilesProps {
 
 /** A large place to drop files on, or a small button once there are some. */
 function AddFiles({ tool, first, disabled, onFiles, onReject }: AddFilesProps) {
-  return (
+  const camera = useRef<HTMLInputElement>(null);
+  const upload = (
     <FileUpload
       multiple={tool.multiple}
       value={[]}
@@ -164,5 +167,15 @@ function AddFiles({ tool, first, disabled, onFiles, onReject }: AddFilesProps) {
         ? { className: "first-drop", size: "lg", variant: "dropzone", hint: T.files.local, prompt: T.files.prompt(tool.accepts.includes("image"), tool.accepts.includes("pdf"), tool.multiple) }
         : { className: "add-more", size: "sm", variant: "button", prompt: tool.multiple ? T.files.add : T.files.another })}
     />
+  );
+  if (!tool.camera) return upload;
+  return (
+    <>
+      {upload}
+      <Button className="camera" size={first ? "lg" : "sm"} startIcon={<CameraOutlined />} disabled={disabled} onClick={() => camera.current?.click()}>{T.files.camera}</Button>
+      {/* The system opens its own camera, so this site never asks to use it. */}
+      <input ref={camera} hidden type="file" accept="image/*" capture="environment" aria-label={T.files.camera}
+        onChange={({ target }) => { if (target.files?.length) onFiles([...target.files]); target.value = ""; }} />
+    </>
   );
 }

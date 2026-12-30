@@ -92,3 +92,20 @@ export function* tilePoints(whole: Size, box: Size): Generator<[x: number, y: nu
     for (let x = row % 2 ? 0 : stepX / 2; x - box.width / 2 < whole.width; x += stepX) yield [x, y];
   }
 }
+
+/** A place, as parts of the whole. */
+export interface Spot {
+  x: number;
+  y: number;
+}
+/** Four corners of a sheet that lies at an angle: top left, top right, bottom right, bottom left. */
+export type Quad = [Spot, Spot, Spot, Spot];
+
+/** The corners of an upright area. */
+export const quadOf = ({ x, y, width, height }: Area): Quad =>
+  [{ x, y }, { x: x + width, y }, { x: x + width, y: y + height }, { x, y: y + height }];
+
+const crossing = (a: Spot, b: Spot, c: Spot): number => (b.x - a.x) * (c.y - b.y) - (b.y - a.y) * (c.x - b.x);
+
+/** Whether the corners go round in order without a dent, which straightening needs. */
+export const isConvex = (quad: Quad): boolean => quad.every((spot, i) => crossing(spot, quad[(i + 1) % 4]!, quad[(i + 2) % 4]!) > 1e-4);

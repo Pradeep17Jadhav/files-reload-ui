@@ -5,7 +5,7 @@ import { runPdf, type PdfResult } from "../../workers/clients";
 import type { PdfEntry } from "../workspace/entries";
 
 /** Jobs that only read, and need nothing but the file. */
-type Reading = "form" | "details";
+type Reading = "form" | "details" | "words";
 type Answer<Name extends Reading> = { value: PdfResult<Name> } | { error: ErrorCode };
 
 /** Something to read out of the files, such as their form fields. */

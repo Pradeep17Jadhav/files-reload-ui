@@ -11,6 +11,10 @@ export const ENGINES: readonly { name: string; inside: string; license: "BSD-3-C
   { name: "Brotli", inside: "@jsquash/jxl", license: "MIT", copyright: "Copyright (c) 2009, 2010, 2013-2016 by the Brotli Authors", url: "https://github.com/google/brotli" },
   { name: "skcms", inside: "@jsquash/jxl", license: "BSD-3-Clause", copyright: "Copyright (c) 2018 Google Inc.", url: "https://skia.googlesource.com/skcms/" },
   { name: "BlazeFace (short range), a model that finds faces", inside: "Blur faces", license: "Apache-2.0", copyright: "Copyright The MediaPipe Authors", url: "https://ai.google.dev/edge/mediapipe/solutions/vision/face_detector" },
+  { name: "U²-Net (small), a model that finds what stands out", inside: "Remove background", license: "Apache-2.0", copyright: "Copyright Xuebin Qin and others", url: "https://github.com/xuebinqin/U-2-Net" },
+  { name: "Tesseract OCR", inside: "tesseract.js-core", license: "Apache-2.0", copyright: "Copyright Google Inc. and the Tesseract authors", url: "https://github.com/tesseract-ocr/tesseract" },
+  { name: "Leptonica", inside: "tesseract.js-core", license: "BSD-2-Clause", copyright: "Copyright (C) 2001-2020 Leptonica", url: "https://github.com/DanBloomberg/leptonica" },
+  { name: "ONNX Runtime", inside: "onnxruntime-web", license: "MIT", copyright: "Copyright (c) Microsoft Corporation", url: "https://github.com/microsoft/onnxruntime" },
   { name: "OxiPNG", inside: "@jsquash/oxipng", license: "MIT", copyright: "Copyright (c) 2016 Joshua Holmer", url: "https://github.com/shssoichiro/oxipng" },
   { name: "resize", inside: "@jsquash/resize", license: "MIT", copyright: "Copyright (c) 2015 PistonDevelopers", url: "https://github.com/PistonDevelopers/resize" },
 ];

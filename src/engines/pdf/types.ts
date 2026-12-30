@@ -73,6 +73,12 @@ export interface PageArea extends Area {
   page: number;
 }
 
+/** A word on a page, and the line it is in, counted from 0. */
+export interface PageWord extends Area {
+  text: string;
+  line: number;
+}
+
 /** What a PDF says about itself. */
 export interface PdfDetails {
   title: string;
@@ -97,6 +103,15 @@ export interface FormField {
   required: boolean;
   readOnly: boolean;
   places: (PageArea & { option?: string | undefined })[];
+}
+/** A field to put on a page. */
+export interface NewField extends PageArea {
+  type: "text" | "long" | "check" | "choice";
+  /** What it asks for. Screen readers say it, and the filled in data goes by it. */
+  name: string;
+  /** For a list to choose from. */
+  options: string[];
+  required: boolean;
 }
 export type FormAnswers = Record<string, FormField["value"]>;
 
