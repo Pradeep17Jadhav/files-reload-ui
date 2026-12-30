@@ -1,4 +1,4 @@
-import { useDeferredValue, useEffect, useState } from "react";
+import { useDeferredValue, useState } from "react";
 import { ActionCard } from "uireload/components/action-card";
 import { Button } from "uireload/components/button";
 import { Callout } from "uireload/components/callout";
@@ -7,8 +7,9 @@ import { FileUpload } from "uireload/components/file-upload";
 import { Grid } from "uireload/components/grid";
 import { SearchField } from "uireload/components/search-field";
 import { SectionHeader } from "uireload/components/section-header";
-import { makeWorkFiles, type WorkFile } from "../components/workspace/files";
-import { ACCEPT_IMAGE, ACCEPT_PDF } from "../lib/fileType";
+import { usePastedFiles } from "../components/hooks";
+import { ACCEPT, groupOf } from "../lib/fileType";
+import { makeWorkFiles, type WorkFile } from "../lib/workFiles";
 import { T } from "../text/en";
 import { searchTools, toolPath, toolsFor, type ToolMeta } from "../tools/registry";
 import { RouterLink } from "./router";
@@ -45,19 +46,12 @@ export function Home() {
     const made = await makeWorkFiles(added);
     setFiles((now) => [...now, ...made]);
   };
-  useEffect(() => {
-    const paste = (event: ClipboardEvent) => {
-      const pasted = [...(event.clipboardData?.files ?? [])];
-      if (pasted.length && !event.defaultPrevented) void add(pasted);
-    };
-    document.addEventListener("paste", paste);
-    return () => document.removeEventListener("paste", paste);
-  }, []);
+  usePastedFiles((pasted) => void add(pasted));
 
   const usable = files.filter((file) => !file.error);
-  const kinds = usable.map((file) => (file.kind === "pdf" ? "pdf" as const : "image" as const));
-  const suggestions = toolsFor(kinds);
-  const type = !kinds.includes("image") ? "pdf" : !kinds.includes("pdf") ? "image" : "both";
+  const groups = usable.map((file) => groupOf(file.kind));
+  const suggestions = toolsFor(groups);
+  const type = !groups.includes("image") ? "pdf" : !groups.includes("pdf") ? "image" : "both";
   const found = searchTools(query);
   const chosen = files.length > 0;
 
@@ -72,7 +66,7 @@ export function Home() {
           value={files.map(({ id, name, size, file, error }) => ({
             id, name, size, type: file.type, file: file as File, ...(error ? { status: "error" as const, error: T.errors[error] } : {}),
           }))}
-          accept={`${ACCEPT_PDF},${ACCEPT_IMAGE}`}
+          accept={`${ACCEPT.pdf},${ACCEPT.image}`}
           prompt={chosen ? T.home.addMore : T.home.drop}
           {...(chosen ? {} : { hint: T.home.dropHint })}
           onFilesAdd={(added) => void add(added)}

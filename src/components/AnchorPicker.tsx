@@ -1,5 +1,5 @@
 import { useId, type KeyboardEvent } from "react";
-import type { Anchor } from "../engines/image/types";
+import type { Anchor } from "../lib/geometry";
 import { T } from "../text/en";
 
 const ANCHORS: Anchor[] = ["tl", "tc", "tr", "ml", "mc", "mr", "bl", "bc", "br"];

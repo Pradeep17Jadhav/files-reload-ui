@@ -16,27 +16,20 @@ export type Reply =
   | { id: number; value: unknown }
   | { id: number; error: ErrorCode; expected: boolean };
 
-/** What a handler returns when some of it should move instead of being copied. */
-export class Moved<T> {
-  constructor(readonly value: T, readonly transfer: Transferable[]) {}
-}
-
 interface WorkerScope {
   onmessage: ((event: MessageEvent<Request>) => void) | null;
-  postMessage(message: Reply, transfer?: Transferable[]): void;
+  postMessage(message: Reply): void;
 }
 
-export function serve(handlers: Handlers): void {
+/** Answers a `WorkerPool`. Gives the handlers back for their types, which tell the page what it can ask for. */
+export function serve<Jobs extends Handlers>(handlers: Jobs): Jobs {
   const scope = self as unknown as WorkerScope;
   scope.onmessage = async ({ data }) => {
     const { id, method, input } = data;
     try {
       const handler = handlers[method]!;
-      const result = await handler(input as never, {
-        progress: (value) => scope.postMessage({ id, progress: value }),
-      });
-      if (result instanceof Moved) scope.postMessage({ id, value: result.value }, result.transfer);
-      else scope.postMessage({ id, value: result });
+      const value = await handler(input as never, { progress: (portion) => scope.postMessage({ id, progress: portion }) });
+      scope.postMessage({ id, value });
     } catch (error) {
       const code = errorCode(error);
       // The real error helps while developing. A release never logs, since a message can name a file.
@@ -44,4 +37,5 @@ export function serve(handlers: Handlers): void {
       scope.postMessage({ id, error: code, expected: (error as Error)?.name === "AppError" });
     }
   };
+  return handlers;
 }

@@ -60,6 +60,24 @@ function webpPieces(b: Uint8Array): Piece[] {
   return pieces;
 }
 
+/** The boxes of a JPEG XL file. One without them has nothing but the picture. */
+function jxlPieces(b: Uint8Array): Piece[] {
+  const pieces: Piece[] = [];
+  if (b[0] === 0xff) return pieces;
+  const v = view(b);
+  for (let at = 0; at + 8 <= b.length; ) {
+    const size = v.getUint32(at);
+    // 0 is up to the end, and 1 says that a longer number follows.
+    const end = size === 0 ? b.length : size === 1 && at + 16 <= b.length ? at + Number(v.getBigUint64(at + 8)) : at + size;
+    if (end <= at) break;
+    pieces.push({ type: text(b, at + 4, 4), start: at, end: Math.min(end, b.length), dataStart: at + 8 });
+    at = end;
+  }
+  return pieces;
+}
+/** Details, packed details, and what is needed to turn it back into the JPEG it was, with the details of that. */
+const isJxlDetail = ({ type }: Piece) => /^(Exif|xml |jumb|brob|jbrd)$/.test(type);
+
 const isJpegExif = (b: Uint8Array, p: Piece) => p.type === "e1" && text(b, p.dataStart, 4) === "Exif";
 
 /** The TIFF block inside the EXIF part, if there is one. */
@@ -196,7 +214,7 @@ export function addExif(
 }
 
 /** Formats whose metadata can be cut out while the picture stays bit for bit the same. */
-export const stripsWithoutLoss = (kind: ImageKind): boolean => kind === "jpg" || kind === "png" || kind === "webp";
+export const stripsWithoutLoss = (kind: ImageKind): boolean => kind === "jpg" || kind === "png" || kind === "webp" || kind === "jxl";
 
 /** Removes camera, location and text data. Keeps the color profile and which way is up, since both change the look. */
 export function stripMetadata(b: Uint8Array, kind: ImageKind): Uint8Array<ArrayBuffer> {
@@ -224,6 +242,7 @@ export function stripMetadata(b: Uint8Array, kind: ImageKind): Uint8Array<ArrayB
     for (const chunk of chunks) if (text(chunk, 0, 4) === "VP8X") chunk[8]! &= ~0x0c;
     return webpFile(chunks);
   }
+  if (kind === "jxl" && hasMetadata(b, kind)) return concat(jxlPieces(b).filter((p) => !isJxlDetail(p)).map((p) => b.subarray(p.start, p.end)));
   return concat([b]);
 }
 
@@ -247,6 +266,7 @@ export function hasMetadata(b: Uint8Array, kind: ImageKind): boolean {
   }
   if (kind === "png") return pngPieces(b).some((p) => /^(eXIf|tEXt|zTXt|iTXt|tIME)$/.test(p.type));
   if (kind === "webp") return webpPieces(b).some((p) => p.type === "EXIF" || p.type === "XMP ");
+  if (kind === "jxl") return jxlPieces(b).some(isJxlDetail);
   // Listed by type in the part before the pixels.
   if (kind === "heic") return /infe.{8}(Exif|mime)/s.test(latin1(b.subarray(0, HEIC_HEAD)));
   return false;

@@ -17,15 +17,24 @@ export function parseRanges(text: string, pageCount: number): number[][] | null 
   return groups;
 }
 
+const sortedOnce = (pages: Iterable<number>): number[] => [...new Set(pages)].sort((a, b) => a - b);
+
 /** The same, as one sorted list without repeats. */
 export function parsePages(text: string, pageCount: number): number[] | null {
   const groups = parseRanges(text, pageCount);
-  return groups && [...new Set(groups.flat())].sort((a, b) => a - b);
+  return groups && sortedOnce(groups.flat());
+}
+
+/** For files with different numbers of pages: numbers past the end of this one are left out. */
+export function parseAnyPages(text: string, pageCount: number): number[] | null {
+  // "3-" means up to the end, so it depends on the file.
+  const highest = Math.max(pageCount, ...(text.match(/\d+/g) ?? []).map(Number));
+  return highest > 100_000 ? null : parsePages(text, highest)?.filter((page) => page < pageCount) ?? null;
 }
 
 /** `[0, 1, 2, 5]` → `1-3, 6`. */
 export function formatPages(pages: Iterable<number>): string {
-  const sorted = [...new Set(pages)].sort((a, b) => a - b);
+  const sorted = sortedOnce(pages);
   const out: string[] = [];
   for (let i = 0; i < sorted.length; i++) {
     const start = sorted[i]!;

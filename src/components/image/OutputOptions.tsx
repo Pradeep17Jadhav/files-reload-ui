@@ -1,68 +1,56 @@
 import { CheckboxGroup } from "uireload/components/checkbox-group";
-import { ColorPicker } from "uireload/components/color-picker";
-import { RadioGroup } from "uireload/components/radio-group";
-import { Select } from "uireload/components/select";
-import { Slider } from "uireload/components/slider";
 import { Switch } from "uireload/components/switch";
-import { ALPHA_FORMATS, WRITE_FORMATS, type WriteFormat } from "../../engines/image/types";
+import { ALPHA_FORMATS, LOSSY_FORMATS, WRITE_FORMATS, type WriteFormat } from "../../engines/image/types";
 import type { ImageKind } from "../../lib/fileType";
 import { T } from "../../text/en";
-import type { Entry } from "../workspace/Workspace";
-import { isLossy, resolveFormat, type OutputSettings } from "./output";
+import { ChoiceList, ChoiceRadios, ColorField, SliderField } from "../fields";
+import type { Update } from "../hooks";
+import type { ImageEntry } from "../workspace/entries";
+import { resolveFormat, type OutputSettings } from "./output";
 
-const LABELS: Record<WriteFormat, string> = {
-  jpg: "JPG", png: "PNG", webp: "WebP", avif: "AVIF", gif: "GIF", bmp: "BMP", tiff: "TIFF", ico: "ICO (icon)",
-};
+const t = T.output;
 const ICO_SIZES = [16, 24, 32, 48, 64, 128, 256];
 
 interface Props {
-  entries: Entry[];
+  entries: readonly ImageEntry[];
   settings: OutputSettings;
-  onChange(patch: Partial<OutputSettings>): void;
-  /** The tool leaves clear areas behind, such as round corners. */
-  makesClear?: boolean;
-  /** Leaves out "Same as the original", for a tool that is about the format. */
-  mustChoose?: boolean;
-  hideQuality?: boolean;
-  hideMetadata?: boolean;
+  onChange: Update<OutputSettings>;
+  makesClear: boolean;
+  mustChoose: boolean;
+  hide: readonly ("quality" | "metadata")[];
 }
 
-export function OutputOptions({ entries, settings, onChange, makesClear = false, mustChoose = false, hideQuality = false, hideMetadata = false }: Props) {
+/** How the pictures are written: format, quality, background and photo details. See `ImageTool` for the props. */
+export function OutputOptions({ entries, settings, onChange, makesClear, mustChoose, hide }: Props) {
   const clear = makesClear && settings.background === "transparent";
-  const formats = clear ? ALPHA_FORMATS : WRITE_FORMATS;
-  const results = entries.map((entry) => resolveFormat(entry.work.kind as ImageKind, !!entry.image?.alpha, settings, makesClear));
-  const needsColor = makesClear
-    ? settings.background === "solid"
-    : entries.some((entry, i) => entry.image?.alpha && !ALPHA_FORMATS.includes(results[i]!));
+  const results = entries.map(({ work, image }) => resolveFormat(work.kind as ImageKind, image.alpha, settings, makesClear));
+  const needsColor = makesClear ? !clear : entries.some(({ image }, i) => image.alpha && !ALPHA_FORMATS.includes(results[i]!));
+  const formats = (clear ? ALPHA_FORMATS : WRITE_FORMATS).map((format) => ({ value: format, label: t.formats[format] }));
+  const helperText = results.includes("avif") ? t.avifSlow : undefined;
   return (
     <>
       {makesClear && (
-        <RadioGroup orientation="horizontal" label={T.output.background} value={settings.background}
-          onValueChange={(background) => background && onChange({ background: background as "transparent" | "solid" })}
-          options={[{ value: "transparent", label: T.output.transparent }, { value: "solid", label: T.output.solid }]} />
+        <ChoiceRadios look="row" label={t.background} value={settings.background} onChange={(background) => onChange({ background })}
+          options={[{ value: "transparent", label: t.transparent }, { value: "solid", label: t.solid }]} />
       )}
       {needsColor && (
-        <ColorPicker label={T.output.color} value={settings.color} swatches={["#ffffff", "#000000", "#f3f4f6", "#0d7a5f"]}
-          {...(makesClear ? {} : { helperText: T.output.fillHelp })} onValueChange={(color) => color && onChange({ color })} />
+        <ColorField label={t.color} value={settings.color} swatches={["#ffffff", "#000000", "#f3f4f6", "#0d7a5f"]}
+          helperText={makesClear ? undefined : t.fillHelp} onChange={(color) => onChange({ color })} />
       )}
-      <Select fullWidth label={T.output.format}
-        value={clear ? settings.clearFormat : settings.format}
-        options={[
-          ...(clear || mustChoose ? [] : [{ value: "same", label: T.output.same }]),
-          ...formats.map((format) => ({ value: format, label: LABELS[format] })),
-        ]}
-        onValueChange={(format: string) => onChange(clear ? { clearFormat: format as WriteFormat } : { format: format as WriteFormat })}
-        {...(results.includes("avif") ? { helperText: T.output.avifSlow } : {})} />
-      {!hideQuality && results.some(isLossy) && (
-        <Slider label={T.output.quality} min={10} max={100} value={[settings.quality]} helperText={T.output.qualityHelp} onValueChange={([quality]) => onChange({ quality: quality! })} />
+      {clear
+        ? <ChoiceList<WriteFormat> label={t.format} value={settings.clearFormat} options={formats} helperText={helperText} onChange={(clearFormat) => onChange({ clearFormat })} />
+        : <ChoiceList<OutputSettings["format"]> label={t.format} value={settings.format} helperText={helperText} onChange={(format) => onChange({ format })}
+            options={mustChoose ? formats : [{ value: "same", label: t.same }, ...formats]} />}
+      {!hide.includes("quality") && results.some((format) => LOSSY_FORMATS.includes(format)) && (
+        <SliderField label={t.quality} min={10} max={100} value={settings.quality} helperText={t.qualityHelp} onChange={(quality) => onChange({ quality })} />
       )}
       {results.includes("ico") && (
-        <CheckboxGroup label={T.output.icoSizes} value={settings.icoSizes.map(String)}
+        <CheckboxGroup label={t.icoSizes} value={settings.icoSizes.map(String)}
           options={ICO_SIZES.map((size) => ({ value: String(size), label: `${size} px` }))}
           onValueChange={(sizes: readonly string[]) => sizes.length && onChange({ icoSizes: sizes.map(Number) })} />
       )}
-      {!hideMetadata && (
-        <Switch label={T.output.metadata} helperText={T.output.metadataHelp} checked={settings.removeMetadata} onCheckedChange={(removeMetadata) => onChange({ removeMetadata })} />
+      {!hide.includes("metadata") && (
+        <Switch label={t.metadata} helperText={t.metadataHelp} checked={settings.removeMetadata} onCheckedChange={(removeMetadata) => onChange({ removeMetadata })} />
       )}
     </>
   );

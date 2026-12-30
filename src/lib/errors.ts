@@ -5,11 +5,12 @@ export type ErrorCode =
   | "not-protected"
   | "damaged"
   | "unsupported"
-  | "jxl"
   | "empty"
   | "too-large"
   | "memory"
   | "no-pages"
+  | "no-pictures"
+  | "only-small-pictures"
   | "cant-write"
   | "old-browser"
   | "internal";

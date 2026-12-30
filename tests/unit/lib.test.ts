@@ -1,15 +1,16 @@
 import { readFileSync } from "node:fs";
 import { colorSchemeScript } from "uireload/color-scheme-script";
 import { describe, expect, test } from "vitest";
-import { dragCorner, fitRatio, FULL } from "../../src/components/Cropper";
+import { anchorPoint, CORNERS, dragCorner, fitRatio, FULL, growArea, moveArea, scaleToSide } from "../../src/lib/geometry";
 import { encodeBmp, packIco } from "../../src/engines/image/encode";
 import { p3ToSrgb } from "../../src/engines/image/heic";
 import { addExif, hasMetadata, readExif, readOrientation, readSize, stripMetadata, uprightExif } from "../../src/engines/image/metadata";
 import { sniff } from "../../src/lib/fileType";
 import { formatBytes, percentChange } from "../../src/lib/format";
 import { outName, uniqueNames } from "../../src/lib/names";
-import { chunkPages, formatPages, parsePages, parseRanges } from "../../src/lib/pageRanges";
-import { moveItems } from "../../src/tools/organize-pdf";
+import { chunkPages, formatPages, parseAnyPages, parsePages, parseRanges } from "../../src/lib/pageRanges";
+import { keyOf } from "../../src/lib/keyOf";
+import { countTo, moveItem, moveItems } from "../../src/lib/lists";
 
 const bytes = (...parts: (string | number)[]) =>
   Uint8Array.from(parts.flatMap((part) => (typeof part === "number" ? [part] : [...part].map((c) => c.charCodeAt(0)))));
@@ -95,7 +96,7 @@ test("crop areas keep their shape and stay inside", () => {
   expect(square).toEqual({ x: 0.25, y: 0, width: 0.5, height: 1 });
   const free = dragCorner(FULL, "nw", 0.2, 0.3, null);
   [free.x, free.y, free.x + free.width, free.y + free.height].forEach((value, i) => expect(value).toBeCloseTo([0.2, 0.3, 1, 1][i]!));
-  for (const corner of ["nw", "ne", "sw", "se"]) {
+  for (const corner of CORNERS) {
     for (const [x, y] of [[-1, -1], [2, 2], [0.5, 0.5], [-1, 2]] as const) {
       const area = dragCorner({ x: 0.2, y: 0.3, width: 0.4, height: 0.2 }, corner, x, y, 0.5);
       expect(area.width / area.height).toBeCloseTo(0.5);
@@ -111,6 +112,44 @@ test("moving pages", () => {
   expect(move([4, 5], 0)).toEqual([4, 5, 1, 2, 3]);
   expect(move([2, 4], 5)).toEqual([1, 3, 5, 2, 4]);
   expect(move([3], 2)).toEqual([1, 2, 3, 4, 5]);
+});
+
+test("one item moves", () => {
+  expect(moveItem(countTo(4), 0, 2)).toEqual([1, 2, 0, 3]);
+  expect(moveItem(countTo(4), 3, 0)).toEqual([3, 0, 1, 2]);
+});
+
+test("areas move and grow without leaving the whole", () => {
+  const area = { x: 0.25, y: 0.5, width: 0.5, height: 0.25 };
+  expect(moveArea(area, 1, -1)).toEqual({ ...area, x: 0.5, y: 0 });
+  expect(growArea(area, 0.25, 0.125, null)).toEqual({ ...area, width: 0.75, height: 0.375 });
+  const kept = growArea(area, 5, 0, 2);
+  expect(kept.width / kept.height).toBeCloseTo(2);
+  expect(kept.x + kept.width).toBeLessThanOrEqual(1);
+});
+
+test("places on a picture, and scales that never enlarge", () => {
+  const [whole, box] = [{ width: 100, height: 200 }, { width: 20, height: 10 }];
+  expect(anchorPoint("tl", whole, box, 5)).toEqual([15, 10]);
+  expect(anchorPoint("mc", whole, box, 5)).toEqual([50, 100]);
+  expect(anchorPoint("br", whole, box, 5)).toEqual([85, 190]);
+  expect(scaleToSide(whole, 100)).toBe(0.5);
+  expect(scaleToSide(whole, 900)).toBe(1);
+});
+
+test("page numbers for files of different lengths", () => {
+  expect(parseAnyPages("2, 5-8", 6)).toEqual([1, 4, 5]);
+  expect(parseAnyPages("9", 6)).toEqual([]);
+  expect(parseAnyPages("4-", 6)).toEqual([3, 4, 5]);
+  expect(parseAnyPages("x", 6)).toBeNull();
+  expect(parseAnyPages("1-999999999", 6)).toBeNull();
+});
+
+test("a key changes with settings and pictures, not with new copies", () => {
+  const blob = new Blob(["a"]);
+  expect(keyOf({ a: 1, picture: blob })).toBe(keyOf({ a: 1, picture: blob }));
+  expect(keyOf(blob)).not.toBe(keyOf(new Blob(["a"])));
+  expect(keyOf(new Set([1, 2]))).not.toBe(keyOf(new Set([1])));
 });
 
 test("Display P3 becomes sRGB, and grays stay the same", () => {

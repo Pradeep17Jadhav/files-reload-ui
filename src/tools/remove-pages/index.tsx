@@ -1,41 +1,35 @@
-import { useState } from "react";
-import { PageRangeField, SelectButtons } from "../../components/pdf/PageChoice";
-import { SelectGrid } from "../../components/pdf/PageGrid";
-import { Workspace } from "../../components/workspace/Workspace";
+import { Text } from "uireload/components/text";
+import { PdfTool } from "../../components/pdf/PdfTool";
+import { usePageSelection } from "../../components/pdf/usePageSelection";
 import { T } from "../../text/en";
 import { runPdf } from "../../workers/clients";
-import { pdfOut, type ToolProps } from "../shared";
+import type { ToolProps } from "../registry";
 
 const t = T.tool.remove;
 
 export default function RemovePages({ tool }: ToolProps) {
-  const [chosen, setChosen] = useState<{ id: string; pages: Set<number> }>({ id: "", pages: new Set() });
-  // Another file starts with nothing chosen.
-  const pagesOf = (id: string) => (chosen.id === id ? chosen.pages : new Set<number>());
+  const selection = usePageSelection({ removing: true });
   return (
-    <Workspace
+    <PdfTool
       tool={tool}
       runLabel={t.run}
-      optionsKey={[...chosen.pages].join()}
+      suffix="pages-removed"
+      settings={selection.settings}
       blocked={({ active }) => {
-        const { size } = pagesOf(active!.work.id);
-        return size === 0 ? t.none : size === active!.pdf!.pages ? t.all : null;
+        const { size } = selection.chosen(active);
+        return size === 0 ? t.none : size === active.pdf.pages ? t.all : null;
       }}
-      stage={({ active }) => {
-        const { work, pdf } = active!;
-        const select = (pages: Set<number>) => setChosen({ id: work.id, pages });
-        return <SelectGrid removing file={work.file} sizes={pdf!.sizes} selected={pagesOf(work.id)} onSelect={select}
-          toolbar={<SelectButtons count={pdf!.pages} onSelect={select} />} />;
-      }}
+      stage={({ active }) => selection.grid(active)}
       options={({ active }) => (
-        <PageRangeField key={active!.work.id} count={active!.pdf!.pages} selected={pagesOf(active!.work.id)}
-          onSelect={(pages) => setChosen({ id: active!.work.id, pages })} />
+        <>
+          {selection.field(active)}
+          <Text size="sm" tone="muted">{t.order}</Text>
+        </>
       )}
-      each={async (entry, context) => {
-        const gone = pagesOf(entry.work.id);
-        const keep = entry.pdf!.sizes.map((_, page) => page).filter((page) => !gone.has(page));
-        const [blob] = await runPdf<Blob[]>("split", { file: entry.work.file, groups: [keep] }, { ...context, size: entry.work.size });
-        return [pdfOut(entry, "pages-removed", blob!)];
+      make={async (entry, run) => {
+        const keep = selection.order(entry).filter((page) => !selection.chosen(entry).has(page));
+        const [file] = await runPdf("split", { file: entry.work.file, groups: [keep] }, run);
+        return file!;
       }}
     />
   );

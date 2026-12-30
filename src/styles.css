@@ -109,7 +109,7 @@ main { flex: 1; outline: none; }
 .preview-box.paper .page-picture { width: min(100cqw, 100cqh); }
 .preview-spinner { position: absolute; top: 0.75rem; right: 0.75rem; }
 .viewer[data-strip] { display: grid; grid-template: "box" auto "strip" auto "caption" auto / minmax(0, 1fr); }
-.viewer > .preview-box { grid-area: box; }
+.viewer > :is(.preview-box, .cropper) { grid-area: box; }
 .viewer > figcaption { grid-area: caption; }
 .page-strip { display: flex; min-height: 0; gap: 0.5rem; overflow: auto; grid-area: strip; }
 .page-strip > li { width: 5.5rem; flex: none; }
@@ -141,14 +141,51 @@ main { flex: 1; outline: none; }
 .corner.sw { bottom: -1.375rem; left: -1.375rem; cursor: nesw-resize; }
 .corner.se { right: -1.375rem; bottom: -1.375rem; cursor: nwse-resize; }
 
+/* Boxes on a picture */
+.keep-width { flex: none; }
+.viewer > .cropper { background: var(--uir-surface-sunken); }
+.boxes[data-draw] { cursor: crosshair; touch-action: none; }
+.boxes[data-tap] { cursor: copy; }
+.box { position: absolute; cursor: move; outline: none; touch-action: none; }
+.box:is([data-look="outline"], [data-look="round"]) { box-shadow: 0 0 0 2px #fff, 0 0 0 3px rgb(0 0 0 / 60%); }
+.box[data-look="round"] { border-radius: 50%; }
+.box[data-look="cover"] { background: rgb(0 0 0 / 72%); }
+.box[data-look="picture"] > img { width: 100%; height: 100%; user-select: none; }
+.box:is(:hover, [data-selected])[data-look="picture"] { box-shadow: 0 0 0 1px var(--uir-primary); }
+.box[data-selected]:not([data-look="picture"]) { box-shadow: 0 0 0 2px var(--uir-primary), 0 0 0 4px #fff; }
+.box:focus-visible { outline: 3px solid var(--uir-primary); outline-offset: 3px; }
+.box > .corner { width: 2rem; height: 2rem; }
+.box > .corner::after { width: 0.75rem; height: 0.75rem; }
+.box > .nw { top: -1rem; left: -1rem; }
+.box > .ne { top: -1rem; right: -1rem; }
+.box > .sw { bottom: -1rem; left: -1rem; }
+.box > .se { right: -1rem; bottom: -1rem; }
+.field-spot { position: absolute; padding: 0; border: 1px solid color-mix(in srgb, var(--uir-primary) 60%, transparent); border-radius: 2px; background: color-mix(in srgb, var(--uir-primary) 10%, transparent); cursor: pointer; }
+.field-spot:hover { background: color-mix(in srgb, var(--uir-primary) 25%, transparent); }
+.field-spot:disabled { border-color: transparent; background: none; cursor: default; }
+.signature-pad { display: block; width: 100%; height: 8.5rem; border: 1px dashed var(--uir-border-strong); border-radius: var(--uir-radius-lg); background: #fff; cursor: crosshair; touch-action: none; }
+
 /* Pages */
 .page-stage { display: flex; flex-direction: column; gap: 0.6rem; }
 .page-grid { display: grid; align-content: start; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: 0.75rem; }
 .page-grid > li, .page-strip > li { min-width: 0; content-visibility: auto; }
 .page-grid > li { contain-intrinsic-size: auto 13rem; }
 .page-strip > li { contain-intrinsic-size: auto 5.5rem auto 7.5rem; }
-.page-grid > li[data-over] { box-shadow: -4px 0 0 var(--uir-primary); }
-.page-grid > li[data-dragged] { opacity: 0.4; }
+[data-sortable] > li { cursor: grab; -webkit-touch-callout: none; user-select: none; }
+[data-sortable] > li .page-card { cursor: inherit; }
+[data-dragging] > li { cursor: grabbing; }
+[data-dragging] .page-card { pointer-events: none; }
+[data-dragged] { opacity: 0.35; }
+/* Drawn inside the item, since a list that scrolls cuts off what lies beside it. */
+[data-drop] { position: relative; }
+[data-drop]::before { position: absolute; z-index: 1; width: 4px; border-radius: 2px; background: var(--uir-primary); content: ""; inset-block: 0; pointer-events: none; }
+[data-drop="column-before"]::before { left: 0; }
+[data-drop="column-after"]::before { right: 0; }
+[data-drop^="row"]::before { width: auto; height: 4px; inset: 0 0 auto; }
+[data-drop="row-after"]::before { inset: auto 0 0; }
+.drag-ghost { position: fixed; z-index: 2000; inset: 0 auto auto 0; filter: drop-shadow(0 8px 16px rgb(0 0 0 / 30%)); opacity: 0.92; pointer-events: none; }
+.drag-ghost .card-actions { display: none; }
+.drag-ghost[data-count]::after { position: absolute; display: grid; min-width: 1.75rem; height: 1.75rem; place-items: center; border-radius: 1rem; background: var(--uir-primary); color: var(--uir-primary-contrast); font-size: 0.8125rem; font-weight: 700; content: attr(data-count); inset: -0.6rem -0.6rem auto auto; }
 .page-card { width: 100%; font-size: 0.8125rem; text-align: center; }
 .page-card .page-picture { padding: 0.5rem; }
 .page-label { display: block; padding-bottom: 0.4rem; }

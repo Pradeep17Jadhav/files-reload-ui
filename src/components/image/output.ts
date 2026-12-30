@@ -1,5 +1,5 @@
 import {
-  ALPHA_FORMATS, LOSSY_FORMATS, WRITE_FORMATS, type ImageOutput, type WriteFormat,
+  ALPHA_FORMATS, WRITE_FORMATS, type ImageOutput, type WriteFormat,
 } from "../../engines/image/types";
 import type { ImageKind } from "../../lib/fileType";
 
@@ -39,5 +39,3 @@ export function resolveOutput(kind: ImageKind, alpha: boolean, settings: OutputS
     icoSizes: settings.icoSizes,
   };
 }
-
-export const isLossy = (format: WriteFormat): boolean => LOSSY_FORMATS.includes(format);

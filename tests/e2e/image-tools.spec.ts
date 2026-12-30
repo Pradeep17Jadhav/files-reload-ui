@@ -16,7 +16,7 @@ const number = async (page: Page, label: string, value: number) => {
 
 const FORMATS = [
   ["JPG", "jpg", "image/jpeg"], ["PNG", "png", "image/png"], ["WebP", "webp", "image/webp"], ["AVIF", "avif", "image/avif"],
-  ["GIF", "gif", "image/gif"], ["BMP", "bmp", "image/bmp"], ["TIFF", "tiff", "image/tiff"], ["ICO (icon)", "ico", "image/x-icon"],
+  ["GIF", "gif", "image/gif"], ["BMP", "bmp", "image/bmp"], ["TIFF", "tiff", "image/tiff"], ["ICO (icon)", "ico", "image/x-icon"], ["JPEG XL", "jxl", "image/jxl"],
 ] as const;
 
 for (const [label, extension] of FORMATS) {
@@ -159,7 +159,7 @@ test("rotate image by quarters, flips and any angle", async ({ page }) => {
 test("round corners offers formats that fit the background", async ({ page }) => {
   await openTool(page, "round-corners", ["quarters.jpg"]);
   await page.getByRole("button", { name: "Format", exact: true }).click();
-  await expect(page.getByRole("option")).toHaveText(["PNG", "WebP", "AVIF", "TIFF", "ICO (icon)"]);
+  await expect(page.getByRole("option")).toHaveText(["PNG", "WebP", "AVIF", "TIFF", "ICO (icon)", "JPEG XL"]);
   await page.keyboard.press("Escape");
   const [clear] = await runTool(page, "Round corners");
   expect(clear!.name).toBe("quarters-rounded.png");

@@ -56,8 +56,8 @@ test("extract pages, together and apart", async ({ page }) => {
   expect(await runTool(page, "Extract pages")).toHaveLength(2);
 });
 
-test("organize PDF reorders, turns, deletes and adds pages", async ({ page }) => {
-  await openTool(page, "organize-pdf", ["five.pdf"]);
+test("rearrange PDF reorders, turns, deletes and adds pages", async ({ page }) => {
+  await openTool(page, "rearrange-pdf", ["five.pdf"]);
   await page.getByRole("button", { name: "Move later: Page 1" }).click();
   await page.getByRole("button", { name: "Page 3", exact: true }).click();
   await page.getByRole("button", { name: "Turn right" }).click();
@@ -231,7 +231,7 @@ test("merge shows the result before the download, and a page can get another siz
   expect(mm(pdf.pages[0]!.width)).toBe(210);
 });
 
-test("images to PDF and organize PDF can change page sizes too", async ({ page }) => {
+test("images to PDF and rearrange PDF can change page sizes too", async ({ page }) => {
   await needsDrawing(page);
   await openTool(page, "images-to-pdf", ["quarters.jpg", "quarters.png"]);
   await expect(page.locator(".page-strip li")).toHaveCount(2);
@@ -240,7 +240,7 @@ test("images to PDF and organize PDF can change page sizes too", async ({ page }
   const [images] = await runTool(page, "Create PDF");
   expect((await readPdf(images!.data)).pages.map(({ width }) => Math.round(width))).toEqual([283, 283]);
 
-  await openTool(page, "organize-pdf", ["five.pdf"]);
+  await openTool(page, "rearrange-pdf", ["five.pdf"]);
   await page.getByRole("button", { name: "Page 3", exact: true }).click();
   await page.getByRole("button", { name: "Turn right" }).click();
   await setWidth(page, "148");

@@ -1,4 +1,4 @@
-import type { WorkFile } from "../components/workspace/files";
+import type { WorkFile } from "../lib/workFiles";
 
 /** What outlives a change of page, but never the tab. */
 let handoff: WorkFile[] | null = null;

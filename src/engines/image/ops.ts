@@ -1,10 +1,11 @@
-import { release, surface, type Surface } from "./canvas";
-import { fromPixels, pixels } from "./canvas";
-import type { Anchor, Op } from "./types";
+import { anchorPoint, leaningBox, scaledSize, tilePoints, type Size } from "../../lib/geometry";
+import { clamp } from "../../lib/numbers";
+import { fromPixels, pixels, release, surface, type Surface } from "./canvas";
+import type { Op } from "./types";
 
 type OpOf<T extends Op["type"]> = Extract<Op, { type: T }>;
 
-export function resizedSize(op: OpOf<"resize">, width: number, height: number): { width: number; height: number } {
+export function resizedSize(op: OpOf<"resize">, { width, height }: Size): Size {
   let w: number;
   let h: number;
   if (op.unit === "percent") {
@@ -24,10 +25,10 @@ export function resizedSize(op: OpOf<"resize">, width: number, height: number): 
     w *= s;
     h *= s;
   }
-  return { width: Math.max(1, Math.round(w)), height: Math.max(1, Math.round(h)) };
+  return scaledSize({ width: w, height: h }, 1);
 }
 
-export async function resizeTo(source: Surface, width: number, height: number): Promise<Surface> {
+export async function resizeTo(source: Surface, { width, height }: Size): Promise<Surface> {
   if (width === source.canvas.width && height === source.canvas.height) return source;
   surface(width, height); // Says "too large" before the long work.
   const { default: resize } = await import("@jsquash/resize");
@@ -37,10 +38,10 @@ export async function resizeTo(source: Surface, width: number, height: number): 
 }
 
 function crop(source: Surface, op: OpOf<"crop">): Surface {
-  const x = Math.min(Math.max(0, Math.round(op.x)), source.canvas.width - 1);
-  const y = Math.min(Math.max(0, Math.round(op.y)), source.canvas.height - 1);
-  const width = Math.min(Math.max(1, Math.round(op.width)), source.canvas.width - x);
-  const height = Math.min(Math.max(1, Math.round(op.height)), source.canvas.height - y);
+  const x = clamp(Math.round(op.x), 0, source.canvas.width - 1);
+  const y = clamp(Math.round(op.y), 0, source.canvas.height - 1);
+  const width = clamp(Math.round(op.width), 1, source.canvas.width - x);
+  const height = clamp(Math.round(op.height), 1, source.canvas.height - y);
   const out = surface(width, height);
   out.ctx.drawImage(source.canvas, -x, -y);
   if (op.circle) {
@@ -77,7 +78,7 @@ function rotate(source: Surface, op: OpOf<"rotate">): Surface {
 function round(source: Surface, op: OpOf<"round">): Surface {
   const { width, height } = source.canvas;
   const most = Math.min(width, height) / 2;
-  const radii = op.radii.map((r) => Math.min(most, Math.max(0, op.unit === "percent" ? (r / 50) * most : r)));
+  const radii = op.radii.map((r) => clamp(op.unit === "percent" ? (r / 50) * most : r, 0, most));
   source.ctx.globalCompositeOperation = "destination-in";
   source.ctx.beginPath();
   source.ctx.roundRect(0, 0, width, height, radii);
@@ -92,17 +93,6 @@ function flatten(source: Surface, color: string): Surface {
   source.ctx.fillRect(0, 0, source.canvas.width, source.canvas.height);
   source.ctx.globalCompositeOperation = "source-over";
   return source;
-}
-
-/** Where the middle of a box goes, so that it sits at one of nine places with a margin. */
-export function anchorPoint(
-  anchor: Anchor, width: number, height: number, boxWidth: number, boxHeight: number, margin: number,
-): [x: number, y: number] {
-  const column = "lcr".indexOf(anchor[1]!);
-  const row = "tmb".indexOf(anchor[0]!);
-  const at = (index: number, total: number, box: number) =>
-    index === 1 ? total / 2 : index === 0 ? margin + box / 2 : total - margin - box / 2;
-  return [at(column, width, boxWidth), at(row, height, boxHeight)];
 }
 
 async function watermark(source: Surface, op: OpOf<"watermark">): Promise<Surface> {
@@ -128,39 +118,81 @@ async function watermark(source: Surface, op: OpOf<"watermark">): Promise<Surfac
     draw = () => ctx.fillText(op.text, 0, 0);
   }
   const rad = (op.angle * Math.PI) / 180;
-  const boxWidth = Math.abs(markWidth * Math.cos(rad)) + Math.abs(markHeight * Math.sin(rad));
-  const boxHeight = Math.abs(markWidth * Math.sin(rad)) + Math.abs(markHeight * Math.cos(rad));
+  const box = leaningBox({ width: markWidth, height: markHeight }, op.angle);
+  const points = op.tiled ? tilePoints(canvas, box) : [anchorPoint(op.anchor, canvas, box, Math.min(width, height) * 0.03)];
   ctx.save();
   ctx.globalAlpha = op.opacity / 100;
-  const place = (x: number, y: number) => {
+  for (const [x, y] of points) {
     ctx.setTransform(Math.cos(rad), Math.sin(rad), -Math.sin(rad), Math.cos(rad), x, y);
     draw();
-  };
-  if (op.tiled) {
-    const gap = Math.max(width, height) * 0.05;
-    const stepX = boxWidth + gap;
-    const stepY = boxHeight + gap;
-    for (let y = stepY / 2 - gap / 2, row = 0; y - boxHeight / 2 < height; y += stepY, row++) {
-      for (let x = row % 2 ? 0 : stepX / 2; x - boxWidth / 2 < width; x += stepX) place(x, y);
-    }
-  } else {
-    place(...anchorPoint(op.anchor, width, height, boxWidth, boxHeight, Math.min(width, height) * 0.03));
   }
   ctx.restore();
   bitmap?.close();
   return source;
 }
 
+/** Mixes each part of an area into few colors, so that nobody can work out what was there. */
+function hide(source: Surface, op: OpOf<"blur">): Surface {
+  const { ctx, canvas } = source;
+  for (const area of op.areas) {
+    const x = Math.max(0, Math.floor(area.x * canvas.width));
+    const y = Math.max(0, Math.floor(area.y * canvas.height));
+    const width = Math.min(canvas.width, Math.ceil((area.x + area.width) * canvas.width)) - x;
+    const height = Math.min(canvas.height, Math.ceil((area.y + area.height) * canvas.height)) - y;
+    if (width < 1 || height < 1) continue;
+    ctx.save();
+    ctx.beginPath();
+    if (op.round) ctx.ellipse(x + width / 2, y + height / 2, width / 2, height / 2, 0, 0, Math.PI * 2);
+    else ctx.rect(x, y, width, height);
+    ctx.clip();
+    if (op.look === "color") {
+      ctx.fillStyle = op.color;
+      ctx.fillRect(x, y, width, height);
+    } else {
+      const cell = Math.max(width, height) / (12 - op.strength * 0.08);
+      const across = Math.max(1, Math.round(width / cell));
+      const down = Math.max(1, Math.round(height / cell));
+      const small = surface(across, down);
+      small.ctx.putImageData(averages(ctx.getImageData(x, y, width, height), across, down), 0, 0);
+      ctx.imageSmoothingEnabled = op.look === "blur";
+      ctx.drawImage(small.canvas, x, y, width, height);
+      release(small);
+    }
+    ctx.restore();
+  }
+  return source;
+}
+
+/** The middle color of each cell. Drawing it smaller would skip pixels in some browsers. */
+function averages({ data, width, height }: ImageData, across: number, down: number): ImageData {
+  const sums = new Float64Array(across * down * 5);
+  for (let y = 0, i = 0; y < height; y++) {
+    const row = Math.min(down - 1, Math.floor((y * down) / height)) * across;
+    for (let x = 0; x < width; x++, i += 4) {
+      const at = (row + Math.min(across - 1, Math.floor((x * across) / width))) * 5;
+      const alpha = data[i + 3]!;
+      for (let c = 0; c < 3; c++) sums[at + c]! += data[i + c]! * alpha;
+      sums[at + 3]! += alpha;
+      sums[at + 4]!++;
+    }
+  }
+  const out = new ImageData(across, down);
+  for (let i = 0, at = 0; i < out.data.length; i += 4, at += 5) {
+    const alpha = sums[at + 3]!;
+    for (let c = 0; c < 3; c++) out.data[i + c] = alpha ? sums[at + c]! / alpha : 0;
+    out.data[i + 3] = alpha / Math.max(1, sums[at + 4]!);
+  }
+  return out;
+}
+
 export async function applyOp(image: Surface, op: Op): Promise<Surface> {
   switch (op.type) {
-    case "resize": {
-      const size = resizedSize(op, image.canvas.width, image.canvas.height);
-      return resizeTo(image, size.width, size.height);
-    }
+    case "resize": return resizeTo(image, resizedSize(op, image.canvas));
     case "crop": return crop(image, op);
     case "rotate": return rotate(image, op);
     case "round": return round(image, op);
     case "watermark": return watermark(image, op);
+    case "blur": return hide(image, op);
     case "flatten": return flatten(image, op.color);
   }
 }

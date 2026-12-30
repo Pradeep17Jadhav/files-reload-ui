@@ -1,4 +1,5 @@
 import { AppError } from "./errors";
+import { MIME } from "./fileType";
 
 const length = (text: string | null): number | null => {
   const match = /^\s*([\d.]+)\s*(px|pt|pc|mm|cm|in)?\s*$/.exec(text ?? "");
@@ -38,7 +39,7 @@ export async function drawSvg(file: Blob, width: number | null): Promise<ImageBi
   if (w > 16_384 || h > 16_384 || w * h > 100_000_000) throw new AppError("too-large");
   svg.root.setAttribute("width", String(w));
   svg.root.setAttribute("height", String(h));
-  const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(svg.root)], { type: "image/svg+xml" }));
+  const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(svg.root)], { type: MIME.svg }));
   try {
     const image = new Image(w, h);
     image.src = url;

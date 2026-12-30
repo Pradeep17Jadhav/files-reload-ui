@@ -1,11 +1,14 @@
 import { AppError } from "./errors";
 
-export type ImageKind = "jpg" | "png" | "webp" | "avif" | "gif" | "bmp" | "ico" | "tiff" | "heic" | "svg";
+export type ImageKind = "jpg" | "png" | "webp" | "avif" | "gif" | "bmp" | "ico" | "tiff" | "heic" | "svg" | "jxl";
 export type FileKind = ImageKind | "pdf";
 
-export const IMAGE_KINDS: readonly ImageKind[] = [
-  "jpg", "png", "webp", "avif", "gif", "bmp", "ico", "tiff", "heic", "svg",
-];
+/** What tools say they take. */
+export type FileGroup = "pdf" | "image";
+export const groupOf = (kind: FileKind): FileGroup => (kind === "pdf" ? "pdf" : "image");
+
+/** The others are read by this site before they can be shown. */
+export const shownByBrowsers = (kind: FileKind): boolean => ["jpg", "png", "webp", "gif", "bmp", "ico", "avif"].includes(kind);
 
 export const MIME: Record<FileKind, string> = {
   jpg: "image/jpeg",
@@ -18,12 +21,15 @@ export const MIME: Record<FileKind, string> = {
   tiff: "image/tiff",
   heic: "image/heic",
   svg: "image/svg+xml",
+  jxl: "image/jxl",
   pdf: "application/pdf",
 };
 
 /** Values for the `accept` attribute. Extensions matter: many systems do not know the newer types. */
-export const ACCEPT_IMAGE = "image/*,.jpg,.jpeg,.jfif,.png,.webp,.avif,.gif,.bmp,.ico,.tif,.tiff,.heic,.heif,.svg";
-export const ACCEPT_PDF = "application/pdf,.pdf";
+export const ACCEPT: Record<FileGroup, string> = {
+  pdf: "application/pdf,.pdf",
+  image: "image/*,.jpg,.jpeg,.jfif,.png,.webp,.avif,.gif,.bmp,.ico,.tif,.tiff,.heic,.heif,.svg,.jxl",
+};
 
 const ascii = (bytes: Uint8Array, from: number, to: number) =>
   String.fromCharCode(...bytes.subarray(from, to));
@@ -38,6 +44,7 @@ export function sniff(b: Uint8Array): FileKind | null {
   if (b[0] === 0 && b[1] === 0 && (b[2] === 1 || b[2] === 2) && b[3] === 0 && (b[4] ?? 0) > 0) return "ico";
   const tiff = ascii(b, 0, 4);
   if (tiff === "II*\0" || tiff === "MM\0*") return "tiff";
+  if ((b[0] === 0xff && b[1] === 0x0a) || ascii(b, 4, 8) === "JXL ") return "jxl";
   if (ascii(b, 4, 8) === "ftyp") {
     const size = Math.min(b.length, ((b[2] ?? 0) << 8) | (b[3] ?? 0) || 32);
     const brands = ascii(b, 8, Math.max(12, size));
@@ -55,15 +62,10 @@ export function sniff(b: Uint8Array): FileKind | null {
   return null;
 }
 
-const isJxl = (b: Uint8Array) =>
-  (b[0] === 0xff && b[1] === 0x0a) || ascii(b, 4, 8) === "JXL ";
-
 export async function detect(file: Blob): Promise<FileKind> {
   if (file.size === 0) throw new AppError("empty");
   const bytes = new Uint8Array(await file.slice(0, 4096).arrayBuffer());
   const kind = sniff(bytes);
   if (kind) return kind;
-  throw new AppError(isJxl(bytes) ? "jxl" : "unsupported");
+  throw new AppError("unsupported");
 }
-
-export const isImageKind = (kind: FileKind): kind is ImageKind => kind !== "pdf";

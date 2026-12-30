@@ -1,12 +1,11 @@
 import type { ImageKind } from "../../lib/fileType";
+import type { Anchor, Area } from "../../lib/geometry";
 
-export type WriteFormat = "jpg" | "png" | "webp" | "avif" | "gif" | "bmp" | "tiff" | "ico";
-export const WRITE_FORMATS: readonly WriteFormat[] = ["jpg", "png", "webp", "avif", "gif", "bmp", "tiff", "ico"];
+export type WriteFormat = "jpg" | "png" | "webp" | "avif" | "gif" | "bmp" | "tiff" | "ico" | "jxl";
+export const WRITE_FORMATS: readonly WriteFormat[] = ["jpg", "png", "webp", "avif", "gif", "bmp", "tiff", "ico", "jxl"];
 /** GIF is left out: a pixel is either there or not, which makes edges jagged. */
-export const ALPHA_FORMATS: readonly WriteFormat[] = ["png", "webp", "avif", "tiff", "ico"];
-export const LOSSY_FORMATS: readonly WriteFormat[] = ["jpg", "webp", "avif"];
-
-export type Anchor = "tl" | "tc" | "tr" | "ml" | "mc" | "mr" | "bl" | "bc" | "br";
+export const ALPHA_FORMATS: readonly WriteFormat[] = ["png", "webp", "avif", "tiff", "ico", "jxl"];
+export const LOSSY_FORMATS: readonly WriteFormat[] = ["jpg", "webp", "avif", "jxl"];
 
 export type Op =
   | { type: "resize"; unit: "px" | "percent"; width: number | null; height: number | null; fit: "exact" | "inside"; enlarge: boolean }
@@ -24,6 +23,16 @@ export type Op =
       angle: number;
       tiled: boolean;
       anchor: Anchor;
+    }
+  | {
+      type: "blur";
+      areas: Area[];
+      /** Blurred, in large squares, or covered with a color. */
+      look: "blur" | "pixels" | "color";
+      /** 1 to 100. */
+      strength: number;
+      color: string;
+      round: boolean;
     }
   | { type: "flatten"; color: string };
 
@@ -76,6 +85,8 @@ export interface ImageInfo {
   width: number;
   height: number;
   pages: number;
+  /** More than one for a GIF that moves. */
+  frames: number;
   alpha: boolean;
   metadata: boolean;
   notes: ImageNote[];

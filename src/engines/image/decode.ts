@@ -1,10 +1,9 @@
+import { bytesOf } from "../../lib/blobs";
 import { AppError } from "../../lib/errors";
 import { MIME } from "../../lib/fileType";
 import { checkSize, fromPixels, surface, type Surface } from "./canvas";
 import { readSize } from "./metadata";
 import type { ImageSource } from "./types";
-
-const buffer = async (blob: Blob) => new Uint8Array(await blob.arrayBuffer());
 
 async function decodeTiff(data: Blob, page: number): Promise<{ image: Surface; pages: number }> {
   const UTIF = (await import("utif2")).default;
@@ -64,6 +63,7 @@ async function decodeWithWasm(data: Blob, kind: string): Promise<ImageData | nul
   const bytes = await data.arrayBuffer();
   if (kind === "avif") return (await import("@jsquash/avif/decode")).default(bytes) as Promise<ImageData | null>;
   if (kind === "webp") return (await import("@jsquash/webp/decode")).default(bytes);
+  if (kind === "jxl") return (await import("@jsquash/jxl/decode")).default(bytes);
   return null;
 }
 
@@ -77,18 +77,18 @@ export async function decode(source: ImageSource): Promise<{ image: Surface; pag
   }
   if (kind === "tiff") return decodeTiff(data, source.page ?? 0);
   // The size sits near the start, except in a JPEG with a large preview inside.
-  const size = readSize(await buffer(data.slice(0, 1_000_000)), kind);
+  const size = readSize(await bytesOf(data.slice(0, 1_000_000)), kind);
   if (size) checkSize(size.width, size.height);
 
   let blob = new Blob([data], { type: MIME[kind] });
-  if (kind === "ico") blob = largestInIco(await buffer(data)) ?? blob;
+  if (kind === "ico") blob = largestInIco(await bytesOf(data)) ?? blob;
   let bitmap: ImageBitmap;
   try {
     bitmap = await createImageBitmap(blob, { imageOrientation: "from-image" });
   } catch {
     if (kind === "heic") {
       const { decodeHeic } = await import("./heic");
-      return { image: fromPixels(await decodeHeic(await buffer(data))), pages: 1 };
+      return { image: fromPixels(await decodeHeic(await bytesOf(data))), pages: 1 };
     }
     let image: ImageData | null = null;
     try {

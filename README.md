@@ -15,13 +15,15 @@ PDF and image tools that run wholly in the browser. Files are never uploaded.
 
 - `src/tools/registry.tsx` lists all tools. The home page, search, menus and "Continue with another tool" come from it.
 - `src/tools/<name>/` is the page of one tool. It is mostly its options.
-- `src/components/workspace/` is what every tool page shares: files, progress, cancel, results.
+- `src/components/workspace/` is what every tool page shares: files, progress, cancel, results. `ImageTool`, `PdfTool` and
+  `JoinTool` build on it, and a tool is made from one of them.
+- `src/lib/` has the small helpers without any screen: names, sizes, page numbers, lists.
 - `src/engines/` does the real work, inside workers (`src/workers/`), so the page never freezes.
 - `src/text/en.ts` has all the text, for a later translation.
 - `scripts/headers.mjs` has the security headers. The build writes them to `dist/_headers`, which Cloudflare reads.
 - `docs/decisions.md` says why things are the way they are, and what has not been tested.
 
-**Adding a tool:** make its folder in `src/tools`, add it to the registry, and add it to `tests/e2e/tool-names.ts` with a test.
+**Adding a tool:** see `docs/adding-a-tool.md`.
 
 ## Hosting
 

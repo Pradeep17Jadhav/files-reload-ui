@@ -57,7 +57,7 @@ export default defineConfig(({ isSsrBuild }) => ({
   worker: { format: "es" },
   optimizeDeps: {
     // These find their WASM next to their own file, which pre-bundling would move.
-    exclude: ["@jsquash/avif", "@jsquash/jpeg", "@jsquash/oxipng", "@jsquash/resize", "@jsquash/webp", "@embedpdf/pdfium", "libheif-js"],
+    exclude: ["@jsquash/avif", "@jsquash/jpeg", "@jsquash/jxl", "@jsquash/oxipng", "@jsquash/resize", "@jsquash/webp", "@embedpdf/pdfium", "libheif-js"],
     include: ["@neslinesli93/qpdf-wasm", "utif2", "gifenc", "@cantoo/pdf-lib", "fflate", "client-zip"],
   },
   build: {

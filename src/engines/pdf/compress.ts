@@ -1,10 +1,11 @@
-import { PDFArray, PDFDict, PDFName, PDFNumber, PDFRawStream, PDFRef, type PDFDocument, type PDFObject } from "@cantoo/pdf-lib";
+import { PDFArray, PDFNumber, PDFRawStream, type PDFDict, type PDFDocument, type PDFRef } from "@cantoo/pdf-lib";
 import { unzlibSync } from "fflate";
+import { MIME } from "../../lib/fileType";
+import { scaledSize } from "../../lib/geometry";
 import { fromPixels, pixels, release, surface, type Surface } from "../image/canvas";
 import { resizeTo } from "../image/ops";
-import { loadPdf, savePdf } from "./draw";
-import { pdfBlob } from "./pages";
-import { QpdfSession } from "./qpdf";
+import { filterOf, loadPdf, name, numberIn, picturesOn, savePdf } from "./document";
+import { runQpdf } from "./qpdf";
 import type { CompressLevel, PdfNote, PdfOutput } from "./types";
 
 interface Setting {
@@ -28,8 +29,6 @@ const MIN_BYTES = 8_000;
 const GRAYSCALE = 1;
 const YCBCR = 3;
 
-const name = PDFName.of;
-
 interface Picture {
   ref: PDFRef;
   stream: PDFRawStream;
@@ -41,64 +40,39 @@ interface Picture {
   inches: [number, number];
 }
 
-function channelsOf(doc: PDFDocument, dict: PDFDict): 1 | 3 | null {
+function channelsOf(dict: PDFDict): 1 | 3 | null {
   const space = dict.lookup(name("ColorSpace"));
   if (space === name("DeviceRGB")) return 3;
   if (space === name("DeviceGray")) return 1;
   if (space instanceof PDFArray && space.lookup(0) === name("ICCBased")) {
     const profile = space.lookup(1);
-    const n = profile instanceof PDFRawStream ? doc.context.lookup(profile.dict.get(name("N"))) : undefined;
-    const count = n instanceof PDFNumber ? n.asNumber() : 0;
+    const count = profile instanceof PDFRawStream ? numberIn(profile.dict, "N") : 0;
     return count === 3 || count === 1 ? count : null;
   }
   return null;
 }
 
-function filterOf(dict: PDFDict): string | null {
-  const filter = dict.lookup(name("Filter"));
-  const only = filter instanceof PDFArray ? (filter.size() === 1 ? filter.lookup(0) : undefined) : filter;
-  return only instanceof PDFName ? only.asString() : null;
-}
-
 /** Pictures that are safe to write again. Masks, CMYK and black-and-white scans are left alone. */
 function findPictures(doc: PDFDocument): Picture[] {
   const found = new Map<PDFRef, Picture>();
-  const visit = (resources: PDFObject | undefined, inches: [number, number], seen: Set<PDFDict>) => {
-    if (!(resources instanceof PDFDict) || seen.has(resources)) return;
-    seen.add(resources);
-    const objects = resources.lookup(name("XObject"));
-    if (!(objects instanceof PDFDict)) return;
-    for (const [, ref] of objects.entries()) {
-      const stream = doc.context.lookup(ref);
-      if (!(ref instanceof PDFRef) || !(stream instanceof PDFRawStream)) continue;
-      const { dict } = stream;
-      const subtype = dict.lookup(name("Subtype"));
-      if (subtype === name("Form")) {
-        visit(dict.lookup(name("Resources")), inches, seen);
-        continue;
-      }
-      if (subtype !== name("Image")) continue;
+  for (const page of doc.getPages()) {
+    const { width, height } = page.getSize();
+    // A picture can be turned on its page, so only the longer and the shorter side are compared.
+    const inches: [number, number] = [Math.max(width, height) / 72, Math.min(width, height) / 72];
+    for (const { ref, stream } of picturesOn(doc, page)) {
       const before = found.get(ref);
       if (before) {
         before.inches = [Math.max(before.inches[0], inches[0]), Math.max(before.inches[1], inches[1])];
         continue;
       }
+      const { dict } = stream;
       if (["SMask", "Mask", "ImageMask", "Decode", "SMaskInData"].some((key) => dict.has(name(key)))) continue;
-      const number = (key: string) => {
-        const value = dict.lookup(name(key));
-        return value instanceof PDFNumber ? value.asNumber() : 0;
-      };
-      const channels = channelsOf(doc, dict);
+      const channels = channelsOf(dict);
       const filter = filterOf(dict);
-      if (!channels || number("BitsPerComponent") !== 8 || stream.contents.length < MIN_BYTES) continue;
+      if (!channels || numberIn(dict, "BitsPerComponent") !== 8 || stream.contents.length < MIN_BYTES) continue;
       if (filter !== "/DCTDecode" && filter !== "/FlateDecode") continue;
-      found.set(ref, { ref, stream, channels, inches: [...inches], width: number("Width"), height: number("Height"), jpeg: filter === "/DCTDecode" });
+      found.set(ref, { ref, stream, channels, inches, width: numberIn(dict, "Width"), height: numberIn(dict, "Height"), jpeg: filter === "/DCTDecode" });
     }
-  };
-  for (const page of doc.getPages()) {
-    const { width, height } = page.getSize();
-    // A picture can be turned on its page, so only the longer and the shorter side are compared.
-    visit(page.node.Resources(), [Math.max(width, height) / 72, Math.min(width, height) / 72], new Set());
   }
   return [...found.values()];
 }
@@ -136,7 +110,7 @@ async function readPicture(picture: Picture): Promise<Surface | null> {
   const { stream, width, height, channels } = picture;
   if (picture.jpeg) {
     // The numbers inside are kept as they are, since the PDF says what color they mean.
-    const blob = new Blob([stream.contents as Uint8Array<ArrayBuffer>], { type: "image/jpeg" });
+    const blob = new Blob([stream.contents as Uint8Array<ArrayBuffer>], { type: MIME.jpg });
     const bitmap = await createImageBitmap(blob, { imageOrientation: "none", colorSpaceConversion: "none" });
     if (bitmap.width !== width || bitmap.height !== height) return null;
     const image = surface(width, height);
@@ -146,10 +120,7 @@ async function readPicture(picture: Picture): Promise<Surface | null> {
   }
   const parms = stream.dict.lookup(name("DecodeParms"));
   const settings = parms instanceof PDFArray ? parms.lookup(0) : parms;
-  const setting = (key: string, otherwise: number) => {
-    const value = settings instanceof PDFDict ? settings.lookup(name(key)) : undefined;
-    return value instanceof PDFNumber ? value.asNumber() : otherwise;
-  };
+  const setting = (key: string, otherwise: number) => numberIn(settings, key, otherwise);
   let data: Uint8Array | null = unzlibSync(stream.contents);
   const predictor = setting("Predictor", 1);
   if (predictor >= 10) {
@@ -179,7 +150,7 @@ async function shrinkPicture(doc: PDFDocument, picture: Picture, { dpi, quality 
     return false; // A picture that cannot be read stays as it is.
   }
   if (!image) return false;
-  image = await resizeTo(image, Math.max(1, Math.round(picture.width * scale)), Math.max(1, Math.round(picture.height * scale)));
+  image = await resizeTo(image, scaledSize(picture, scale));
   const { width, height } = image.canvas;
   const { default: encode } = await import("@jsquash/jpeg/encode");
   const data = new Uint8Array(await encode(pixels(image), {
@@ -206,11 +177,8 @@ async function attempt(file: Blob, setting: Setting, progress: (value: number) =
     progress((0.9 * (i + 1)) / pictures.length);
   }
   const input = changed ? await savePdf(doc) : file;
-  const session = await QpdfSession.open([new Uint8Array(await input.arrayBuffer())]);
-  const [out] = session.run([
-    "--object-streams=generate", "--compress-streams=y", "--recompress-flate", "--compression-level=9", "/i0.pdf", "/o.pdf",
-  ]);
-  return { blob: pdfBlob(out!), pictures: changed };
+  const blob = await runQpdf([input], "--object-streams=generate", "--compress-streams=y", "--recompress-flate", "--compression-level=9", "/i0.pdf");
+  return { blob, pictures: changed };
 }
 
 export async function compressPdf(

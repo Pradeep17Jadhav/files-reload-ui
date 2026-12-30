@@ -1,4 +1,5 @@
 import type { PageLayout, PageSize } from "../engines/pdf/types";
+import { clamp } from "./numbers";
 
 export const PAPER = { a4: { width: 595.28, height: 841.89 }, letter: { width: 612, height: 792 } } as const;
 /** How large a picture's pixel is on a page of its own size: 96 to the inch, as on a screen. */
@@ -28,4 +29,4 @@ export const toUnit = (points: number, unit: PageUnit): number => {
   const step = 10 ** UNIT_DIGITS[unit];
   return Math.round((points / POINTS[unit]) * step) / step;
 };
-export const toPoints = (value: number, unit: PageUnit): number => Math.min(MAX_PAGE, Math.max(MIN_PAGE, value * POINTS[unit]));
+export const toPoints = (value: number, unit: PageUnit): number => clamp(value * POINTS[unit], MIN_PAGE, MAX_PAGE);

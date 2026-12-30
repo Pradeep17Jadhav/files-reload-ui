@@ -1,6 +1,8 @@
-import type { Anchor, ImageSource } from "../image/types";
-import type { PageSize } from "./pdfium";
-export type { PageSize };
+import type { Anchor, Area, Size } from "../../lib/geometry";
+import type { ImageSource } from "../image/types";
+
+/** In points, 72 to the inch, the way the page is shown. */
+export type PageSize = Size;
 
 export interface PdfInfo {
   pages: number;
@@ -31,6 +33,8 @@ export interface PageLayout {
   fit: "contain" | "cover";
   /** Paper of another size, in the place of `paper`. */
   custom?: PageSize | undefined;
+  /** Clear areas become white, so that the picture can be stored small. */
+  solid?: boolean | undefined;
 }
 
 export type MergePart = { type: "pdf"; data: Blob } | { type: "image"; source: ImageSource; layout: PageLayout };
@@ -59,16 +63,42 @@ export interface PdfWatermarkOptions {
   anchor: Anchor;
 }
 
-/** Parts of the page as it is shown, from 0 to 1, from the top left. */
-export interface CropArea {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
+export type CompressLevel = "light" | "balanced" | "strong";
+export type PdfNote =
+  | "kept-original" | "target-missed" | "no-images" | "dpi-lowered"
+  | "repaired" | "repaired-partly" | "not-broken" | "answers-fixed" | "pictures-skipped";
+
+/** A place on a page, by its number from 0. */
+export interface PageArea extends Area {
+  page: number;
 }
 
-export type CompressLevel = "light" | "balanced" | "strong";
-export type PdfNote = "kept-original" | "target-missed" | "no-images" | "dpi-lowered";
+/** What a PDF says about itself. */
+export interface PdfDetails {
+  title: string;
+  author: string;
+  subject: string;
+  keywords: string;
+  creator: string;
+  producer: string;
+}
+export type PdfDates = { created: number | null; changed: number | null };
+
+export interface FormField {
+  name: string;
+  /** What the person who made the form called it, for people. */
+  label: string;
+  type: "text" | "check" | "choice" | "radio" | "list";
+  value: string | string[] | boolean;
+  options: string[];
+  multiline: boolean;
+  password: boolean;
+  maxLength: number | null;
+  required: boolean;
+  readOnly: boolean;
+  places: (PageArea & { option?: string | undefined })[];
+}
+export type FormAnswers = Record<string, FormField["value"]>;
 
 export interface PdfOutput {
   blob: Blob;
@@ -81,3 +111,6 @@ export interface PageImageOptions {
   dpi: number;
   quality: number;
 }
+
+/** Files that every tool but one turns away. */
+export type Takes = "protected" | "damaged";

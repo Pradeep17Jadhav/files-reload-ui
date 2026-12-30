@@ -1,5 +1,6 @@
 import { AppError } from "../../lib/errors";
 import { MIME } from "../../lib/fileType";
+import { scaledSize } from "../../lib/geometry";
 import { fromPixels, release, surface, type Surface } from "./canvas";
 import { resizeTo } from "./ops";
 import type { WriteFormat } from "./types";
@@ -71,12 +72,10 @@ export function packIco(pngs: readonly { size: number; data: Uint8Array }[]): Ui
 async function encodeIco(image: ImageData, sizes: readonly number[]): Promise<Uint8Array<ArrayBuffer>> {
   const pngs = [];
   for (const size of [...sizes].sort((a, b) => a - b)) {
-    const scale = Math.min(size / image.width, size / image.height);
-    const w = Math.max(1, Math.round(image.width * scale));
-    const h = Math.max(1, Math.round(image.height * scale));
-    const small = await resizeTo(fromPixels(image), w, h);
+    const { width, height } = scaledSize(image, size / Math.max(image.width, image.height));
+    const small = await resizeTo(fromPixels(image), { width, height });
     const square = surface(size, size);
-    square.ctx.drawImage(small.canvas, Math.floor((size - w) / 2), Math.floor((size - h) / 2));
+    square.ctx.drawImage(small.canvas, Math.floor((size - width) / 2), Math.floor((size - height) / 2));
     pngs.push({ size, data: new Uint8Array(await encodePng(square, true)) });
     release(small);
     release(square);
@@ -114,6 +113,10 @@ export async function encode(source: Surface, image: ImageData, format: WriteFor
       break;
     case "avif":
       data = await (await import("@jsquash/avif/encode")).default(image, { quality, speed: 8 });
+      break;
+    case "jxl":
+      // The usual effort takes three times as long for a few percent.
+      data = await (await import("@jsquash/jxl/encode")).default(image, { quality, effort: 5 });
       break;
     case "png":
       data = await encodePng(source, options.small ?? true);

@@ -1,98 +1,101 @@
-import type { ReactNode } from "react";
-import type { ImageOutput, Op } from "../../engines/image/types";
-import { ALPHA_FORMATS } from "../../engines/image/types";
+import { Fragment, type ReactNode } from "react";
+import { ALPHA_FORMATS, type ImageOutput, type Op } from "../../engines/image/types";
 import type { ImageKind } from "../../lib/fileType";
+import { keyOf } from "../../lib/keyOf";
 import { outName } from "../../lib/names";
+import { plainOrigin, type ImageOrigin } from "../../lib/workFiles";
 import { T } from "../../text/en";
-import type { ToolMeta } from "../../tools/registry";
-import { plainOrigin, runImage, type ImageRequest } from "../../workers/clients";
+import { runImage, type ImageRequest } from "../../workers/clients";
 import { useSettings } from "../hooks";
-import type { ImageOrigin } from "../workspace/files";
-import { Workspace, type Entry, type OutFile, type StageContext } from "../workspace/Workspace";
+import type { ImageEntry, OutFile } from "../workspace/entries";
+import type { RunContext } from "../workspace/useRun";
+import { Workspace, type StageContext, type ToolParts } from "../workspace/Workspace";
 import { OUTPUT_DEFAULTS, resolveOutput, type OutputSettings } from "./output";
 import { OutputOptions } from "./OutputOptions";
 import { EditPreview, PictureView, QualityPreview } from "./Preview";
 
-export interface ImageToolProps {
-  tool: ToolMeta;
-  runLabel: string;
+export interface ImageToolProps extends ToolParts<ImageEntry> {
   /** Goes into the name of the result: `photo-resized.jpg`. */
   suffix: string;
-  /** The edits for one picture. */
-  ops(entry: Entry): Op[];
-  options?: (context: StageContext) => ReactNode;
+  /** The edits for one picture. Without any, it is only written in another way. */
+  ops?(entry: ImageEntry): Op[];
+  /** The picture after the edits, the real file beside the original, or the picture as it came. */
   preview: "edit" | "quality" | "none";
   /** Takes the place of the preview, such as a cropper. */
-  stage?: (context: StageContext) => ReactNode;
+  stage?(context: StageContext<ImageEntry>): ReactNode;
+  /** Leaves clear areas behind, such as round corners. */
   makesClear?: boolean;
+  /** Leaves out "Same as the original", for a tool that is about the format. */
   mustChoose?: boolean;
+  /** Writes the picture again even without edits, to make it smaller. */
   recompress?: boolean;
-  hideQuality?: boolean;
-  hideMetadata?: boolean;
+  /** Choices about the file that this tool makes itself. */
+  hide?: readonly ("quality" | "metadata")[];
   /** Ignores edits by the tool before, for a tool that only looks at the file. */
   usesFile?: boolean;
-  adjust?: (output: ImageOutput) => ImageOutput;
+  adjust?(output: ImageOutput): ImageOutput;
   defaults?: Partial<OutputSettings>;
-  blocked?: (context: StageContext) => string | null;
-  extraKey: string;
 }
 
-export function ImageTool(props: ImageToolProps) {
-  const { tool, suffix, ops, makesClear = false, recompress = false, adjust = (output) => output } = props;
-  const [output, setOutput] = useSettings<OutputSettings>(`${tool.id}-output`, { ...OUTPUT_DEFAULTS, ...props.defaults });
-  const optionsKey = `${props.extraKey}|${makesClear}|${JSON.stringify(output)}`;
+/** A tool that makes one picture out of each picture. It brings the choices about the format, the preview and the run. */
+export function ImageTool({
+  suffix, ops = () => [], preview, stage, makesClear = false, mustChoose = false, recompress = false, hide = [], usesFile = false,
+  adjust = (output) => output, defaults, settings, options, ...parts
+}: ImageToolProps) {
+  const [output, setOutput] = useSettings<OutputSettings>(`${parts.tool.id}-output`, { ...OUTPUT_DEFAULTS, ...defaults });
+  const allSettings = [settings, makesClear, output];
 
-  const request = (entry: Entry): ImageRequest => {
+  const request = (entry: ImageEntry): ImageRequest => {
     const { work, image } = entry;
-    const origin = (!props.usesFile && work.origin) || { ...plainOrigin(work), stripped: work.origin?.stripped ?? false };
-    return { origin, ops: ops(entry), output: adjust(resolveOutput(work.kind as ImageKind, !!image?.alpha, output, makesClear)), recompress };
+    const origin = (!usesFile && work.origin) || { ...plainOrigin(work), stripped: work.origin?.stripped ?? false };
+    return { origin, ops: ops(entry), output: adjust(resolveOutput(work.kind as ImageKind, image.alpha, output, makesClear)), recompress };
   };
 
-  const each = async (entry: Entry, options: { signal: AbortSignal; onProgress(value: number): void }): Promise<OutFile[]> => {
-    const job = request(entry);
+  const each = async (entry: ImageEntry, context: RunContext): Promise<OutFile[]> => {
     const { work, image } = entry;
-    let result = await runImage(job, options);
-    const { format, background, removeMetadata } = job.output;
+    const job = request(entry);
+    const { format } = job.output;
+    let result = await runImage(job, context);
     if (recompress && job.origin.ops.length && work.kind === format && result.blob.size >= work.size) {
       // Edited just before, and that result is already the smaller one.
       result = { ...result, blob: work.file, notes: ["kept-original"] };
     }
-    const allOps = [...job.origin.ops, ...job.ops];
-    const flat = background ?? (ALPHA_FORMATS.includes(format) ? null : "#ffffff");
-    const origin: ImageOrigin | null = job.ops.length
-      ? { ...job.origin, ops: flat ? [...allOps, { type: "flatten", color: flat }] : allOps, stripped: removeMetadata || job.origin.stripped }
-      : null;
-    const notes = [...new Set([...(image?.notes ?? []), ...result.notes])].map((note) => T.notes[note]);
-    return [{ name: outName(work.name, suffix, format), blob: result.blob, kind: format, before: work.size, notes, ...(origin ? { origin } : {}) }];
+    const notes = [...new Set([...image.notes, ...result.notes])].map((note) => T.notes[note]);
+    const origin = job.ops.length ? { origin: originAfter(job) } : {};
+    return [{ name: outName(work.name, suffix, format), blob: result.blob, kind: format, before: work.size, notes, ...origin }];
   };
 
-  const stage = (context: StageContext) => {
+  const show = (context: StageContext<ImageEntry>): ReactNode => {
     const { active } = context;
-    if (!active?.image) return null;
-    if (props.stage) return props.stage(context);
-    if (props.preview === "none") return <PictureView key={active.work.id} blob={active.image.preview} name={active.work.name} />;
-    const job = request(active);
-    const slow = job.output.format === "avif" || (!!job.output.targetBytes && active.image.width * active.image.height > 4_000_000);
-    return props.preview === "edit"
-      ? <EditPreview key={active.work.id} entry={active} request={job} requestKey={optionsKey} />
-      : <QualityPreview key={active.work.id} entry={active} request={job} requestKey={optionsKey} slow={slow} />;
+    if (stage) return stage(context);
+    if (preview === "none") return <PictureView blob={active.image.preview} name={active.work.name} />;
+    const Preview = preview === "edit" ? EditPreview : QualityPreview;
+    return <Preview entry={active} request={request(active)} requestKey={keyOf(allSettings)} />;
   };
 
   return (
-    <Workspace
-      tool={tool}
-      runLabel={props.runLabel}
-      optionsKey={optionsKey}
+    <Workspace<ImageEntry>
+      {...parts}
+      settings={allSettings}
       each={each}
-      {...(props.blocked ? { blocked: props.blocked } : {})}
-      stage={stage}
+      // Another picture starts over with its preview or its cropper.
+      stage={(context) => <Fragment key={context.active.work.id}>{show(context)}</Fragment>}
       options={(context) => (
         <>
-          {props.options?.(context)}
-          <OutputOptions entries={context.ready} settings={output} onChange={setOutput} makesClear={makesClear}
-            mustChoose={!!props.mustChoose} hideQuality={!!props.hideQuality} hideMetadata={!!props.hideMetadata} />
+          {options?.(context)}
+          <OutputOptions entries={context.ready} settings={output} onChange={setOutput} makesClear={makesClear} mustChoose={mustChoose} hide={hide} />
         </>
       )}
     />
   );
+}
+
+/** What the next tool needs to do its edits on the same pixels. */
+function originAfter({ origin, ops, output }: ImageRequest): ImageOrigin {
+  const flat = output.background ?? (ALPHA_FORMATS.includes(output.format) ? null : "#ffffff");
+  return {
+    ...origin,
+    ops: [...origin.ops, ...ops, ...(flat ? [{ type: "flatten", color: flat } as const] : [])],
+    stripped: output.removeMetadata || origin.stripped,
+  };
 }

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Button } from "uireload/components/button";
 import { Textbox } from "uireload/components/textbox";
+import { countTo } from "../../lib/lists";
 import { formatPages, parsePages } from "../../lib/pageRanges";
 import { T } from "../../text/en";
 
@@ -35,7 +36,7 @@ export function PageRangeField({ count, selected, onSelect }: Props) {
 export function SelectButtons({ count, onSelect }: Omit<Props, "selected">) {
   return (
     <>
-      <Button size="sm" onClick={() => onSelect(new Set(Array.from({ length: count }, (_, i) => i)))}>{T.pages.selectAll}</Button>
+      <Button size="sm" onClick={() => onSelect(new Set(countTo(count)))}>{T.pages.selectAll}</Button>
       <Button size="sm" onClick={() => onSelect(new Set())}>{T.pages.selectNone}</Button>
     </>
   );

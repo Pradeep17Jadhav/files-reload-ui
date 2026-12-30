@@ -1,22 +1,25 @@
 import { NumberField } from "uireload/components/number-field";
-import { Slider } from "uireload/components/slider";
 import { Switch } from "uireload/components/switch";
-import { ToggleButton } from "uireload/components/toggle-button";
-import { ToggleButtonGroup } from "uireload/components/toggle-button-group";
+import { ChoiceButtons, SliderField } from "../../components/fields";
 import { useSettings } from "../../components/hooks";
 import { ImageTool } from "../../components/image/ImageTool";
 import { Pair } from "../../components/layout";
 import { T } from "../../text/en";
-import type { ToolProps } from "../shared";
+import type { ToolProps } from "../registry";
 
 const t = T.tool.round;
+type Unit = "px" | "percent";
+/** In the order that CSS and the canvas use: top left, top right, bottom right, bottom left. */
 type Radii = [number, number, number, number];
-/** In the order that CSS and the canvas use. */
-const CORNERS = ["tl", "tr", "br", "bl"] as const;
+const same = (radius: number): Radii => [radius, radius, radius, radius];
+/** In the order that people read. */
+const FIELDS = [[0, t.tl], [1, t.tr], [3, t.bl], [2, t.br]] as const;
+
+const DEFAULTS: { unit: Unit; each: boolean; radii: Radii } = { unit: "percent", each: false, radii: same(15) };
 
 export default function RoundCorners({ tool }: ToolProps) {
-  const [settings, set] = useSettings(tool.id, { unit: "percent" as "px" | "percent", each: false, radii: [15, 15, 15, 15] as Radii });
-  const { unit, radii } = settings;
+  const [settings, set] = useSettings(tool.id, DEFAULTS);
+  const { unit, radii, each } = settings;
   return (
     <ImageTool
       tool={tool}
@@ -25,34 +28,26 @@ export default function RoundCorners({ tool }: ToolProps) {
       preview="edit"
       makesClear
       ops={() => [{ type: "round", unit, radii }]}
-      extraKey={JSON.stringify(settings)}
-      options={({ active }) => {
-        const { width, height } = active!.image!;
-        const max = unit === "percent" ? 50 : Math.max(1, Math.floor(Math.min(width, height) / 2));
-        const switchUnit = (next: "px" | "percent") => {
-          if (next === unit) return;
-          // Keeps the look when the measure changes.
-          const half = Math.min(width, height) / 2;
-          set({ unit: next, radii: radii.map((r) => Math.round(next === "px" ? (r / 50) * half : (r / half) * 50)) as Radii });
-        };
+      settings={settings}
+      options={({ active: { image } }) => {
+        const half = Math.min(image.width, image.height) / 2;
+        const max = unit === "percent" ? 50 : Math.max(1, Math.floor(half));
+        // Keeps the look when the measure changes.
+        const measureIn = (next: Unit) => next !== unit && set({ unit: next, radii: radii.map((r) => Math.round(next === "px" ? (r / 50) * half : (r / half) * 50)) as Radii });
         return (
           <>
-            <ToggleButtonGroup fullWidth label={t.unit} value={unit} onValueChange={(next) => next && switchUnit(next as "px" | "percent")}>
-              <ToggleButton value="percent">{t.percent}</ToggleButton>
-              <ToggleButton value="px">{t.px}</ToggleButton>
-            </ToggleButtonGroup>
-            {settings.each ? (
+            <ChoiceButtons label={t.unit} value={unit} options={[{ value: "percent", label: t.percent }, { value: "px", label: t.px }]} onChange={measureIn} />
+            {each ? (
               <Pair>
-                {([0, 1, 3, 2] as const).map((i) => (
-                  <NumberField key={i} fullWidth size="sm" label={t[CORNERS[i]]} min={0} max={max} value={radii[i]} endAdornment={unit === "px" ? "px" : "%"}
-                    onValueChange={(value) => value !== null && set({ radii: radii.map((r, k) => (k === i ? value : r)) as Radii })} />
+                {FIELDS.map(([corner, label]) => (
+                  <NumberField key={corner} fullWidth size="sm" label={label} min={0} max={max} value={radii[corner]} endAdornment={unit === "px" ? "px" : "%"}
+                    onValueChange={(value) => value !== null && set({ radii: radii.map((r, i) => (i === corner ? value : r)) as Radii })} />
                 ))}
               </Pair>
             ) : (
-              <Slider label={t.all} min={0} max={max} value={[Math.min(max, radii[0])]} getAriaValueText={(value) => `${value}${unit === "px" ? " pixels" : "%"}`}
-                onValueChange={([value]) => set({ radii: [value!, value!, value!, value!] })} />
+              <SliderField label={t.all} min={0} max={max} unit={unit === "px" ? " pixels" : "%"} value={Math.min(max, radii[0])} onChange={(radius) => set({ radii: same(radius) })} />
             )}
-            <Switch label={t.each} checked={settings.each} onCheckedChange={(each) => set({ each, ...(each ? {} : { radii: [radii[0], radii[0], radii[0], radii[0]] as Radii }) })} />
+            <Switch label={t.each} checked={each} onCheckedChange={(next) => set({ each: next, ...(next ? {} : { radii: same(radii[0]) }) })} />
           </>
         );
       }}

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Button } from "uireload/components/button";
 import { EmptyState } from "uireload/components/empty-state";
 import { Spinner } from "uireload/components/spinner";
@@ -6,7 +6,7 @@ import { Text } from "uireload/components/text";
 import type { PageSize } from "../../engines/pdf/types";
 import { isAbort } from "../../lib/errors";
 import { T } from "../../text/en";
-import { inspectPdf } from "../../workers/clients";
+import { inspectPdf, type PdfPictures } from "../../workers/clients";
 import type { RunOptions } from "../../workers/pool";
 import { useDebounced } from "../hooks";
 import { PdfViewer } from "./PdfViewer";
@@ -29,13 +29,18 @@ interface Props {
   bytes?: number;
   page?: number;
   onPage?(page: number): void;
+  work?: ((pictures: PdfPictures | null, page: number) => ReactNode) | undefined;
+  /** Pages can be grabbed and moved. Gets the places of the pages before, in their new order. */
+  onOrder?: ((places: number[]) => void) | undefined;
 }
 
 const MUCH = 120_000_000;
 
 /** The result before it is saved, made by the same code as the download. */
-export function PdfPreview({ start, previewKey, make, newPages = false, bytes = 0, page, onPage }: Props) {
+export function PdfPreview({ start, previewKey, make, newPages = false, bytes = 0, page, onPage, onOrder, work }: Props) {
   const [made, setMade] = useState<Shown | null>(null);
+  /** Pages moved since the file was made. Shown at once, while the new file is on its way. */
+  const [moved, setMoved] = useState<number[] | null>(null);
   const [state, setState] = useState<"busy" | "failed" | "done">("busy");
   const [asked, setAsked] = useState("");
   const settled = useDebounced(previewKey, 300);
@@ -44,6 +49,7 @@ export function PdfPreview({ start, previewKey, make, newPages = false, bytes = 
   useEffect(() => {
     if (off) {
       setMade(null);
+      setMoved(null);
       setState("done");
       return;
     }
@@ -55,9 +61,10 @@ export function PdfPreview({ start, previewKey, make, newPages = false, bytes = 
       try {
         await Promise.resolve();
         const file = await make!({ signal });
-        const sizes = !newPages && start ? start.sizes : (await inspectPdf(file, false))!.sizes;
+        const sizes = !newPages && start ? start.sizes : (await inspectPdf(file))!.sizes;
         if (signal.aborted) return;
         setMade({ file, sizes });
+        setMoved(null);
         setState("done");
       } catch (error) {
         if (!isAbort(error) && !signal.aborted) setState("failed");
@@ -77,7 +84,12 @@ export function PdfPreview({ start, previewKey, make, newPages = false, bytes = 
       : <EmptyState className="stage-empty" media={<Spinner />} title={T.preview.making} />;
   }
   return (
-    <PdfViewer file={shown.file} sizes={shown.sizes} busy={state === "busy"} {...(page === undefined ? {} : { page })} {...(onPage ? { onPage } : {})}
+    <PdfViewer file={shown.file} sizes={shown.sizes} busy={state === "busy"} order={moved} work={work}
+      onOrder={onOrder && ((places) => {
+        setMoved((now) => places.map((place) => now?.[place] ?? place));
+        onOrder(places);
+      })}
+      {...(page === undefined ? {} : { page })} {...(onPage ? { onPage } : {})}
       note={state === "failed" ? <Text as="span" size="sm" tone="danger">{T.preview.failed}</Text> : null} />
   );
 }

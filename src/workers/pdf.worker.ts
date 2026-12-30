@@ -1,46 +1,81 @@
-import type { ImageSource } from "../engines/image/types";
-import type {
-  CompressLevel, CropArea, MergePart, PageImageOptions, PageLayout, PageNumberOptions, PageResize, PdfWatermarkOptions, PlannedPage,
-} from "../engines/pdf/types";
 import type { PdfiumDocument } from "../engines/pdf/pdfium";
+import type {
+  CompressLevel, FormAnswers, MergePart, PageArea, PageImageOptions, PageLayout, PageNumberOptions, PageResize, PageSize, PdfDetails,
+  PdfWatermarkOptions, PlannedPage, Takes,
+} from "../engines/pdf/types";
+import type { ImageSource } from "../engines/image/types";
+import type { Area } from "../lib/geometry";
 import { serve } from "./serve";
 
+interface JobOnFile {
+  file: Blob;
+}
+interface MergeJob {
+  parts: MergePart[];
+  order: [part: number, page: number][] | null;
+  resize: PageResize[];
+}
+
 // Each engine is only downloaded by the first job that needs it.
-const pages = () => import("../engines/pdf/pages");
+const compress = () => import("../engines/pdf/compress");
+const details = () => import("../engines/pdf/details");
 const draw = () => import("../engines/pdf/draw");
+const forms = () => import("../engines/pdf/forms");
 const images = () => import("../engines/pdf/images");
 const inspect = () => import("../engines/pdf/inspect");
+const pages = () => import("../engines/pdf/pages");
+const pdfium = () => import("../engines/pdf/pdfium");
+const redact = () => import("../engines/pdf/redact");
 
 /** The document that a page grid shows. Such a worker belongs to that grid alone. */
 let shown: PdfiumDocument | undefined;
 
-serve({
-  inspect: async ({ file, allowProtected }: { file: Blob; allowProtected: boolean }) => (await inspect()).inspectPdf(file, allowProtected),
-  open: async (file: Blob) => {
-    const { PdfiumDocument } = await import("../engines/pdf/pdfium");
-    shown = await PdfiumDocument.open(new Uint8Array(await file.arrayBuffer()));
+/** Everything that can be done to a PDF. The page calls these by name through `runPdf`, which knows their types from here. */
+const jobs = serve({
+  inspect: async ({ file, takes }: JobOnFile & { takes: Takes | null }) => (await inspect()).inspectPdf(file, takes),
+  open: async ({ file }: JobOnFile) => {
+    shown = await (await pdfium()).PdfiumDocument.open(file);
   },
-  picture: async ({ page, width, size }: { page: number; width: number; size: { width: number; height: number } }) =>
-    (await inspect()).pagePicture(shown!, page, width, size),
-  merge: async ({ parts, resize }: { parts: MergePart[]; resize: PageResize[] }, { progress }) =>
-    (await pages()).mergeFiles(parts, resize, progress),
-  split: async ({ file, groups }: { file: Blob; groups: number[][] }, { progress }) => (await pages()).splitFile(file, groups, progress),
-  arrange: async ({ file, plan, resize }: { file: Blob; plan: PlannedPage[]; resize: PageResize[] }) =>
-    (await pages()).arrangePages(file, plan, resize),
-  rotate: async ({ file, turn, pages: list }: { file: Blob; turn: number; pages: number[] | null }) =>
-    (await pages()).rotatePages(file, turn, list),
-  protect: async ({ file, password }: { file: Blob; password: string }) => (await pages()).protectFile(file, password),
-  unlock: async ({ file, password }: { file: Blob; password: string }) => (await pages()).unlockFile(file, password),
-  numbers: async ({ file, options }: { file: Blob; options: PageNumberOptions }) => (await draw()).addPageNumbers(file, options),
-  watermark: async ({ file, options }: { file: Blob; options: PdfWatermarkOptions }) => (await draw()).addWatermark(file, options),
-  crop: async ({ file, area, pages: list }: { file: Blob; area: CropArea; pages: number[] | null }) =>
-    (await draw()).cropPages(file, area, list),
+  picture: async ({ page, width, size }: { page: number; width: number; size: PageSize }) => (await inspect()).pagePicture(shown!, page, width, size),
+
+  merge: async ({ parts, order, resize }: MergeJob, { progress }) => (await pages()).mergeFiles(parts, order, resize, progress),
+  fit: async ({ parts, order, resize, target }: MergeJob & { target: number }, { progress }) => {
+    const joined = await (await pages()).mergeFiles(parts, order, resize, (value) => progress(value * 0.3));
+    const { blob, notes } = await (await compress()).compressPdf(joined, "balanced", target, (value) => progress(0.3 + value * 0.7));
+    // What was "kept" here is the joined file, which nobody has seen before.
+    return { blob, notes: notes.filter((note) => note === "target-missed") };
+  },
+  split: async ({ file, groups }: JobOnFile & { groups: number[][] }, { progress }) => (await pages()).splitFile(file, groups, progress),
+  arrange: async ({ file, plan, resize }: JobOnFile & { plan: PlannedPage[]; resize: PageResize[] }) => (await pages()).arrangePages(file, plan, resize),
+  rotate: async ({ file, turn, pages: list }: JobOnFile & { turn: number; pages: number[] | null }) => (await pages()).rotatePages(file, turn, list),
+  protect: async ({ file, password }: JobOnFile & { password: string }) => (await pages()).protectFile(file, password),
+  unlock: async ({ file, password }: JobOnFile & { password: string }) => (await pages()).unlockFile(file, password),
+
+  numbers: async ({ file, options }: JobOnFile & { options: PageNumberOptions }) => (await draw()).addPageNumbers(file, options),
+  watermark: async ({ file, options }: JobOnFile & { options: PdfWatermarkOptions }) => (await draw()).addWatermark(file, options),
+  crop: async ({ file, area, pages: list }: JobOnFile & { area: Area; pages: number[] | null }) => (await draw()).cropPages(file, area, list),
+  stamp: async ({ file, picture, places }: JobOnFile & { picture: Blob; places: PageArea[] }) => (await draw()).stampPicture(file, picture, places),
+
   fromImages: async ({ sources, layout, resize }: { sources: ImageSource[]; layout: PageLayout; resize: PageResize[] }, { progress }) => {
     const file = await (await images()).imagesToPdf(sources, layout, progress);
     return resize.length ? (await draw()).resizePages(file, resize) : file;
   },
-  toImages: async ({ file, options }: { file: Blob; options: PageImageOptions }, { progress }) =>
-    (await images()).pdfToImages(file, options, progress),
-  compress: async ({ file, level, target }: { file: Blob; level: CompressLevel; target: number | null }, { progress }) =>
-    (await import("../engines/pdf/compress")).compressPdf(file, level, target, progress),
+  toImages: async ({ file, options }: JobOnFile & { options: PageImageOptions }, { progress }) => (await images()).pdfToImages(file, options, progress),
+  pictures: async ({ file, small }: JobOnFile & { small: boolean }, { progress }) =>
+    (await import("../engines/pdf/pictures")).takePictures(file, small, progress),
+
+  find: async ({ file, text }: JobOnFile & { text: string }) => {
+    const onPages = await (await pdfium()).PdfiumDocument.use(file, (doc) => doc.find(text));
+    return [...onPages, ...await (await redact()).findInNotes(file, text)];
+  },
+  redact: async ({ file, areas }: JobOnFile & { areas: PageArea[] }, { progress }) => (await redact()).redactPdf(file, areas, progress),
+  form: async ({ file }: JobOnFile) => (await forms()).readForm(file),
+  fill: async ({ file, answers, fixed }: JobOnFile & { answers: FormAnswers; fixed: boolean }) => (await forms()).fillForm(file, answers, fixed),
+  details: async ({ file }: JobOnFile) => (await details()).readDetails(file),
+  setDetails: async ({ file, details: next }: JobOnFile & { details: PdfDetails | null }) => (await details()).writeDetails(file, next),
+
+  compress: async ({ file, level, target }: JobOnFile & { level: CompressLevel; target: number | null }, { progress }) =>
+    (await compress()).compressPdf(file, level, target, progress),
+  repair: async ({ file }: JobOnFile) => (await import("../engines/pdf/repair")).repairPdf(file),
 });
+export type PdfJobs = typeof jobs;

@@ -2,7 +2,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { init, type WrappedPdfiumModule } from "@embedpdf/pdfium";
-import { expect, test as base, type Page } from "@playwright/test";
+import { expect, test as base, type Locator, type Page } from "@playwright/test";
 import { fixture } from "./fixtures";
 
 const require = createRequire(import.meta.url);
@@ -41,6 +41,38 @@ export async function openTool(page: Page, id: string, files: string[]): Promise
   await expect(page.locator(".file-item")).toHaveCount(files.length);
   await expect(page.getByText("Reading…")).toHaveCount(0);
 }
+
+/** Grabs one thing and lets go of it over another one: over its left or upper part to put it before, else after. */
+export async function dragTo(page: Page, from: Locator, to: Locator, place: "before" | "after"): Promise<void> {
+  const [a, b] = [(await from.boundingBox())!, (await to.boundingBox())!];
+  await page.mouse.move(a.x + a.width / 2, a.y + a.height / 3);
+  await page.mouse.down();
+  const part = place === "before" ? 0.2 : 0.8;
+  await page.mouse.move(b.x + b.width * part, b.y + b.height * part, { steps: 8 });
+  await expect(page.locator(".drag-ghost")).toBeVisible();
+  await page.mouse.move(b.x + b.width * part, b.y + b.height * part + 1);
+  await page.waitForTimeout(60); // Two frames, to mark the place.
+  await page.mouse.up();
+  await expect(page.locator(".drag-ghost")).toHaveCount(0);
+}
+
+/** Opens a list and picks one of its choices. */
+export const choose = async (page: Page, label: string, option: string | RegExp) => {
+  await page.getByRole("button", { name: label, exact: true }).click();
+  await page.getByRole("option", { name: option }).click();
+};
+/** The page or picture that is worked on, for clicks and drags at parts of it. */
+export const work = async (page: Page) => {
+  const box = (await page.locator(".crop-box").boundingBox())!;
+  return (x: number, y: number) => [box.x + x * box.width, box.y + y * box.height] as const;
+};
+export const drag = async (page: Page, from: [number, number], to: [number, number]) => {
+  const at = await work(page);
+  await page.mouse.move(...at(...from));
+  await page.mouse.down();
+  await page.mouse.move(...at(...to), { steps: 6 });
+  await page.mouse.up();
+};
 
 /** Goes back from the result to the options, if there is a result. */
 export async function editAgain(page: Page): Promise<void> {

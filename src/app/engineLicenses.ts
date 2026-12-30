@@ -1,11 +1,16 @@
 /** Programs compiled into the WASM files. npm only shows the license of the package around them. */
 export const ENGINES: readonly { name: string; inside: string; license: "BSD-3-Clause" | "BSD-2-Clause" | "Apache-2.0" | "MIT" | "IJG"; copyright: string; url: string }[] = [
   { name: "PDFium", inside: "@embedpdf/pdfium", license: "BSD-3-Clause", copyright: "Copyright 2014 The PDFium Authors", url: "https://pdfium.googlesource.com/pdfium/" },
-  { name: "QPDF", inside: "@neslinesli93/qpdf-wasm", license: "Apache-2.0", copyright: "Copyright 2005-2024 Jay Berkenbilt", url: "https://github.com/qpdf/qpdf" },
-  { name: "MozJPEG", inside: "@jsquash/jpeg", license: "IJG", copyright: "Copyright 2014 Mozilla Corporation; The libjpeg-turbo Project; Thomas G. Lane, Guido Vollbeding. This software is based in part on the work of the Independent JPEG Group.", url: "https://github.com/mozilla/mozjpeg" },
+  { name: "QPDF", inside: "@neslinesli93/qpdf-wasm", license: "Apache-2.0", copyright: "Copyright (c) 2005-2021 Jay Berkenbilt, 2022-2026 Jay Berkenbilt and Manfred Holger", url: "https://github.com/qpdf/qpdf" },
+  { name: "MozJPEG", inside: "@jsquash/jpeg", license: "IJG", copyright: "Copyright (C) 1991-2020, Thomas G. Lane, Guido Vollbeding; Copyright (C) 2009-2024 D. R. Commander; Copyright (C) 2015 Viktor Szathmáry; Copyright 2014 Mozilla Corporation. This software is based in part on the work of the Independent JPEG Group.", url: "https://github.com/mozilla/mozjpeg" },
   { name: "libwebp", inside: "@jsquash/webp", license: "BSD-3-Clause", copyright: "Copyright (c) 2010, Google Inc.", url: "https://chromium.googlesource.com/webm/libwebp" },
   { name: "libavif", inside: "@jsquash/avif", license: "BSD-2-Clause", copyright: "Copyright 2019 Joe Drago", url: "https://github.com/AOMediaCodec/libavif" },
   { name: "AOM AV1 codec", inside: "@jsquash/avif", license: "BSD-2-Clause", copyright: "Copyright (c) 2016, Alliance for Open Media", url: "https://aomedia.googlesource.com/aom" },
+  { name: "libjxl", inside: "@jsquash/jxl", license: "BSD-3-Clause", copyright: "Copyright (c) the JPEG XL Project Authors", url: "https://github.com/libjxl/libjxl" },
+  { name: "Highway", inside: "@jsquash/jxl", license: "Apache-2.0", copyright: "Copyright The Highway Project Authors", url: "https://github.com/google/highway" },
+  { name: "Brotli", inside: "@jsquash/jxl", license: "MIT", copyright: "Copyright (c) 2009, 2010, 2013-2016 by the Brotli Authors", url: "https://github.com/google/brotli" },
+  { name: "skcms", inside: "@jsquash/jxl", license: "BSD-3-Clause", copyright: "Copyright (c) 2018 Google Inc.", url: "https://skia.googlesource.com/skcms/" },
+  { name: "BlazeFace (short range), a model that finds faces", inside: "Blur faces", license: "Apache-2.0", copyright: "Copyright The MediaPipe Authors", url: "https://ai.google.dev/edge/mediapipe/solutions/vision/face_detector" },
   { name: "OxiPNG", inside: "@jsquash/oxipng", license: "MIT", copyright: "Copyright (c) 2016 Joshua Holmer", url: "https://github.com/shssoichiro/oxipng" },
   { name: "resize", inside: "@jsquash/resize", license: "MIT", copyright: "Copyright (c) 2015 PistonDevelopers", url: "https://github.com/PistonDevelopers/resize" },
 ];

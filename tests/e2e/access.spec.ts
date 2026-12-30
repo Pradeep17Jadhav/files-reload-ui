@@ -1,7 +1,7 @@
 import { expect, needsDrawing, openTool, results, test } from "./helpers";
 import { TOOLS } from "./tool-names";
 
-const PDF_ONLY = /pdf$|pages$|page-numbers/;
+const PDF_ONLY = /pdf$|pages$|page-numbers|pdf-details|extract-images/;
 
 for (const part of [0, 1]) {
   test(`fits a narrow phone, and every control has a name, part ${part + 1}`, async ({ page }) => {
@@ -26,7 +26,7 @@ for (const part of [0, 1]) {
 
 test("a whole job with only the keyboard", async ({ page, browserName }) => {
   test.skip(browserName === "webkit", "Safari only moves to buttons with Tab when the user turns that on.");
-  await openTool(page, "organize-pdf", ["five.pdf"]);
+  await openTool(page, "rearrange-pdf", ["five.pdf"]);
   const go = async (name: string) => {
     for (let i = 0; i < 80; i++) {
       await page.keyboard.press("Tab");

@@ -1,5 +1,5 @@
 import { AppError } from "../lib/errors";
-import type { Reply, Request } from "./serve";
+import type { Handlers, Reply, Request } from "./serve";
 
 export interface RunOptions {
   signal?: AbortSignal | undefined;
@@ -33,7 +33,7 @@ const aborted = () => new DOMException("Cancelled", "AbortError");
  * an unexpected error, when its memory can no longer be trusted, and after a while without work, which is the only
  * way to give the memory of a WASM engine back.
  */
-export class WorkerPool {
+export class WorkerPool<Jobs extends Handlers> {
   private slots: Slot[] = [];
   private queue: Job[] = [];
   private nextId = 1;
@@ -44,8 +44,8 @@ export class WorkerPool {
     private readonly idleMs = 30_000,
   ) {}
 
-  run<T>(method: string, input: unknown, options: RunOptions = {}): Promise<T> {
-    return new Promise<T>((resolve, reject) => {
+  run<Name extends keyof Jobs & string>(method: Name, input: Parameters<Jobs[Name]>[0], options: RunOptions = {}): Promise<Awaited<ReturnType<Jobs[Name]>>> {
+    return new Promise((resolve, reject) => {
       const { signal } = options;
       if (signal?.aborted) return reject(aborted());
       const job: Job = {

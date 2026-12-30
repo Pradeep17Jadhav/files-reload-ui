@@ -3,19 +3,11 @@ import { Stack } from "uireload/components/stack";
 import { Text } from "uireload/components/text";
 import { Tile } from "uireload/components/tile";
 import type { PageSize } from "../../engines/pdf/types";
+import { countTo } from "../../lib/lists";
 import { T } from "../../text/en";
-import { PdfPictures } from "../../workers/clients";
-
-/** Opens a PDF for its page pictures, for as long as the component is there. */
-export function usePictures(file: Blob): PdfPictures | null {
-  const [pictures, setPictures] = useState<PdfPictures | null>(null);
-  useEffect(() => {
-    const next = new PdfPictures(file);
-    setPictures(next);
-    return () => next.close();
-  }, [file]);
-  return pictures;
-}
+import type { PdfPictures } from "../../workers/clients";
+import { Sortable } from "../Sortable";
+import { usePictures } from "./usePagePicture";
 
 const WIDTH = 320;
 
@@ -105,19 +97,24 @@ interface SelectGridProps {
   /** How far chosen pages are turned. */
   turn?: number;
   toolbar?: ReactNode;
+  /** The pages in another order, when they can be moved. */
+  order?: number[] | undefined;
+  onOrder?: ((order: number[]) => void) | undefined;
 }
 
 /** All pages of a file, to choose from. Shift and a click choose everything in between. */
-export function SelectGrid({ file, sizes, selected, onSelect, removing = false, turn = 0, toolbar }: SelectGridProps) {
+export function SelectGrid({ file, sizes, selected, onSelect, removing = false, turn = 0, toolbar, order, onOrder }: SelectGridProps) {
   const pictures = usePictures(file);
+  const pages = order ?? countTo(sizes.length);
   const last = useRef(0);
   const toggle = (page: number, range: boolean) => {
     const next = new Set(selected);
     const on = !selected.has(page);
-    const [from, to] = range ? [Math.min(last.current, page), Math.max(last.current, page)] : [page, page];
-    for (let i = from; i <= to; i++) {
-      if (on) next.add(i);
-      else next.delete(i);
+    // Everything in between as it is seen, not by number.
+    const ends = [pages.indexOf(range ? last.current : page), pages.indexOf(page)];
+    for (const each of pages.slice(Math.max(0, Math.min(...ends)), Math.max(...ends) + 1)) {
+      if (on) next.add(each);
+      else next.delete(each);
     }
     last.current = page;
     onSelect(next);
@@ -128,14 +125,13 @@ export function SelectGrid({ file, sizes, selected, onSelect, removing = false, 
         <Text as="span" size="sm" tone="muted" tabularNums role="status">{T.pages.selected(selected.size, sizes.length)}</Text>
         {toolbar}
       </Stack>
-      <ul className="page-grid">
-        {sizes.map((size, page) => (
-          <li key={page}>
-            <PageTile name={T.pages.page(page + 1)} pictures={pictures} page={page} size={size} selected={selected.has(page)} removing={removing}
-              turn={selected.has(page) ? turn : 0} onPress={(event) => toggle(page, event.shiftKey)} />
-          </li>
-        ))}
-      </ul>
+      <Sortable className="page-grid" items={pages} keyOf={(page) => page} nameOf={(page) => T.pages.page(page + 1)} onOrder={onOrder}
+        together={(page) => selected.has(page)}>
+        {(page) => (
+          <PageTile name={T.pages.page(page + 1)} pictures={pictures} page={page} size={sizes[page]!} selected={selected.has(page)} removing={removing}
+            turn={selected.has(page) ? turn : 0} onPress={(event) => toggle(page, event.shiftKey)} />
+        )}
+      </Sortable>
     </section>
   );
 }

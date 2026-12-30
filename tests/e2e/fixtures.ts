@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join, resolve } from "node:path";
 import { chromium } from "@playwright/test";
+import gifenc from "gifenc";
 import { degrees, PDFDocument, PDFName, PDFString, rgb, StandardFonts } from "@cantoo/pdf-lib";
 import { addExif } from "../../src/engines/image/metadata";
 
@@ -11,6 +12,7 @@ export const DIR = resolve("tests/.files");
 export const fixture = (name: string): string => join(DIR, name);
 
 const require = createRequire(import.meta.url);
+const { GIFEncoder } = gifenc as unknown as typeof import("gifenc");
 
 /** An EXIF block with a camera name, a GPS position and which way is up. */
 function exif(orientation: number): Uint8Array {
@@ -91,7 +93,55 @@ export default async function setup(): Promise<void> {
   save("drawing.svg", `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 30"><script>window.hacked = true</script><rect width="20" height="30" fill="#f00"/><rect x="20" width="20" height="30" fill="#00f"/></svg>`);
   const noise = await draw(2400, 1800, "image/jpeg", { noise: true });
   const noisePng = await draw(900, 700, "image/png", { noise: true });
+  // A drawn face, since no real person belongs in here. Small and off the middle, as in a photo of a group.
+  const face = await page.evaluate(async () => {
+    const canvas = new OffscreenCanvas(1200, 900);
+    const ctx = canvas.getContext("2d")!;
+    ctx.fillStyle = "#7fa6c9";
+    ctx.fillRect(0, 0, 1200, 900);
+    ctx.translate(780, 330);
+    ctx.filter = "blur(1px)";
+    const oval = (x1: number, y1: number, x2: number, y2: number, color: string) => {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.ellipse((x1 + x2) / 2, (y1 + y2) / 2, (x2 - x1) / 2, (y2 - y1) / 2, 0, 0, 7);
+      ctx.fill();
+    };
+    ctx.scale(0.8, 0.8);
+    oval(105, 50, 295, 330, "#3b2417");
+    oval(125, 80, 275, 320, "#e0ac86");
+    ctx.fillStyle = "#d29a74";
+    ctx.fillRect(170, 300, 60, 100);
+    oval(60, 350, 340, 520, "#34495e");
+    for (const x of [165, 235]) {
+      oval(x - 17, 170, x + 17, 190, "#fff");
+      oval(x - 9, 171, x + 9, 189, "#2b1b10");
+      ctx.fillStyle = "#3b2417";
+      ctx.fillRect(x - 20, 151, 40, 6);
+    }
+    ctx.fillStyle = "#c98f68";
+    ctx.beginPath();
+    ctx.moveTo(200, 190);
+    ctx.lineTo(188, 232);
+    ctx.lineTo(212, 232);
+    ctx.fill();
+    oval(170, 255, 230, 280, "#b5524a");
+    ctx.fillStyle = "#7a2f2a";
+    ctx.fillRect(172, 266, 56, 3);
+    return [...new Uint8Array(await (await canvas.convertToBlob({ type: "image/png" })).arrayBuffer())];
+  });
+  save("face.png", Uint8Array.from(face));
   await browser.close();
+
+  // Three frames of 60 by 40. Each only holds the square that is new, and the second goes away again.
+  const gif = GIFEncoder();
+  const frame = (color: number[], width: number, height: number, more: object) =>
+    gif.writeFrame(new Uint8Array(width * height), width, height, { palette: [color, [0, 0, 0]], ...more });
+  frame([255, 0, 0], 60, 40, { delay: 100, repeat: 0 });
+  frame([0, 0, 255], 20, 20, { delay: 250, dispose: 3 });
+  frame([0, 255, 0], 10, 10, { delay: 400 });
+  gif.finish();
+  save("moving.gif", gif.bytes());
 
   const pdf = async (pages: number, options: { sizes?: [number, number][]; rotate?: number[] } = {}) => {
     const doc = await PDFDocument.create();
@@ -108,6 +158,7 @@ export default async function setup(): Promise<void> {
   save("five.pdf", five);
   save("mixed.pdf", await (await pdf(4, { sizes: [[595, 842], [842, 595], [300, 300]], rotate: [0, 90, 180, 270] })).save());
   save("long.pdf", await (await pdf(500)).save());
+  save("cut-off.pdf", five.slice(0, Math.round(five.length * 0.75)));
   save("damaged.pdf", five.slice(0, 700));
   save("not-really.pdf", `%PDF-1.7\n${"garbage ".repeat(50)}`);
 
@@ -117,6 +168,40 @@ export default async function setup(): Promise<void> {
   for (const p of scan.getPages()) p.drawImage(photo, { x: 50, y: 300, width: 480, height: 360 });
   scan.getPage(0).drawImage(lossless, { x: 200, y: 50, width: 300, height: 220 });
   save("photos.pdf", await scan.save());
+
+  // Something to hide in every corner that a PDF has.
+  const secret = await pdf(3);
+  const plainFont = await secret.embedFont(StandardFonts.Helvetica);
+  secret.getPage(1).drawText("Account Zebra-4711 belongs to Quagga", { x: 50, y: 500, size: 18, font: plainFont });
+  secret.setTitle("Zebra-4711 title");
+  secret.setAuthor("Quagga author");
+  secret.setKeywords(["Zebra-4711"]);
+  await secret.attach(new TextEncoder().encode("Zebra-4711 attached"), "zebra.txt", { mimeType: "text/plain" });
+  const secretField = secret.getForm().createTextField("holder");
+  secretField.setText("Zebra-4711 answer");
+  secretField.addToPage(secret.getPage(1), { x: 50, y: 400, width: 200, height: 24 });
+  const mark = secret.context.register(secret.context.obj({ Title: PDFString.of("Zebra-4711 bookmark"), Parent: secret.context.nextRef() }));
+  secret.catalog.set(PDFName.of("Outlines"), secret.context.register(secret.context.obj({ Type: "Outlines", First: mark, Last: mark, Count: 1 })));
+  secret.catalog.set(PDFName.of("Metadata"), secret.context.register(secret.context.stream("<x>Zebra-4711 hidden copy</x>", { Type: "Metadata", Subtype: "XML" })));
+  save("secret.pdf", await secret.save({ useObjectStreams: false }));
+
+  const formDoc = await pdf(2, { rotate: [0, 90] });
+  const form = formDoc.getForm();
+  const [formPage, turnedPage] = formDoc.getPages();
+  const place = (y: number, height = 24) => ({ x: 50, y, width: 200, height });
+  form.createTextField("person.first_name").addToPage(formPage!, place(700));
+  const notes = form.createTextField("notes");
+  notes.enableMultiline();
+  notes.addToPage(formPage!, place(600, 60));
+  form.createCheckBox("agree").addToPage(formPage!, { x: 50, y: 560, width: 20, height: 20 });
+  const size = form.createRadioGroup("size");
+  size.addOptionToPage("Small", formPage!, { x: 50, y: 520, width: 20, height: 20 });
+  size.addOptionToPage("Large", formPage!, { x: 100, y: 520, width: 20, height: 20 });
+  const country = form.createDropdown("country");
+  country.setOptions(["India", "Japan"]);
+  country.addToPage(formPage!, place(480));
+  form.createTextField("turned").addToPage(turnedPage!, place(400));
+  save("form.pdf", await formDoc.save());
 
   const signed = await pdf(1);
   const { context } = signed;

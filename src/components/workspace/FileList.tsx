@@ -14,8 +14,8 @@ import type { ErrorCode } from "../../lib/errors";
 import { formatBytes } from "../../lib/format";
 import { T } from "../../text/en";
 import { useBlobUrl } from "../hooks";
-import type { WorkFile } from "./files";
-import type { Entry } from "./Workspace";
+import type { WorkFile } from "../../lib/workFiles";
+import type { Entry } from "./entries";
 
 interface FileListProps {
   entries: Entry[];

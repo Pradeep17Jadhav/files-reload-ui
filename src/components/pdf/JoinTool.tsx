@@ -1,0 +1,151 @@
+import { useState, type ReactNode } from "react";
+import { Button } from "uireload/components/button";
+import { Text } from "uireload/components/text";
+import type { MergePart, PageLayout, PageSize, PdfOutput } from "../../engines/pdf/types";
+import { keyOf } from "../../lib/keyOf";
+import { countTo } from "../../lib/lists";
+import { picturePage } from "../../lib/pageSize";
+import { plainOrigin } from "../../lib/workFiles";
+import { T } from "../../text/en";
+import type { ToolMeta } from "../../tools/registry";
+import { runPdf, toSources } from "../../workers/clients";
+import type { RunOptions } from "../../workers/pool";
+import { ChoiceList } from "../fields";
+import { useSettings } from "../hooks";
+import { filesKey, totalSize, type Entry } from "../workspace/entries";
+import { Workspace } from "../workspace/Workspace";
+import { PageSizeFields } from "./PageSizeFields";
+import { PdfPreview } from "./PdfPreview";
+import { usePageSizes, type PageOf } from "./usePageSizes";
+
+const t = T.tool.merge;
+type PicturePaper = "match" | PageLayout["paper"];
+
+/** The pages that a file brings along. A picture is one page. */
+const pagesIn = ({ work, pdf }: Entry): PageOf[] => countTo(pdf?.pages ?? 1).map((page) => ({ id: work.id, page }));
+const sizeIn = ({ pdf, image }: Entry, page: number, layout: PageLayout): PageSize => (pdf ? pdf.sizes[page]! : picturePage(image!.width, image!.height, layout));
+const isSame = (a: PageOf, b: PageOf) => a.id === b.id && a.page === b.page;
+
+/** An order that a person made, and the files it was made with. */
+interface OwnOrder {
+  files: string[];
+  pages: PageOf[];
+}
+
+/** All pages in the order of the result. New files go to the end, and moving a whole file starts over with the order of the files. */
+export function pagesInOrder(files: { id: string; pages: number }[], own: OwnOrder | null): { pages: PageOf[]; own: boolean } {
+  const all = files.flatMap(({ id, pages }) => countTo(pages).map((page) => ({ id, page })));
+  if (!own) return { pages: all, own: false };
+  const known = files.map(({ id }) => id).filter((id) => own.files.includes(id));
+  if (own.files.filter((id) => known.includes(id)).join() !== known.join()) return { pages: all, own: false };
+  return { pages: [...own.pages.filter(({ id }) => known.includes(id)), ...all.filter(({ id }) => !known.includes(id))], own: true };
+}
+
+interface Props {
+  tool: ToolMeta;
+  runLabel: string;
+  minFiles?: number;
+  /** The name of the result, without its ending. */
+  name(entries: Entry[]): string;
+  /** More choices, above the others, and what they are set to. */
+  options?: ReactNode;
+  settings?: unknown;
+  /** Why it cannot start yet, in words. */
+  blocked?: string | null;
+  /** The most bytes that the result may have. */
+  target?: number | undefined;
+}
+
+/** PDFs and pictures in, one PDF out, with its pages in any order. */
+export function JoinTool({ tool, runLabel, minFiles = 1, name, options, settings: more, blocked = null, target }: Props) {
+  const [settings, set] = useSettings(tool.id, { paper: "match" as PicturePaper });
+  const sizes = usePageSizes();
+  /** The page looked at. */
+  const [seen, setSeen] = useState<PageOf>({ id: "", page: 0 });
+  const [own, setOwn] = useState<OwnOrder | null>(null);
+  const allSettings = [settings.paper, sizes.all, own?.pages, more];
+
+  /** The page of a picture: like the pages around it, unless the person wants something else. */
+  const layoutFor = (entries: Entry[]): PageLayout => {
+    const { paper } = settings;
+    const like = paper === "match" ? entries.find((entry) => entry.pdf)?.pdf!.sizes[0] : undefined;
+    return { paper: paper === "match" ? "a4" : paper, orientation: "auto", margin: 0, fit: "contain", custom: like, solid: target !== undefined };
+  };
+  const arranged = (entries: Entry[]) => pagesInOrder(entries.map(({ work, pdf }) => ({ id: work.id, pages: pdf?.pages ?? 1 })), own);
+  const seenIn = ({ work }: Entry): PageOf => (seen.id === work.id ? seen : { id: work.id, page: 0 });
+
+  const join = async (entries: Entry[], run: RunOptions): Promise<PdfOutput> => {
+    const layout = layoutFor(entries);
+    const { sources, transfer } = await toSources(entries.filter(({ image }) => image).map(({ work }) => plainOrigin(work)));
+    const parts = entries.map(({ work, image }): MergePart => (image ? { type: "image", source: sources.shift()!, layout } : { type: "pdf", data: work.file }));
+    const { pages, own: custom } = arranged(entries);
+    const partOf = new Map(entries.map(({ work }, i) => [work.id, i]));
+    const order = custom ? pages.map(({ id, page }): [number, number] => [partOf.get(id)!, page]) : null;
+    const job = { parts, order, resize: sizes.list(pages) };
+    const extra = { ...run, transfer, size: totalSize(entries) };
+    return target === undefined ? { blob: await runPdf("merge", job, extra), notes: [] } : runPdf("fit", { ...job, target }, extra);
+  };
+
+  return (
+    <Workspace
+      tool={tool}
+      runLabel={runLabel}
+      reorder
+      minFiles={minFiles}
+      settings={allSettings}
+      blocked={() => blocked}
+      stage={({ ready, active, activate }) => {
+        const { pages } = arranged(ready);
+        const shown = seenIn(active);
+        return (
+          <PdfPreview
+            newPages
+            previewKey={keyOf([allSettings, filesKey(ready)])}
+            bytes={totalSize(ready)}
+            make={blocked ? null : async (run) => (await join(ready, run)).blob}
+            page={Math.max(0, pages.findIndex((page) => isSame(page, shown)))}
+            onPage={(at) => {
+              const page = pages[at];
+              if (!page) return;
+              activate(page.id);
+              setSeen(page);
+            }}
+            onOrder={(places) => setOwn({ files: ready.map(({ work }) => work.id), pages: places.map((place) => pages[place]!) })}
+          />
+        );
+      }}
+      options={({ ready, active }) => {
+        const page = seenIn(active);
+        const now = arranged(ready);
+        const several = pagesIn(active).length > 1;
+        return (
+          <>
+            {options}
+            {now.pages.length > 1 && <Text size="sm" tone="muted">{T.pages.dragHint}</Text>}
+            {now.own && <Button size="sm" onClick={() => setOwn(null)}>{T.pages.fileOrder}</Button>}
+            {ready.some((entry) => entry.image) && (
+              <ChoiceList label={t.pictures} value={settings.paper} onChange={(paper) => set({ paper })}
+                options={[
+                  { value: "match", label: t.match }, { value: "a4", label: T.paper.a4 }, { value: "letter", label: T.paper.letter }, { value: "image", label: T.paper.image },
+                ]} />
+            )}
+            <PageSizeFields
+              title={T.pageSize.title(several ? `${active.work.name}, ${T.pages.page(page.page + 1)}` : active.work.name)}
+              original={sizeIn(active, page.page, layoutFor(ready))}
+              value={sizes.get(page)}
+              onChange={(size) => sizes.set(page, size)}
+              onAll={(size) => sizes.setAll(ready.flatMap(pagesIn), size)}
+            />
+          </>
+        );
+      }}
+      all={async (entries, context) => {
+        const { blob, notes } = await join(entries, context);
+        return [{
+          name: `${name(entries)}.pdf`, blob, kind: "pdf", notes: notes.map((note) => T.notes[note]),
+          ...(target === undefined ? {} : { before: totalSize(entries) }),
+        }];
+      }}
+    />
+  );
+}

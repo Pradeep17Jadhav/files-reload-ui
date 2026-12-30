@@ -1,37 +1,33 @@
 import { useState } from "react";
 import { Callout } from "uireload/components/callout";
 import { PasswordField } from "uireload/components/password-field";
-import { PdfViewer } from "../../components/pdf/PdfViewer";
-import { Workspace } from "../../components/workspace/Workspace";
+import { useSecret } from "../../components/hooks";
+import { PdfTool } from "../../components/pdf/PdfTool";
 import { T } from "../../text/en";
 import { runPdf } from "../../workers/clients";
-import { pdfOut, type ToolProps } from "../shared";
+import type { ToolProps } from "../registry";
 
 const t = T.tool.protect;
 
 export default function ProtectPdf({ tool }: ToolProps) {
-  const [password, setPassword] = useState("");
+  const password = useSecret();
   const [again, setAgain] = useState("");
-  const [version, setVersion] = useState(0); // Stands for the password, which stays out of every key and record.
-  const differ = again !== "" && again !== password;
+  const differ = again !== password.value;
   return (
-    <Workspace
+    <PdfTool
       tool={tool}
       runLabel={t.run}
-      optionsKey={String(version)}
-      blocked={() => (!password ? t.none : again !== password ? t.differ : null)}
-      stage={({ active }) => <PdfViewer key={active!.work.id} file={active!.work.file} sizes={active!.pdf!.sizes} />}
+      suffix="protected"
+      settings={password.version}
+      blocked={() => (!password.value ? t.none : differ ? t.differ : null)}
+      make={({ work: { file } }, run) => runPdf("protect", { file, password: password.value }, run)}
       options={() => (
         <>
-          <PasswordField fullWidth label={t.password} autoComplete="new-password" showStrength value={password}
-            onValueChange={(value) => { setPassword(value); setVersion((now) => now + 1); }} />
-          <PasswordField fullWidth label={t.again} autoComplete="new-password" value={again} invalid={differ} helperText={differ ? t.differ : undefined} onValueChange={setAgain} />
+          <PasswordField fullWidth label={t.password} autoComplete="new-password" showStrength value={password.value} onValueChange={password.set} />
+          <PasswordField fullWidth label={t.again} autoComplete="new-password" value={again} invalid={again !== "" && differ} helperText={again !== "" && differ ? t.differ : undefined} onValueChange={setAgain} />
           <Callout tone="warning">{t.warning}</Callout>
         </>
       )}
-      each={async (entry, context) => [
-        pdfOut(entry, "protected", await runPdf<Blob>("protect", { file: entry.work.file, password }, { ...context, size: entry.work.size })),
-      ]}
     />
   );
 }

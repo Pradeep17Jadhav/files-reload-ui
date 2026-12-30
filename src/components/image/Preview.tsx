@@ -1,20 +1,23 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { Button } from "uireload/components/button";
 import { Spinner } from "uireload/components/spinner";
 import { Stack } from "uireload/components/stack";
 import OpenFull from "uireload/icons/OpenFull";
 import type { ImageResult } from "../../engines/image/types";
 import { isAbort } from "../../lib/errors";
+import { shownByBrowsers } from "../../lib/fileType";
 import { formatBytes, percentChange } from "../../lib/format";
 import { T } from "../../text/en";
 import { runImage, type ImageRequest } from "../../workers/clients";
 import { useBlobUrl, useDebounced } from "../hooks";
-import { Large } from "../pdf/PdfViewer";
-import type { Entry } from "../workspace/Workspace";
+import { LargePicture } from "../LargePicture";
+import type { ImageEntry } from "../workspace/entries";
 
-const PREVIEW = 1000;
+/** Longest side of a preview that is made while options change. */
+const PREVIEW_SIDE = 1000;
 
-function usePreview(request: ImageRequest, key: string, active: boolean) {
+/** The result of a request, made again a moment after `key` changes. */
+export function usePreview(request: ImageRequest, key: string, active = true) {
   const [state, setState] = useState<{ result: ImageResult | null; busy: boolean; failed: boolean }>({ result: null, busy: true, failed: false });
   const settled = useDebounced(key, 200);
   // The key says when the request has changed, since a new object is made for each drawing of the page.
@@ -35,15 +38,28 @@ function usePreview(request: ImageRequest, key: string, active: boolean) {
   return state;
 }
 
-/** The picture after the edits, drawn small and fast. */
-export function EditPreview({ entry, request, requestKey }: { entry: Entry; request: ImageRequest; requestKey: string }) {
-  const { result, busy, failed } = usePreview({ ...request, previewSize: PREVIEW }, `${entry.work.id}|${requestKey}`, true);
+export interface PreviewProps {
+  entry: ImageEntry;
+  request: ImageRequest;
+  /** Changes with everything in the request. */
+  requestKey: string;
+}
+
+/** The address of a picture after some edits, made small and fast. Until it is there, the one of the picture before. */
+export function useEdited({ entry, request, requestKey }: PreviewProps) {
+  const { work, image } = entry;
+  const { result, busy, failed } = usePreview({ ...request, previewSize: PREVIEW_SIDE }, `${work.id}|${work.page}|${work.svgWidth}|${requestKey}`);
   const url = useBlobUrl(result?.blob);
-  const first = useBlobUrl(entry.image?.preview);
-  const shown = url ?? first;
+  const first = useBlobUrl(image.preview);
+  return { src: url ?? first, busy, failed };
+}
+
+/** The picture after the edits. */
+export function EditPreview(props: PreviewProps) {
+  const { src, busy, failed } = useEdited(props);
   return (
     <figure className="preview" aria-busy={busy}>
-      <div className="preview-box checker">{shown && <img src={shown} alt={T.preview.title} />}</div>
+      <div className="preview-box checker">{src && <img src={src} alt={T.preview.title} />}</div>
       {busy && <Spinner className="preview-spinner" size="sm" />}
       {failed && <figcaption className="error-text">{T.preview.failed}</figcaption>}
     </figure>
@@ -51,19 +67,20 @@ export function EditPreview({ entry, request, requestKey }: { entry: Entry; requ
 }
 
 /** The real result beside the original, with its size, under a line that can be dragged. */
-export function QualityPreview({ entry, request, requestKey, slow }: { entry: Entry; request: ImageRequest; requestKey: string; slow: boolean }) {
-  const key = `${entry.work.id}|${requestKey}`;
+export function QualityPreview({ entry, request, requestKey }: PreviewProps) {
+  const { work, image } = entry;
+  const key = `${work.id}|${work.page}|${work.svgWidth}|${requestKey}`;
+  const slow = request.output.format === "avif" || (!!request.output.targetBytes && image.width * image.height > 4_000_000);
   const [asked, setAsked] = useState("");
   const [split, setSplit] = useState(50);
   const active = !slow || asked === key;
   const { result, busy, failed } = usePreview(request, key, active);
-  const before = useBlobUrl(entry.image?.preview);
+  const before = useBlobUrl(image.preview);
   const after = useBlobUrl(result?.blob);
-  const viewable = result && result.blob.type !== "image/tiff";
-  const percent = result ? percentChange(entry.work.size, result.blob.size) : 0;
+  const viewable = shownByBrowsers(request.output.format);
   return (
     <figure className="preview" aria-busy={active && busy}>
-      <div className="preview-box checker compare" style={{ "--split": `${split}%` } as React.CSSProperties}>
+      <div className="preview-box checker compare" style={{ "--split": `${split}%` } as CSSProperties}>
         {before && <img src={before} alt={T.preview.original} />}
         {active && after && viewable && <img className="compare-after" src={after} alt={T.preview.result} />}
         {active && after && viewable && (
@@ -81,8 +98,8 @@ export function QualityPreview({ entry, request, requestKey, slow }: { entry: En
           : failed ? <span className="error-text">{T.preview.failed}</span>
           : result ? (
             <>
-              {formatBytes(entry.work.size)} → <strong>{formatBytes(result.blob.size)}</strong>{" "}
-              ({percent < 0 ? T.results.smaller(-percent) : percent > 0 ? T.results.larger(percent) : T.results.same}, {result.width} × {result.height})
+              {formatBytes(work.size)} → <strong>{formatBytes(result.blob.size)}</strong>{" "}
+              ({T.results.change(percentChange(work.size, result.blob.size))}, {result.width} × {result.height})
             </>
           ) : T.run.working}
       </Stack>
@@ -100,7 +117,7 @@ export function PictureView({ blob, name }: { blob: Blob; name: string }) {
       <Stack as="figcaption" direction="row" justifyContent="center">
         <Button size="sm" variant="ghost" startIcon={<OpenFull />} onClick={() => setLarge(true)}>{T.preview.large}</Button>
       </Stack>
-      {large && <Large blob={blob} name={name} onClose={() => setLarge(false)} />}
+      {large && <LargePicture blob={blob} name={name} onClose={() => setLarge(false)} />}
     </figure>
   );
 }

@@ -1,14 +1,17 @@
+import { bytesOf } from "../../lib/blobs";
 import { AppError } from "../../lib/errors";
 import { MIME } from "../../lib/fileType";
-import { hasAlpha, pixels, release, surface, type Surface } from "./canvas";
+import { scaledSize, scaleToSide } from "../../lib/geometry";
+import { fromPixels, hasAlpha, pixels, release, surface, type Surface } from "./canvas";
 import { decode } from "./decode";
 import { encode } from "./encode";
+import { drawFrames, gifWriter, readGif } from "./gif";
 import {
   addExif, hasMetadata, isAnimatedGif, isAnimatedPngOrWebp, isWideColor, keepsMetadata, readExif, stripMetadata,
   stripsWithoutLoss, uprightExif,
 } from "./metadata";
 import { applyOp, resizeTo, scaleOp } from "./ops";
-import { ALPHA_FORMATS, LOSSY_FORMATS, type ImageInfo, type ImageJob, type ImageNote, type ImageResult, type ImageSource } from "./types";
+import { ALPHA_FORMATS, LOSSY_FORMATS, type ImageInfo, type ImageJob, type ImageNote, type ImageResult, type ImageSource, type Op } from "./types";
 
 const PREVIEW_SIDE = 1000;
 
@@ -16,22 +19,21 @@ const PREVIEW_SIDE = 1000;
 const canStayAsIs = (kind: ImageSource["kind"]) => kind !== "tiff" && kind !== "avif";
 
 async function sourceBytes(source: ImageSource): Promise<Uint8Array | null> {
-  return source.data instanceof Blob ? new Uint8Array(await source.data.arrayBuffer()) : null;
+  return source.data instanceof Blob ? bytesOf(source.data) : null;
 }
 
 function sourceNotes(b: Uint8Array | null, source: ImageSource): ImageNote[] {
   if (!b) return [];
   const notes: ImageNote[] = [];
-  if (source.kind === "gif" ? isAnimatedGif(b) : isAnimatedPngOrWebp(b, source.kind)) notes.push("first-frame");
+  // A GIF keeps moving if it stays a GIF. Those who ask for the notes know if it does.
+  if (isAnimatedPngOrWebp(b, source.kind)) notes.push("first-frame");
   if (isWideColor(b, source.kind)) notes.push("srgb");
   return notes;
 }
 
 async function shrink(image: Surface, side: number): Promise<{ image: Surface; scale: number }> {
-  const { width, height } = image.canvas;
-  const scale = Math.min(1, side / Math.max(width, height));
-  if (scale === 1) return { image, scale };
-  return { image: await resizeTo(image, Math.max(1, Math.round(width * scale)), Math.max(1, Math.round(height * scale))), scale };
+  const scale = scaleToSide(image.canvas, side);
+  return { image: await resizeTo(image, scaledSize(image.canvas, scale)), scale };
 }
 
 export async function inspectImage(source: ImageSource): Promise<ImageInfo> {
@@ -39,7 +41,7 @@ export async function inspectImage(source: ImageSource): Promise<ImageInfo> {
   const decoded = await decode(source);
   const { width, height } = decoded.image.canvas;
   // The browser's own scaling is much faster than ours, and good enough to look at.
-  const scale = Math.min(1, PREVIEW_SIDE / Math.max(width, height));
+  const scale = scaleToSide({ width, height }, PREVIEW_SIDE);
   const image = surface(width * scale, height * scale);
   image.ctx.drawImage(decoded.image.canvas, 0, 0, image.canvas.width, image.canvas.height);
   release(decoded.image);
@@ -49,6 +51,7 @@ export async function inspectImage(source: ImageSource): Promise<ImageInfo> {
   return {
     width, height, alpha, preview,
     pages: decoded.pages,
+    frames: b && source.kind === "gif" && isAnimatedGif(b) ? readGif(b).frames.length : 1,
     metadata: b ? hasMetadata(b, source.kind) : false,
     notes: sourceNotes(b, source),
   };
@@ -84,10 +87,44 @@ async function encodeToTarget(
     // Below this a picture is hardly a picture any more. The smallest one is the answer then.
     if (!allowSmaller || Math.max(width, height) < 200 || round >= 7) return { blob: smallest!, image: current, scaled };
     const factor = Math.min(0.85, Math.max(0.5, Math.sqrt(target / smallest!.size)));
-    current = await resizeTo(current, Math.round(width * factor), Math.round(height * factor));
+    current = await resizeTo(current, scaledSize({ width, height }, factor));
     data = pixels(current);
     scaled = true;
   }
+}
+
+/** Every frame of a GIF goes through the edits on its own. */
+async function animate(b: Uint8Array, job: ImageJob, notes: ImageNote[], progress: (value: number) => void): Promise<ImageResult> {
+  const { targetBytes, allowSmaller, background } = job.output;
+  const gif = readGif(b);
+  const original = { blob: new Blob([b as Uint8Array<ArrayBuffer>], { type: MIME.gif }), width: gif.width, height: gif.height, notes: [...notes, "kept-original" as const] };
+  if (targetBytes && !job.ops.length && b.length <= targetBytes) return original;
+  // Fewer colors first, then a smaller picture.
+  const tries: { colors: number; scale: number }[] = targetBytes
+    ? [{ colors: 200, scale: 1 }, { colors: 64, scale: 1 }, ...(allowSmaller ? [0.75, 0.55, 0.4, 0.28].map((scale) => ({ colors: 64, scale })) : [])]
+    : [{ colors: job.recompress ? 128 : 255, scale: 1 }];
+  let best: ImageResult | null = null;
+  for (const [round, { colors, scale }] of tries.entries()) {
+    const writer = await gifWriter(gif.repeat, colors);
+    const ops: Op[] = scale < 1 ? [...job.ops, { type: "resize", unit: "percent", width: scale * 100, height: scale * 100, fit: "inside", enlarge: false }] : job.ops;
+    let size = { width: gif.width, height: gif.height };
+    let done = 0;
+    for (const { image: frame, delay } of drawFrames(b, gif)) {
+      let image = fromPixels(frame);
+      for (const op of ops) image = await applyOp(image, op);
+      image = await applyOp(image, { type: "flatten", color: background ?? "#ffffff" });
+      size = { width: image.canvas.width, height: image.canvas.height };
+      writer.add(pixels(image), delay);
+      release(image);
+      progress((round + ++done / gif.frames.length) / tries.length);
+    }
+    const blob = new Blob([writer.end()], { type: MIME.gif });
+    if (!best || blob.size < best.blob.size) best = { blob, ...size, notes: scale < 1 ? [...notes, "target-scaled"] : notes };
+    if (!targetBytes || blob.size <= targetBytes) break;
+  }
+  if (job.recompress && !job.ops.length && best!.blob.size >= b.length) return { ...original, notes: targetBytes ? [...original.notes, "target-missed"] : original.notes };
+  if (targetBytes && best!.blob.size > targetBytes) return { ...best!, notes: [...notes, "target-missed"] };
+  return best!;
 }
 
 export async function processImage(job: ImageJob, progress: (value: number) => void = () => {}): Promise<ImageResult> {
@@ -105,6 +142,10 @@ export async function processImage(job: ImageJob, progress: (value: number) => v
     const data = strip ? stripMetadata(b, source.kind) : (b as Uint8Array<ArrayBuffer>);
     return { blob: new Blob([data], { type: MIME[output.format] }), width, height, notes: ["untouched"] };
   }
+
+  const moves = b && source.kind === "gif" && isAnimatedGif(b);
+  if (moves && sameFormat && !job.previewSize) return animate(b, job, notes, progress);
+  if (moves && !sameFormat) notes.push("first-frame");
 
   let { image } = await decode(source);
   progress(0.15);
@@ -144,7 +185,7 @@ export async function processImage(job: ImageJob, progress: (value: number) => v
   }
   const { width, height } = image.canvas;
 
-  let data = new Uint8Array(await blob.arrayBuffer());
+  let data = await bytesOf(blob);
   const kept = job.recompress && b && sameFormat && !job.ops.length && data.length >= b.length;
   if (kept || notes.includes("kept-original")) {
     data = output.removeMetadata && stripsWithoutLoss(source.kind) ? stripMetadata(b!, source.kind) : (b as Uint8Array<ArrayBuffer>);

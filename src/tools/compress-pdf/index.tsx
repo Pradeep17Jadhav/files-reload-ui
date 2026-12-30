@@ -1,30 +1,34 @@
 import { Callout } from "uireload/components/callout";
-import { RadioGroup } from "uireload/components/radio-group";
+import { ChoiceRadios } from "../../components/fields";
 import { useSettings } from "../../components/hooks";
-import { TargetSize } from "../../components/TargetSize";
-import { PdfViewer } from "../../components/pdf/PdfViewer";
-import { Workspace } from "../../components/workspace/Workspace";
-import type { CompressLevel, PdfOutput } from "../../engines/pdf/types";
+import { PdfTool } from "../../components/pdf/PdfTool";
+import { TargetSize, type TargetSettings } from "../../components/TargetSize";
+import type { CompressLevel } from "../../engines/pdf/types";
+import { PDF_LIMITS, toBytes } from "../../lib/presets";
 import { T } from "../../text/en";
 import { runPdf } from "../../workers/clients";
-import { pdfOut, toBytes, type ToolProps } from "../shared";
+import type { ToolProps } from "../registry";
 
 const t = T.compress;
+const DEFAULTS: TargetSettings & { level: CompressLevel } = { mode: "quality", level: "balanced", size: 2, unit: "MB" };
 
 export default function CompressPdf({ tool }: ToolProps) {
-  const [settings, set] = useSettings(tool.id, { mode: "quality" as "quality" | "target", level: "balanced" as CompressLevel, size: 2 as number | null, unit: "MB" as "KB" | "MB" });
+  const [settings, set] = useSettings(tool.id, DEFAULTS);
+  const { mode, level, size, unit } = settings;
   return (
-    <Workspace
+    <PdfTool
       tool={tool}
       runLabel={T.tool.compress.run}
-      optionsKey={JSON.stringify(settings)}
-      blocked={() => (settings.mode === "target" && !settings.size ? t.limit : null)}
-      stage={({ active }) => <PdfViewer key={active!.work.id} file={active!.work.file} sizes={active!.pdf!.sizes} />}
+      suffix="compressed"
+      compare
+      settings={settings}
+      blocked={() => (mode === "target" && !size ? t.limit : null)}
+      make={({ work: { file } }, run) => runPdf("compress", { file, level, target: mode === "target" && size ? toBytes(size, unit) : null }, run)}
       options={() => (
         <>
-          <TargetSize settings={settings} onChange={set} />
-          {settings.mode === "quality" && (
-            <RadioGroup variant="card" label={t.level} value={settings.level} onValueChange={(level) => level && set({ level: level as CompressLevel })}
+          <TargetSize limits={PDF_LIMITS} settings={settings} onChange={set} />
+          {mode === "quality" && (
+            <ChoiceRadios look="cards" label={t.level} value={level} onChange={(next) => set({ level: next })}
               options={[
                 { value: "light", label: t.light, description: t.lightHelp },
                 { value: "balanced", label: t.balanced, description: t.balancedHelp },
@@ -34,11 +38,6 @@ export default function CompressPdf({ tool }: ToolProps) {
           <Callout>{t.note}</Callout>
         </>
       )}
-      each={async (entry, context) => {
-        const target = settings.mode === "target" ? toBytes(settings.size!, settings.unit) : null;
-        const { blob, notes } = await runPdf<PdfOutput>("compress", { file: entry.work.file, level: settings.level, target }, { ...context, size: entry.work.size });
-        return [pdfOut(entry, "compressed", blob, notes, true)];
-      }}
     />
   );
 }

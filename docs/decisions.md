@@ -1,6 +1,6 @@
 # Decisions
 
-Written for version 1.0.0, December 2026. The numbers were measured on one Windows 11 laptop.
+Written for versions 1.0.0 and 1.1.0, December 2026. The numbers were measured on one Windows 11 laptop.
 
 ## Engines
 
@@ -9,22 +9,43 @@ Written for version 1.0.0, December 2026. The numbers were measured on one Windo
 | Whole-page work (merge, split, remove, organize, rotate), passwords | qpdf 12.2 (WASM) | It copies pages without touching their content, and removed pages are really gone from the file. AES-256 took 171 ms for 200 pages |
 | Drawing on pages (numbers, watermark, crop, images to PDF) | `@cantoo/pdf-lib` | Plain JavaScript, so nothing large to download |
 | Page pictures | PDFium (WASM) | 200 small pictures in 287 ms, using about 19 MB |
-| Writing images | jSquash (MozJPEG, WebP, AVIF, OxiPNG) | Smaller files than browsers write, and the same in every browser |
+| Writing images | jSquash (MozJPEG, WebP, AVIF, JPEG XL, OxiPNG) | Smaller files than browsers write, and the same in every browser |
 | GIF, TIFF, ZIP | gifenc, utif2, client-zip, fflate | Small and MIT licensed |
 
-qpdf could not repair a PDF that was cut off, so a Repair tool needs something else. It is planned for a later version.
+**Repair PDF** tries qpdf first. qpdf can not repair a PDF that was cut off, so then pdf-lib collects what is left and the list
+of pages is built again. The page says that parts can be missing.
+
+**Finding faces** does not use MediaPipe, which the plan named as a candidate. Its package sends usage numbers to a Google
+address, has MPL-2.0 code inside, and is about 14 MB. Instead, `src/engines/image/tflite.ts` runs the same small Google model
+(BlazeFace, Apache-2.0, 230 KB, hosted by us) with a few hundred lines of our own. It looks at the whole picture and at parts of it.
 
 ## Own small pieces instead of libraries
 
-- **Router and page builder.** The site has 26 plain pages. Our own router is smaller than React Router, and needs no script
+- **Router and page builder.** The site has 35 plain pages. Our own router is smaller than React Router, and needs no script
   inside the HTML, so the security policy can forbid those.
 - **Talking to workers.** Cancel ends the worker at once, whatever it is doing. Idle workers are closed to free memory.
 
+- **Dragging** (`src/components/Sortable.tsx`). UIReload's List moves rows by a small handle. Pages lie in a grid, and the whole page is grabbed. A finger
+  has to rest on a page first, so that it can still scroll. Buttons and Shift with the arrow keys do the same.
+- **GIFs that move** are read by our own code, so that every browser gives the same frames.
+
 ## How tools behave
+
+- **Dragging pages** works where the order matters: Rearrange PDF pages, Merge (also between files), Images to PDF, Make files fit, Extract and
+  Remove. Tools that leave the order alone, such as Rotate or Page numbers, do not offer it.
+- **Rearrange PDF pages** is "Organize PDF" in the plan. Its name and address use the words that people search for.
+- **Redact PDF** turns each page with a box into a picture of 200 dots per inch, and removes details, bookmarks, attachments and
+  form fields from the whole file. A test looks for the removed words in every unpacked part of the file. "Find words" also looks in
+  form answers and notes, but not in scanned pages.
+- **Forms.** Answers in letters that PDF fonts lack are shown as a picture, and the field still holds the text.
+- **Sign PDF** makes a visible signature only, and says so.
+- **Presets.** Each number was read on the official page named beside it in `src/lib/presets.ts`. Sizes without a page that could be
+  read (Gmail, UPSC, YouTube banner, Schengen) were left out.
+- **JPEG XL** is not shown by most browsers, so the picture before and after is a PNG made for the screen.
 
 - **Edits in a row** (resize, then rotate) are done on the original pixels and saved once, so quality is lost only once.
 - **Photo details** are cut out of JPG, PNG and WebP without saving the picture again. Which way is up stays.
-- **GIF** has no half-clear pixels, so clear areas get a solid color.
+- **GIF** has no half-clear pixels, so clear areas get a solid color. A GIF that moves keeps moving, unless it is saved as another format.
 - **Protected PDFs** are turned away by every tool except Unlock PDF, also when only changing is restricted.
   Unlock only tries the password that was typed.
 - **Compress PDF** makes pictures smaller and leaves text alone. It skips pictures with masks or unusual colors, since these
@@ -42,14 +63,14 @@ qpdf could not repair a PDF that was cut off, so a Repair tool needs something e
   downloaded. Above 120 MB of files this waits for a button. Every tool shows its finished file before the download, except
   Protect PDF, whose result only opens with the password.
 - **Page sizes.** Pictures in Merge PDF get the page size of the first PDF, or A4. Any page can get another width and height in Merge,
-  Images to PDF and Organize PDF. The content is fitted in, in the middle, and pictures keep all their pixels.
+  Images to PDF and Rearrange PDF pages. The content is fitted in, in the middle, and pictures keep all their pixels.
 
 ## Look
 
 - Everything UIReload has a component for uses it. Made by hand, since it has none: the crop frame, the line between before and
   after, the nine positions for a watermark or number, and the picture of a page inside its Tile.
 - From 960 pixels wide and 544 high, an open tool fits the window. Only the lists, the options and the page grid scroll inside.
-  The home page with all 22 tools, and phones, still scroll.
+  The home page with all 30 tools, and phones, still scroll.
 
 ## Speed
 
@@ -58,8 +79,8 @@ The phone numbers below (paint, reaction, main-thread tasks) are from before the
 
 | What | Target | Measured |
 | --- | --- | --- |
-| JavaScript for the home page | 200 KB | 121.4 KB |
-| Extra for a tool page | 100 KB | 41.8 KB at most |
+| JavaScript for the home page | 200 KB | 124.6 KB |
+| Extra for a tool page | 100 KB | 45.5 KB at most |
 | Largest Contentful Paint, simulated phone (4 times slower processor, 1.6 Mbit/s, 150 ms delay) | 2.5 s | 1.8 to 2.0 s |
 | Slowest reaction to a click, 4 times slower processor | 200 ms | 112 ms |
 | Main-thread tasks while working | 50 ms | Up to 90 ms with the processor slowed 4 times. **Not met there.** These are the page showing results, not the file work, which is in workers. Not measured without slowing |
@@ -82,13 +103,13 @@ Compressing **to a target size** saves the file several times to find the best r
 
 - **Real Safari, iPhone, iPad and Android.** Playwright's WebKit for Windows can not draw in workers. There, only the PDF
   tools that work on whole pages were tested; all image tools were skipped.
-- Screen readers, and every tool by keyboard (only Organize PDF was done from start to end).
+- Screen readers, and every tool by keyboard (only Rearrange PDF pages was done from start to end).
 - HEIC photos straight from an iPhone. Ours are generated ones.
 - PDFs from real scanners and programs. The scanned ones here are made of generated pictures.
 - Adobe Acrobat.
 - The site on a real host. The headers were tested with the local preview.
-- The copyright lines of the programs inside the WASM files (`src/app/engineLicenses.ts`) were partly written from memory and
-  must be checked against their sources before release.
+- Finding faces was tried with one free portrait and drawn faces only. Side views, masks and crowds were not tried.
+- Real damaged files, and forms made by Acrobat, LibreOffice or offices. Ours are generated.
 
 ## If Firefox does not start in the tests
 

@@ -1,26 +1,35 @@
 import type { ComponentType, ReactNode } from "react";
+import type { Takes } from "../engines/pdf/types";
+import type { FileGroup } from "../lib/fileType";
+import CameraOutlined from "uireload/icons/CameraOutlined";
+import BlurOutlined from "uireload/icons/BlurOutlined";
+import BuildOutlined from "uireload/icons/BuildOutlined";
 import CloseFull from "uireload/icons/CloseFull";
 import Crop from "uireload/icons/Crop";
 import DeleteOutlined from "uireload/icons/DeleteOutlined";
+import EditNoteOutlined from "uireload/icons/EditNoteOutlined";
+import EraserOutlined from "uireload/icons/EraserOutlined";
 import FileTextOutlined from "uireload/icons/FileTextOutlined";
 import FormatListNumbered from "uireload/icons/FormatListNumbered";
+import GaugeOutlined from "uireload/icons/GaugeOutlined";
 import GridViewOutlined from "uireload/icons/GridViewOutlined";
 import ImageOutlined from "uireload/icons/ImageOutlined";
 import LockOpenOutlined from "uireload/icons/LockOpenOutlined";
 import LockOutlined from "uireload/icons/LockOutlined";
 import Merge from "uireload/icons/Merge";
 import OpenFull from "uireload/icons/OpenFull";
+import PenOutlined from "uireload/icons/PenOutlined";
 import Refresh from "uireload/icons/Refresh";
 import RoundedRectangleOutlined from "uireload/icons/RoundedRectangleOutlined";
 import ShieldOutlined from "uireload/icons/ShieldOutlined";
 import Split from "uireload/icons/Split";
 import StampOutlined from "uireload/icons/StampOutlined";
 import SwapHoriz from "uireload/icons/SwapHoriz";
+import InfoOutlined from "uireload/icons/InfoOutlined";
 import LayersOutlined from "uireload/icons/LayersOutlined";
 
-export type FileGroup = "pdf" | "image";
-
 export interface ToolMeta {
+  /** Its address, its folder and the key of its saved options. */
   id: string;
   name: string;
   /** One sentence, for the card, the page and search engines. */
@@ -31,7 +40,16 @@ export interface ToolMeta {
   multiple: boolean;
   /** More words that people may search for. */
   keywords: string;
-  load(): Promise<{ default: ComponentType<{ tool: ToolMeta }> }>;
+  /** Wants files that every other tool turns away. Nothing is known about their pages. */
+  takes?: Takes;
+  /** Its results cannot be opened by other tools. */
+  locks?: true;
+  load(): Promise<{ default: ComponentType<ToolProps> }>;
+}
+
+/** What every tool page gets. */
+export interface ToolProps {
+  tool: ToolMeta;
 }
 
 const PDF = ["pdf"] as const;
@@ -55,9 +73,14 @@ export const TOOLS: readonly ToolMeta[] = [
     keywords: "reduce size shrink smaller optimize mb kb", load: () => import("./compress-pdf"),
   },
   {
-    id: "organize-pdf", name: "Organize PDF", group: "pdf", accepts: PDF, multiple: false, icon: <GridViewOutlined />,
-    description: "Reorder, turn and delete pages, or add blank ones.",
-    keywords: "sort arrange reorder move pages blank", load: () => import("./organize-pdf"),
+    id: "fit-size", name: "Make files fit a limit", group: "pdf", accepts: ["pdf", "image"], multiple: true, icon: <GaugeOutlined />,
+    description: "Turn PDFs and pictures into one PDF under the size a form or an email allows.",
+    keywords: "limit upload kb mb form email attachment merge compress maximum size", load: () => import("./fit-size"),
+  },
+  {
+    id: "rearrange-pdf", name: "Rearrange PDF pages", group: "pdf", accepts: PDF, multiple: false, icon: <GridViewOutlined />,
+    description: "Reorder the pages of a PDF by dragging them. Turn, delete or add pages too.",
+    keywords: "organize organise sort arrange reorder order move drag pages blank delete rotate", load: () => import("./rearrange-pdf"),
   },
   {
     id: "extract-pages", name: "Extract pages", group: "pdf", accepts: PDF, multiple: false, icon: <LayersOutlined />,
@@ -70,6 +93,21 @@ export const TOOLS: readonly ToolMeta[] = [
     keywords: "delete pages pdf", load: () => import("./remove-pages"),
   },
   {
+    id: "sign-pdf", name: "Sign PDF", group: "pdf", accepts: PDF, multiple: false, icon: <PenOutlined />,
+    description: "Draw, type or upload your signature and put it on a page.",
+    keywords: "signature initials esign ink", load: () => import("./sign-pdf"),
+  },
+  {
+    id: "fill-pdf", name: "Fill in PDF forms", group: "pdf", accepts: PDF, multiple: false, icon: <EditNoteOutlined />,
+    description: "Type into the fields of a PDF form, and make the answers permanent if you like.",
+    keywords: "form fields flatten acroform checkbox", load: () => import("./fill-pdf"),
+  },
+  {
+    id: "redact-pdf", name: "Redact PDF", group: "pdf", accepts: PDF, multiple: false, icon: <EraserOutlined />,
+    description: "Black out names, numbers and pictures, and really remove them from the file.",
+    keywords: "black out hide censor remove text private sensitive", load: () => import("./redact-pdf"),
+  },
+  {
     id: "images-to-pdf", name: "Images to PDF", group: "pdf", accepts: IMAGE, multiple: true, icon: <ImageOutlined />,
     description: "Turn JPG, PNG and other pictures into a PDF, one per page.",
     keywords: "jpg to pdf png photo convert", load: () => import("./images-to-pdf"),
@@ -78,6 +116,11 @@ export const TOOLS: readonly ToolMeta[] = [
     id: "pdf-to-images", name: "PDF to images", group: "pdf", accepts: PDF, multiple: true, icon: <FileTextOutlined />,
     description: "Save every page of a PDF as a JPG, PNG or WebP picture.",
     keywords: "pdf to jpg png webp convert export dpi", load: () => import("./pdf-to-images"),
+  },
+  {
+    id: "extract-images", name: "Extract images", group: "pdf", accepts: PDF, multiple: true, icon: <CameraOutlined />,
+    description: "Save the pictures inside a PDF, in their original size.",
+    keywords: "pictures photos pull out save pdf jpg png", load: () => import("./extract-images"),
   },
   {
     id: "rotate-pdf", name: "Rotate PDF", group: "pdf", accepts: PDF, multiple: true, icon: <Refresh />,
@@ -100,14 +143,24 @@ export const TOOLS: readonly ToolMeta[] = [
     keywords: "trim margins cut", load: () => import("./crop-pdf"),
   },
   {
-    id: "protect-pdf", name: "Protect PDF", group: "pdf", accepts: PDF, multiple: true, icon: <LockOutlined />,
+    id: "protect-pdf", name: "Protect PDF", group: "pdf", accepts: PDF, multiple: true, locks: true, icon: <LockOutlined />,
     description: "Lock a PDF with a password and strong AES-256 encryption.",
     keywords: "password encrypt lock secure", load: () => import("./protect-pdf"),
   },
   {
-    id: "unlock-pdf", name: "Unlock PDF", group: "pdf", accepts: PDF, multiple: true, icon: <LockOpenOutlined />,
+    id: "unlock-pdf", name: "Unlock PDF", group: "pdf", accepts: PDF, multiple: true, takes: "protected", icon: <LockOpenOutlined />,
     description: "Remove the password from a PDF, if you know it.",
     keywords: "password decrypt remove", load: () => import("./unlock-pdf"),
+  },
+  {
+    id: "pdf-details", name: "Edit PDF details", group: "pdf", accepts: PDF, multiple: false, icon: <InfoOutlined />,
+    description: "See, change or remove the title, author and other details of a PDF.",
+    keywords: "metadata title author keywords properties privacy", load: () => import("./pdf-details"),
+  },
+  {
+    id: "repair-pdf", name: "Repair PDF", group: "pdf", accepts: PDF, multiple: true, takes: "damaged", icon: <BuildOutlined />,
+    description: "Try to bring back a PDF that is damaged or does not open.",
+    keywords: "fix broken corrupt recover damaged", load: () => import("./repair-pdf"),
   },
   {
     id: "compress-image", name: "Compress image", group: "image", accepts: IMAGE, multiple: true, icon: <CloseFull />,
@@ -116,8 +169,8 @@ export const TOOLS: readonly ToolMeta[] = [
   },
   {
     id: "convert-image", name: "Convert image", group: "image", accepts: IMAGE, multiple: true, icon: <SwapHoriz />,
-    description: "Change pictures between JPG, PNG, WebP, AVIF, GIF, BMP, TIFF and ICO.",
-    keywords: "to jpg from jpg jpeg heic svg icon favicon format", load: () => import("./convert-image"),
+    description: "Change pictures between JPG, PNG, WebP, AVIF, JPEG XL, GIF, BMP, TIFF and ICO.",
+    keywords: "to jpg from jpg jpeg jxl heic svg icon favicon format", load: () => import("./convert-image"),
   },
   {
     id: "resize-image", name: "Resize image", group: "image", accepts: IMAGE, multiple: true, icon: <OpenFull />,
@@ -143,6 +196,11 @@ export const TOOLS: readonly ToolMeta[] = [
     id: "watermark-image", name: "Watermark image", group: "image", accepts: IMAGE, multiple: true, icon: <StampOutlined />,
     description: "Put your name or logo on a whole batch of pictures.",
     keywords: "logo text stamp copyright", load: () => import("./watermark-image"),
+  },
+  {
+    id: "blur-faces", name: "Blur faces", group: "image", accepts: IMAGE, multiple: true, icon: <BlurOutlined />,
+    description: "Find faces and blur them, or hide any other part of a picture.",
+    keywords: "hide censor pixelate face privacy number plate", load: () => import("./blur-faces"),
   },
   {
     id: "remove-metadata", name: "Remove photo details", group: "image", accepts: IMAGE, multiple: true, icon: <ShieldOutlined />,
