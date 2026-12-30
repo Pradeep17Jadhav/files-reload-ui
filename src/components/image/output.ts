@@ -1,0 +1,43 @@
+import {
+  ALPHA_FORMATS, LOSSY_FORMATS, WRITE_FORMATS, type ImageOutput, type WriteFormat,
+} from "../../engines/image/types";
+import type { ImageKind } from "../../lib/fileType";
+
+export interface OutputSettings {
+  format: "same" | WriteFormat;
+  /** The format while the background is transparent, where fewer can be chosen. */
+  clearFormat: WriteFormat;
+  background: "transparent" | "solid";
+  color: string;
+  quality: number;
+  removeMetadata: boolean;
+  icoSizes: number[];
+}
+
+export const OUTPUT_DEFAULTS: OutputSettings = {
+  format: "same", clearFormat: "png", background: "transparent", color: "#ffffff", quality: 90, removeMetadata: true, icoSizes: [16, 32, 48],
+};
+
+const isWritable = (kind: ImageKind): kind is WriteFormat & ImageKind => (WRITE_FORMATS as readonly string[]).includes(kind);
+
+/** The format of one result, given what its file is and whether the tool makes clear areas. */
+export function resolveFormat(kind: ImageKind, alpha: boolean, settings: OutputSettings, makesClear: boolean): WriteFormat {
+  if (makesClear && settings.background === "transparent") return settings.clearFormat;
+  if (settings.format !== "same") return settings.format;
+  if (isWritable(kind)) return kind;
+  return alpha && !makesClear ? "png" : "jpg";
+}
+
+export function resolveOutput(kind: ImageKind, alpha: boolean, settings: OutputSettings, makesClear: boolean): ImageOutput {
+  const format = resolveFormat(kind, alpha, settings, makesClear);
+  const solid = makesClear ? settings.background === "solid" : !ALPHA_FORMATS.includes(format);
+  return {
+    format,
+    quality: settings.quality,
+    background: solid ? settings.color : null,
+    removeMetadata: settings.removeMetadata,
+    icoSizes: settings.icoSizes,
+  };
+}
+
+export const isLossy = (format: WriteFormat): boolean => LOSSY_FORMATS.includes(format);

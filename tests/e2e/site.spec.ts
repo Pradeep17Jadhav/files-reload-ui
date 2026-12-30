@@ -1,0 +1,175 @@
+import { readFileSync } from "node:fs";
+import { unzipSync } from "fflate";
+import { expect, needsDrawing, openTool, readPdf, runTool, test } from "./helpers";
+import { fixture } from "./fixtures";
+
+test("home page: search, and tools that fit the dropped files", async ({ page }) => {
+  await needsDrawing(page);
+  await page.goto("/");
+  await page.getByRole("searchbox").fill("password");
+  await expect(page.locator(".tool-grid li")).toHaveCount(2);
+  await page.getByRole("searchbox").fill("zzz");
+  await expect(page.getByText("No tool matches that")).toBeVisible();
+  await page.locator('input[type="file"]').setInputFiles([fixture("five.pdf"), fixture("quarters.jpg")]);
+  await expect(page.locator(".tool-grid li")).toHaveCount(1); // Only Merge takes both.
+  await expect(page.locator(".hero-drop")).toContainText("five.pdf");
+  await expect(page.locator(".hero-drop")).toContainText("quarters.jpg");
+  await page.getByRole("link", { name: "Merge PDF" }).last().click();
+  await expect(page.locator(".file-item")).toHaveCount(2);
+});
+
+test("no engine is downloaded before a file is added", async ({ page }) => {
+  const asked: string[] = [];
+  page.on("request", (request) => asked.push(request.url()));
+  await page.goto("/", { waitUntil: "networkidle" });
+  await page.goto("/compress-pdf/", { waitUntil: "networkidle" });
+  expect(asked.filter((url) => /\.wasm|worker/.test(url))).toEqual([]);
+});
+
+test("one bad file never stops the others", async ({ page }) => {
+  await openTool(page, "compress-pdf", ["damaged.pdf", "five.pdf", "locked.pdf", "restricted.pdf", "empty.pdf", "not-really.pdf"]);
+  await expect(page.locator(".error-text")).toHaveCount(5);
+  await expect(page.getByText("This PDF is protected.")).toHaveCount(2);
+  await expect(page.getByText("This file is empty.")).toBeVisible();
+  const out = await runTool(page, "Compress PDF");
+  expect(out).toHaveLength(1);
+});
+
+test("the type comes from the content, and other files are turned away", async ({ page }) => {
+  await needsDrawing(page);
+  await openTool(page, "convert-image", ["wrong-extension.png"]);
+  await expect(page.getByText(/^JPG · /)).toBeVisible();
+  await page.goto("/convert-image/");
+  await page.locator('input[type="file"]').first().setInputFiles({ name: "notes.png", mimeType: "image/png", buffer: Buffer.from("just some text") });
+  await expect(page.getByText("This type of file is not supported.")).toBeVisible();
+});
+
+test("names in Hindi and with emoji, and a ZIP of everything", async ({ page }) => {
+  await needsDrawing(page);
+  await openTool(page, "round-corners", ["फ़ोटो 📷.jpg", "quarters.jpg", "quarters.png"]);
+  const out = await runTool(page, "Round corners");
+  expect(out.map(({ name }) => name)).toContain("फ़ोटो 📷-rounded.png");
+  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download all as ZIP" }).click()]);
+  const files = unzipSync(readFileSync((await download.path())!));
+  expect(Object.keys(files).sort()).toEqual(["quarters-rounded (2).png", "quarters-rounded.png", "फ़ोटो 📷-rounded.png"]);
+});
+
+test("a signed PDF gets a warning", async ({ page }) => {
+  await openTool(page, "rotate-pdf", ["signed.pdf"]);
+  await expect(page.getByText("This PDF is digitally signed.")).toBeVisible();
+});
+
+test("500 pages: pictures only for what is near the screen", async ({ page }) => {
+  await openTool(page, "remove-pages", ["long.pdf"]);
+  await expect(page.locator(".page-card")).toHaveCount(500);
+  await expect(page.locator(".sheet img").first()).toBeVisible();
+  expect(await page.locator(".sheet img").count()).toBeLessThan(120);
+  await page.locator(".page-card").last().evaluate((card) => card.scrollIntoView());
+  await expect(page.locator(".page-card").last().locator("img")).toBeVisible();
+  await page.getByRole("textbox", { name: "Pages" }).fill("1-499");
+  const [out] = await runTool(page, "Remove pages");
+  const { pages } = await readPdf(out!.data);
+  expect(pages.map(({ text }) => text.trim())).toEqual(["Content of page 500"]);
+  expect(out!.data.length).toBeLessThan(5000); // The other 499 are really gone.
+});
+
+test("a 48 megapixel photo", async ({ page }) => {
+  await needsDrawing(page);
+  await openTool(page, "resize-image", ["big.jpg"]);
+  await page.getByText("Percent", { exact: true }).click();
+  await page.getByRole("slider", { name: "Scale" }).fill("10");
+  const [out] = await runTool(page, "Resize");
+  expect(out!.data.length).toBeGreaterThan(1000);
+});
+
+test("cancel stops the work, and it can start again", async ({ page }) => {
+  await needsDrawing(page);
+  await openTool(page, "convert-image", ["big.jpg"]);
+  await page.getByRole("button", { name: "Format", exact: true }).click();
+  await page.getByRole("option", { name: "AVIF" }).click();
+  await page.getByRole("button", { name: "Convert", exact: true }).click();
+  await page.waitForTimeout(500);
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await expect(page.getByRole("button", { name: "Convert", exact: true })).toBeEnabled({ timeout: 2000 });
+  await page.getByRole("button", { name: "Format", exact: true }).click();
+  await page.getByRole("option", { name: "BMP" }).click();
+  expect(await runTool(page, "Convert")).toHaveLength(1);
+});
+
+test("asks before results are lost", async ({ page }) => {
+  await openTool(page, "protect-pdf", ["five.pdf"]);
+  await page.getByLabel("Password", { exact: true }).fill("a");
+  await page.getByLabel("Repeat the password", { exact: true }).fill("a");
+  await page.getByRole("button", { name: "Protect PDF", exact: true }).click();
+  await expect(page.locator(".results")).toBeVisible();
+  await page.getByRole("link", { name: "FilesReload home" }).click();
+  await page.getByRole("button", { name: "Stay here" }).click();
+  await expect(page.locator(".results")).toBeVisible();
+  await page.getByRole("link", { name: "FilesReload home" }).click();
+  await page.getByRole("button", { name: "Leave" }).click();
+  await expect(page).toHaveURL("/");
+});
+
+test("nothing about files is stored", async ({ page }) => {
+  await needsDrawing(page);
+  await openTool(page, "watermark-pdf", ["five.pdf"]);
+  await page.getByRole("textbox", { name: "Text to show" }).fill("very private words");
+  await runTool(page, "Add watermark");
+  const stored = await page.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage }) + document.cookie);
+  expect(stored).not.toContain("private");
+  expect(stored).not.toContain("five");
+});
+
+test("the security policy stops data from leaving", async ({ page }) => {
+  const response = await page.request.get("/privacy/");
+  expect(response.headers()["content-security-policy"]).toContain("connect-src 'self'");
+});
+
+test("a file chosen before the page is ready is not forgotten", async ({ page }) => {
+  let open = () => {};
+  const wait = new Promise<void>((resolve) => { open = resolve; });
+  // Only the code of this tool is late, since Playwright waits for the main code by itself.
+  const html = await (await page.request.get("/rotate-pdf/")).text();
+  const own = [...html.matchAll(/modulepreload"[^>]*href="([^"]+)"/g)].map((match) => match[1]!).find((path) => path.includes("rotate-pdf"))!;
+  await page.route(`**${own}`, async (route) => {
+    await wait;
+    await route.continue();
+  });
+  await page.goto("/rotate-pdf/", { waitUntil: "commit" });
+  await page.locator('input[type="file"]').setInputFiles(fixture("five.pdf"));
+  open();
+  await expect(page.locator(".file-item")).toHaveCount(1);
+  await expect(page.getByText("5 pages", { exact: false }).first()).toBeVisible();
+});
+
+test("home page says which tools support the chosen file, and that there are more", async ({ page }) => {
+  await page.goto("/");
+  await page.locator('input[type="file"]').setInputFiles(fixture("five.pdf"));
+  await expect(page.locator(".hero-drop")).toContainText("five.pdf");
+  await expect(page.getByRole("heading", { name: "Supported tools for PDF files" })).toBeVisible();
+  await expect(page.getByText("More tools are available for other file types")).toBeVisible();
+  await expect(page.locator(".tool-grid li")).toHaveCount(13);
+  await expect(page.getByRole("link", { name: "Compress image" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Clear files and show all tools" }).click();
+  await expect(page.locator(".tool-grid li")).toHaveCount(22);
+  await expect(page.locator(".hero-drop")).not.toContainText("five.pdf");
+});
+
+test("on a laptop every tool fits the window, with its button in view", async ({ page }) => {
+  await needsDrawing(page);
+  await page.setViewportSize({ width: 1366, height: 650 });
+  for (const { id, run } of [
+    { id: "merge-pdf", run: "Merge into one PDF" }, { id: "organize-pdf", run: "Save PDF" }, { id: "page-numbers", run: "Add page numbers" },
+    { id: "compress-pdf", run: "Compress PDF" }, { id: "pdf-to-images", run: "Convert to images" }, { id: "split-pdf", run: "Split PDF" },
+  ]) {
+    await openTool(page, id, id === "merge-pdf" ? ["five.pdf", "quarters.jpg", "mixed.pdf"] : ["five.pdf"]);
+    if (id === "split-pdf") await page.getByText("One file per page", { exact: true }).click();
+    const button = page.getByRole("button", { name: run, exact: true });
+    await expect(button, id).toBeInViewport({ ratio: 1 });
+    const over = () => page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
+    expect(await over(), id).toBeLessThanOrEqual(0);
+    await button.click();
+    await expect(page.locator(".results").getByRole("button", { name: /^Download/ }).last(), id).toBeInViewport({ ratio: 1 });
+    expect(await over(), id).toBeLessThanOrEqual(0);
+  }
+});
