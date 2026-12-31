@@ -1,16 +1,19 @@
 import { readFileSync } from "node:fs";
 import { colorSchemeScript } from "uireload/color-scheme-script";
 import { describe, expect, test } from "vitest";
-import { anchorPoint, CORNERS, dragCorner, fitRatio, FULL, growArea, moveArea, scaleToSide } from "../../src/lib/geometry";
+import { anchorPoint, areaBetween, CORNERS, dragCorner, fitRatio, FULL, growArea, moveArea, scaleToSide, wholeTurn } from "../../src/lib/geometry";
 import { encodeBmp, packIco } from "../../src/engines/image/encode";
 import { p3ToSrgb } from "../../src/engines/image/heic";
 import { addExif, hasMetadata, readExif, readOrientation, readSize, stripMetadata, uprightExif } from "../../src/engines/image/metadata";
 import { sniff } from "../../src/lib/fileType";
 import { formatBytes, percentChange } from "../../src/lib/format";
-import { outName, uniqueNames } from "../../src/lib/names";
+import { outName, pageSuffix, uniqueNames } from "../../src/lib/names";
 import { chunkPages, formatPages, parseAnyPages, parsePages, parseRanges } from "../../src/lib/pageRanges";
 import { keyOf } from "../../src/lib/keyOf";
-import { countTo, moveItem, moveItems } from "../../src/lib/lists";
+import { countTo, moveItem, moveItems, placeItems } from "../../src/lib/lists";
+import { makeWorkFile, originOf, pictureKey, workKey } from "../../src/lib/workFiles";
+import { arrowStep, isMainPress } from "../../src/components/pointer";
+import { noteOnFirst, pdfNamed } from "../../src/components/workspace/entries";
 
 const bytes = (...parts: (string | number)[]) =>
   Uint8Array.from(parts.flatMap((part) => (typeof part === "number" ? [part] : [...part].map((c) => c.charCodeAt(0)))));
@@ -34,7 +37,36 @@ test("names", () => {
   expect(outName("photo.final.jpg", "resized", "webp")).toBe("photo.final-resized.webp");
   expect(outName(".hidden", "", "png")).toBe(".hidden.png");
   expect(outName("फ़ोटो 📷.jpg", "a", "png")).toBe("फ़ोटो 📷-a.png");
+  expect([pageSuffix(6, 120), pageSuffix(0, 9)]).toEqual(["page-007", "page-1"]);
   expect(uniqueNames(["a.jpg", "A.jpg", "a (2).jpg", "a.jpg"])).toEqual(["a.jpg", "A (2).jpg", "a (2) (2).jpg", "a (3).jpg"]);
+});
+
+test("a page of a picture has its own state, and its width changes only the picture", () => {
+  const work = makeWorkFile("scan.tiff", new Blob(["abc"]), "tiff");
+  const [second, wide] = [{ ...work, page: 1 }, { ...work, svgWidth: 500 }];
+  expect(pictureKey(second)).not.toBe(pictureKey(work));
+  expect(pictureKey(wide)).toBe(pictureKey(work));
+  expect(new Set([work, second, wide].map(workKey)).size).toBe(3);
+  const origin = originOf(work);
+  expect(originOf({ ...work, origin })).toBe(origin);
+});
+
+test("notes about all files stand beside the first", () => {
+  const files = ["a.pdf", "b.pdf"].map((name) => pdfNamed(name.slice(0, 1), new Blob()));
+  expect(files.map(({ name }) => name)).toEqual(["a.pdf", "b.pdf"]);
+  expect(noteOnFirst(files, ["check"]).map(({ notes }) => notes?.length ?? 0)).toEqual([1, 0]);
+});
+
+test("pointer and arrow keys", () => {
+  expect(isMainPress({ button: 0, isPrimary: true })).toBe(true);
+  expect(isMainPress({ button: 2, isPrimary: true })).toBe(false);
+  expect(isMainPress({ button: 0, isPrimary: false })).toBe(false);
+  let stopped = 0;
+  const press = (key: string) => arrowStep({ key, preventDefault: () => { stopped++; } }, 0.1);
+  expect(press("ArrowUp")).toEqual([0, -0.1]);
+  expect(press("ArrowRight")).toEqual([0.1, 0]);
+  expect(press("Enter")).toBeNull();
+  expect(stopped).toBe(2);
 });
 
 test("sizes", () => {
@@ -117,6 +149,9 @@ test("moving pages", () => {
 test("one item moves", () => {
   expect(moveItem(countTo(4), 0, 2)).toEqual([1, 2, 0, 3]);
   expect(moveItem(countTo(4), 3, 0)).toEqual([3, 0, 1, 2]);
+  // Taken out and put together, at the end when the place is too far.
+  expect(placeItems(countTo(5), (n) => n === 1 || n === 3, 0)).toEqual([1, 3, 0, 2, 4]);
+  expect(placeItems(countTo(5), (n) => n === 1 || n === 3, 9)).toEqual([0, 2, 4, 1, 3]);
 });
 
 test("areas move and grow without leaving the whole", () => {
@@ -135,6 +170,11 @@ test("places on a picture, and scales that never enlarge", () => {
   expect(anchorPoint("br", whole, box, 5)).toEqual([85, 190]);
   expect(scaleToSide(whole, 100)).toBe(0.5);
   expect(scaleToSide(whole, 900)).toBe(1);
+});
+
+test("a box between two corners, and turns that go round", () => {
+  expect(areaBetween({ x: 5, y: 1 }, { x: 2, y: 3 })).toEqual({ x: 2, y: 1, width: 3, height: 2 });
+  expect([-90, 0, 360, 450].map(wholeTurn)).toEqual([270, 0, 0, 90]);
 });
 
 test("page numbers for files of different lengths", () => {

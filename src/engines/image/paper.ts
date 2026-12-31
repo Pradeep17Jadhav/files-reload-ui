@@ -1,5 +1,5 @@
 import type { Quad, Size, Spot } from "../../lib/geometry";
-import { clamp } from "../../lib/numbers";
+import { clamp, sum } from "../../lib/numbers";
 import { fromPixels, pixels, release, type Surface } from "./canvas";
 
 export type PaperLook = "photo" | "color" | "gray" | "ink";
@@ -130,4 +130,4 @@ function around(grid: Grid, across: number, down: number, combine: (values: numb
   });
 }
 const lightest = (grid: Grid, across: number, down: number) => around(grid, across, down, (values) => Math.max(...values));
-const smooth = (grid: Grid, across: number, down: number) => around(grid, across, down, (values) => values.reduce((a, b) => a + b, 0) / values.length);
+const smooth = (grid: Grid, across: number, down: number) => around(grid, across, down, (values) => sum(values) / values.length);

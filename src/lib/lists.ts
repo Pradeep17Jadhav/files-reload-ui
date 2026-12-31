@@ -8,9 +8,12 @@ export function moveItem<T>(items: readonly T[], from: number, to: number): T[] 
   return next;
 }
 
-/** Takes the chosen items out and puts them back together, before the item that is at `to` now. */
-export function moveItems<T>(items: readonly T[], chosen: (item: T) => boolean, to: number): T[] {
-  const before = items.slice(0, to).filter((item) => !chosen(item));
-  const after = items.slice(to).filter((item) => !chosen(item));
-  return [...before, ...items.filter(chosen), ...after];
+/** Takes the chosen items out and puts them back together, with the first of them at `at`, or at the end when that is too far. */
+export function placeItems<T>(items: readonly T[], chosen: (item: T) => boolean, at: number): T[] {
+  const rest = items.filter((item) => !chosen(item));
+  return [...rest.slice(0, at), ...items.filter(chosen), ...rest.slice(at)];
 }
+
+/** The same, but before the item that is at `to` now. */
+export const moveItems = <T>(items: readonly T[], chosen: (item: T) => boolean, to: number): T[] =>
+  placeItems(items, chosen, items.slice(0, to).filter((item) => !chosen(item)).length);

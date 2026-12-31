@@ -80,6 +80,18 @@ export async function editAgain(page: Page): Promise<void> {
   if (await options.count()) await options.click();
 }
 
+/** Takes the result to another tool: with its own button, or out of the menu with all of them. */
+export async function goOn(page: Page, tool: string): Promise<void> {
+  await expect(page.locator(".results h2")).toBeVisible({ timeout: 40_000 });
+  const button = page.locator(".next-tools").getByRole("button", { name: tool, exact: true });
+  if (await button.count()) await button.click();
+  else {
+    await page.getByRole("button", { name: "More tools" }).click();
+    await page.getByRole("menuitem", { name: tool, exact: true }).click();
+  }
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(tool);
+}
+
 export interface Saved {
   name: string;
   data: Buffer;

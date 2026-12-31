@@ -9,8 +9,10 @@ import { ACCEPT } from "../../lib/fileType";
 import { keyOf } from "../../lib/keyOf";
 import { T } from "../../text/en";
 import type { ToolMeta } from "../../tools/registry";
+import { forgetMade } from "../../workers/clients";
 import { ChoiceButtons } from "../fields";
 import { usePastedFiles } from "../hooks";
+import { PrivacyBadge } from "../PrivacyBadge";
 import type { Entry } from "./entries";
 import { FileList } from "./FileList";
 import { ResultPreview } from "./ResultPreview";
@@ -38,6 +40,8 @@ export interface ToolParts<E extends Entry> {
   settings: unknown;
   /** The choices of this tool. */
   options?: ((context: StageContext<E>) => ReactNode) | undefined;
+  /** Every `Task` that looks into the files by itself. They go on when another file becomes the active one. */
+  background?: ((context: StageContext<E>) => ReactNode) | undefined;
   /** Why it cannot start yet, in words, or `null`. */
   blocked?: ((context: StageContext<E>) => string | null) | undefined;
   /** People can put the files in another order. */
@@ -69,6 +73,8 @@ export function Workspace<E extends Entry = Entry>(props: WorkspaceProps<E>) {
   usePastedFiles((pasted) => { if (!running) void files.add(pasted); });
 
   const { outcome } = run;
+  // What was made for this tool is of no use to the next one.
+  useEffect(() => forgetMade, []);
   useEffect(() => {
     if (!outcome) return;
     resultsRef.current?.focus({ preventScroll: true });
@@ -79,7 +85,7 @@ export function Workspace<E extends Entry = Entry>(props: WorkspaceProps<E>) {
   const ready = files.ready as E[];
   const active = files.active as E | undefined;
   const context: StageContext<E> | null = active ? { ready, active, activate: files.activate, arrange: files.arrange } : null;
-  const reason = entries.some((entry) => entry.status === "checking") ? T.files.waiting
+  const reason = entries.some((entry) => entry.status === "checking" || entry.next) ? T.files.waiting
     : !context ? T.files.noneReady
     : ready.length < minFiles ? T.files.needMore(minFiles)
     : (props.blocked?.(context) ?? null);
@@ -106,8 +112,10 @@ export function Workspace<E extends Entry = Entry>(props: WorkspaceProps<E>) {
         media={<Avatar shape="rounded" size="sm" tone={tool.group === "pdf" ? "primary" : "secondary"} aria-hidden="true">{tool.icon}</Avatar>}
         title={tool.name}
         description={tool.description}
+        actions={<PrivacyBadge />}
       />
       <p className="sr-only" role="status">{run.message}</p>
+      {context && props.background?.(context)}
       {files.rejected > 0 && <Alert tone="warning" size="sm" dismissible onDismiss={() => files.setRejected(0)}>{T.files.rejected(files.rejected)}</Alert>}
 
       {!entries.length ? upload : (
@@ -124,6 +132,7 @@ export function Workspace<E extends Entry = Entry>(props: WorkspaceProps<E>) {
             onOrder={files.arrange}
             onRemove={files.remove}
             onChange={files.change}
+            editable={!tool.asIs}
             action={upload}
           />
           <div className="stage">

@@ -1,5 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Cache } from "../lib/cache";
 import { isAbort } from "../lib/errors";
+import { pictureKey } from "../lib/workFiles";
 import type { Entry } from "./workspace/entries";
 
 /** An address for a blob, given back when the blob changes or the component goes. */
@@ -78,14 +80,17 @@ export interface FileState<T> {
   all: Readonly<Record<string, T>>;
 }
 
-/** Something that each file has its own of, such as its chosen pages. A new file begins with `start`. */
-export function useFileState<T extends object | number | null>(start: (entry: Entry) => T): FileState<T> {
+/** Something that each file has its own of, such as its chosen pages, and each picture of a TIFF too. It begins with `start`. */
+export function useFileState<T extends object | string | number | null>(start: (entry: Entry) => T): FileState<T> {
   const [all, setAll] = useState<Readonly<Record<string, T>>>({});
-  const read = (from: Readonly<Record<string, T>>, entry: Entry): T => (entry.work.id in from ? from[entry.work.id]! : start(entry));
+  const read = (from: Readonly<Record<string, T>>, entry: Entry): T => {
+    const key = pictureKey(entry.work);
+    return key in from ? from[key]! : start(entry);
+  };
   return {
     all,
     of: (entry) => read(all, entry),
-    set: (entry, next) => setAll((now) => ({ ...now, [entry.work.id]: typeof next === "function" ? next(read(now, entry)) : next })),
+    set: (entry, next) => setAll((now) => ({ ...now, [pictureKey(entry.work)]: typeof next === "function" ? next(read(now, entry)) : next })),
   };
 }
 
@@ -100,12 +105,25 @@ export function useRestart(): () => AbortSignal {
   };
 }
 
+interface Making<T> {
+  made: T | null;
+  busy: boolean;
+  failed: boolean;
+}
+interface MakingOptions<T> {
+  active?: boolean;
+  /** Looks for one that is there already, and is shown at once. */
+  known?(): T | null;
+}
+
 /** Something that is made again a moment after `key` changes. What was made before stays until then. */
-export function useMade<T>(make: (signal: AbortSignal) => Promise<T>, key: string, active = true): { made: T | null; busy: boolean; failed: boolean } {
-  const [state, setState] = useState<{ made: T | null; busy: boolean; failed: boolean }>({ made: null, busy: true, failed: false });
+export function useMade<T>(make: (signal: AbortSignal) => Promise<T>, key: string, { active = true, known }: MakingOptions<T> = {}): Making<T> {
+  const [state, setState] = useState<Making<T>>({ made: null, busy: true, failed: false });
   const settled = useDebounced(key, 200);
   const latest = useRef(make);
   latest.current = make;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const ready = useMemo(() => known?.() ?? null, [key]);
   useEffect(() => {
     if (!active) return;
     const controller = new AbortController();
@@ -116,7 +134,20 @@ export function useMade<T>(make: (signal: AbortSignal) => Promise<T>, key: strin
     );
     return () => controller.abort();
   }, [settled, active]);
-  return state;
+  return ready ? { made: ready, busy: false, failed: false } : state;
+}
+
+/** Remembers the last few things that were made. Going back to earlier choices, or saving what the preview showed, does no work twice. */
+export function useKept<T>(sizeOf: (made: T) => number): (key: string, make: () => Promise<T>) => Promise<T> {
+  const cache = useRef<Cache<T>>(null);
+  cache.current ??= new Cache<T>(6, 64_000_000);
+  return async (key, make) => {
+    const known = cache.current!.get(key);
+    if (known !== undefined) return known;
+    const made = await make();
+    cache.current!.set(key, made, sizeOf(made));
+    return made;
+  };
 }
 
 /** Files that are pasted anywhere on the page. */

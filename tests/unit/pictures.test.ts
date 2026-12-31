@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
-import { colorMatrix, type Adjustments } from "../../src/engines/image/adjust";
+import { colorMatrix } from "../../src/engines/image/adjust";
+import { PLAIN_LOOK } from "../../src/engines/image/look";
 import { findSheetIn } from "../../src/engines/image/corners";
 import { sheetSize } from "../../src/engines/image/paper";
 import { wrap } from "../../src/engines/image/textBoxes";
@@ -67,18 +68,17 @@ test("corners go round without a dent", () => {
   expect(sheetSize([{ x: 0, y: 0 }, { x: 30, y: 0 }, { x: 30, y: 40 }, { x: 0, y: 40 }])).toEqual({ width: 30, height: 40 });
 });
 
-const PLAIN: Adjustments = { brightness: 0, contrast: 0, saturation: 0, warmth: 0, sharpness: 0, filter: "none", strength: 100 };
 const colored = (matrix: readonly number[], color: number[]) => [0, 1, 2].map((row) => color.reduce((sum, value, i) => sum + value * matrix[row * 4 + i]!, matrix[row * 4 + 3]!));
 
 test("light and color", () => {
   const color = [200, 100, 50];
-  colored(colorMatrix(PLAIN), color).forEach((value, i) => expect(value).toBeCloseTo(color[i]!));
-  const gray = colored(colorMatrix({ ...PLAIN, filter: "mono" }), color);
+  colored(colorMatrix(PLAIN_LOOK), color).forEach((value, i) => expect(value).toBeCloseTo(color[i]!));
+  const gray = colored(colorMatrix({ ...PLAIN_LOOK, filter: "mono" }), color);
   expect(gray[0]).toBeCloseTo(gray[1]!);
   expect(gray[1]).toBeCloseTo(gray[2]!);
-  colored(colorMatrix({ ...PLAIN, filter: "mono", strength: 0 }), color).forEach((value, i) => expect(value).toBeCloseTo(color[i]!));
-  expect(colored(colorMatrix({ ...PLAIN, brightness: 50 }), color)[1]).toBeGreaterThan(100);
-  const strong = colored(colorMatrix({ ...PLAIN, contrast: 50 }), color);
+  colored(colorMatrix({ ...PLAIN_LOOK, filter: "mono", strength: 0 }), color).forEach((value, i) => expect(value).toBeCloseTo(color[i]!));
+  expect(colored(colorMatrix({ ...PLAIN_LOOK, brightness: 50 }), color)[1]).toBeGreaterThan(100);
+  const strong = colored(colorMatrix({ ...PLAIN_LOOK, contrast: 50 }), color);
   expect(strong[0]).toBeGreaterThan(200);
   expect(strong[2]).toBeLessThan(50);
 });

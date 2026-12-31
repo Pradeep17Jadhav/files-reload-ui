@@ -323,9 +323,7 @@ test("fit a limit: a PDF and photos under one size", async ({ page }) => {
 test("blur faces: found by itself, drawn by hand, and gone for good", async ({ page }) => {
   await needsDrawing(page);
   await openTool(page, "blur-faces", ["face.png"]);
-  await expect(page.getByRole("button", { name: "Blur", exact: true })).toBeDisabled();
-  await page.getByRole("button", { name: "Find faces" }).click();
-  await expect(page.getByText("1 face was found.")).toBeVisible();
+  await expect(page.getByText("1 face was found.")).toBeVisible({ timeout: 40_000 });
   // The eyes are at 912 and 968 by 474, in a picture of 1200 by 900.
   const box = await page.locator(".box").evaluate((el) => ["left", "top", "width", "height"].map((side) => Number.parseFloat(el.style.getPropertyValue(side))));
   expect(box[0]!).toBeLessThan(76);
@@ -373,7 +371,7 @@ test("a GIF that moves keeps moving, and says so when it cannot", async ({ page 
 test("crop to a preset gives its exact size", async ({ page }) => {
   await needsDrawing(page);
   await openTool(page, "crop-image", ["quarters.png"]);
-  await choose(page, "Shape", /US visa photo/);
+  await choose(page, "Photo rules and social sites", /US visa photo/);
   await expect(page.getByText("Saved at 600 × 600 pixels as JPG, at most 240 KB.")).toBeVisible();
   const [out] = await runTool(page, "Crop");
   expect(out!.name).toMatch(/\.jpg$/);

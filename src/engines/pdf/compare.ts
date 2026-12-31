@@ -2,7 +2,7 @@ import { PDFDocument, StandardFonts, type PDFPage } from "@cantoo/pdf-lib";
 import { matches } from "../../lib/diff";
 import { scaledSize, type Area } from "../../lib/geometry";
 import { countTo } from "../../lib/lists";
-import { clamp } from "../../lib/numbers";
+import { clamp, sum } from "../../lib/numbers";
 import { canWrite, embedPicture, hexColor, savePdf, textPicture } from "./document";
 import { pagePicture } from "./inspect";
 import { PdfiumDocument } from "./pdfium";
@@ -60,7 +60,7 @@ export const comparePdfs = (older: Blob, newer: Blob, progress: (value: number) 
       }
       progress(0.3 + (0.7 * (i + 1)) / pairs.length);
     });
-    const count = (pages: Page[]) => pages.reduce((all, { words }) => all + words.filter((word) => !same.has(word)).length, 0);
+    const count = (pages: Page[]) => sum(pages.map(({ words }) => words.filter((word) => !same.has(word)).length));
     return { pairs, words: { removed: count(before), added: count(after) } };
   }));
 
@@ -79,7 +79,7 @@ const isLike = (a: PageSize, b: PageSize) => Math.abs(a.width - b.width) < 3 && 
 /** From 0 to 1. */
 function likeness(a: Page, b: Page): number {
   if (a.words.length < 5 && b.words.length < 5) {
-    const off = a.thumb.reduce((all, value, i) => all + Math.abs(value - b.thumb[i]!), 0) / a.thumb.length;
+    const off = sum(a.thumb.map((value, i) => Math.abs(value - b.thumb[i]!))) / a.thumb.length;
     return clamp(1 - off / 40, 0, 1);
   }
   let both = 0;
@@ -222,7 +222,7 @@ function joinCells(cells: Uint16Array, wide: number, high: number): Area[] {
 }
 
 /** What each kind of place looks like, here and on the page. */
-export const MARKS = { removed: "#d32f2f", added: "#2e7d32", looks: "#b26a00" } as const;
+const MARKS = { removed: "#d32f2f", added: "#2e7d32", looks: "#b26a00" } as const;
 
 export interface ReportWords {
   /** Over the older and over the newer page. */

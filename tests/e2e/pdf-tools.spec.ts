@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, near, needsDrawing, openTool, readImage, readPdf, results, runTool, test, BLUE, GREEN, RED, editAgain } from "./helpers";
+import { expect, goOn, near, needsDrawing, openTool, readImage, readPdf, results, runTool, test, BLUE, GREEN, RED, editAgain } from "./helpers";
 import { TOOLS } from "./tool-names";
 
 const textOf = async (data: Uint8Array) => (await readPdf(data)).pages.map(({ text }) => text.match(/Content of page (\d+)/)?.[1] ?? "");
@@ -180,9 +180,7 @@ test("a result goes on to the next tool", async ({ page }) => {
   await needsDrawing(page);
   await openTool(page, "images-to-pdf", ["quarters.jpg"]);
   await page.getByRole("button", { name: "Create PDF" }).click();
-  await page.getByRole("button", { name: "Continue with another tool" }).click();
-  await page.getByRole("menuitem", { name: "Add page numbers" }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Add page numbers");
+  await goOn(page, "Add page numbers");
   await page.getByRole("button", { name: "Add page numbers", exact: true }).click();
   expect((await results(page))[0]!.name).toBe("quarters-numbered.pdf");
 });

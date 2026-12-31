@@ -19,9 +19,7 @@ export async function createForm(file: Blob, fields: readonly NewField[]): Promi
   for (const { type, name: label, options, required, page, ...area } of fields) {
     const [seen] = seenPages(doc, [page]);
     if (!seen) continue;
-    const a = seen.point(area.x * seen.width, (1 - area.y) * seen.height);
-    const b = seen.point((area.x + area.width) * seen.width, (1 - area.y - area.height) * seen.height);
-    const place = { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), width: Math.abs(a.x - b.x), height: Math.abs(a.y - b.y) };
+    const place = seen.boxOf(area);
     const look = { ...place, borderWidth: 1, borderColor: rgb(0.45, 0.5, 0.48), backgroundColor: rgb(1, 1, 1), textColor: rgb(0, 0, 0) };
     /** On a page that lies on its side, the field is turned so that what people type is upright. */
     const finish = (field: PDFField & { acroField: { getWidgets(): PDFWidgetAnnotation[] } }, draw: () => void) => {

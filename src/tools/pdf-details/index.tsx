@@ -4,7 +4,6 @@ import { Switch } from "uireload/components/switch";
 import { Textbox } from "uireload/components/textbox";
 import { useFileState } from "../../components/hooks";
 import { PdfTool } from "../../components/pdf/PdfTool";
-import { PdfViewer } from "../../components/pdf/PdfViewer";
 import { useFileData } from "../../components/pdf/useFileData";
 import { pdfOut } from "../../components/workspace/entries";
 import type { PdfDetails as Details } from "../../engines/pdf/types";
@@ -27,12 +26,7 @@ export default function PdfDetails({ tool }: ToolProps) {
       runLabel={t.run}
       settings={[edits.all, none]}
       blocked={({ active }) => data.problem(active)}
-      stage={({ active }) => (
-        <>
-          {data.reader(active)}
-          <PdfViewer file={active.work.file} sizes={active.pdf.sizes} />
-        </>
-      )}
+      background={data.background}
       options={({ active }) => {
         const read = data.of(active);
         if (!read) return null;

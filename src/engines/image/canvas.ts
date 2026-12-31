@@ -1,4 +1,5 @@
 import { AppError } from "../../lib/errors";
+import type { Size } from "../../lib/geometry";
 
 export interface Surface {
   canvas: OffscreenCanvas;
@@ -47,6 +48,25 @@ export function fromPixels(image: ImageData): Surface {
   const s = surface(image.width, image.height);
   s.ctx.putImageData(image, 0, 0);
   return s;
+}
+
+/** A copy at another size, drawn by the browser: much faster than `resizeTo`, and good enough to look at or to measure. */
+export function scaledCopy({ canvas }: Surface, { width, height }: Size, background?: string): Surface {
+  const copy = surface(width, height);
+  if (background) {
+    copy.ctx.fillStyle = background;
+    copy.ctx.fillRect(0, 0, copy.canvas.width, copy.canvas.height);
+  }
+  copy.ctx.drawImage(canvas, 0, 0, copy.canvas.width, copy.canvas.height);
+  return copy;
+}
+
+/** Only the pixels of such a copy. */
+export function scaledPixels(source: Surface, size: Size, background?: string): ImageData {
+  const copy = scaledCopy(source, size, background);
+  const image = pixels(copy);
+  release(copy);
+  return image;
 }
 
 export function hasAlpha(image: ImageData): boolean {

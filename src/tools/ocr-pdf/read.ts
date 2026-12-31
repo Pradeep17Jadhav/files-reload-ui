@@ -2,18 +2,18 @@ import type { Entry } from "../../components/workspace/entries";
 import type { RunContext } from "../../components/workspace/useRun";
 import type { Language } from "../../engines/ocr/languages";
 import type { PageWords } from "../../engines/pdf/textLayer";
-import type { PageLayout, PageSize, PageWord } from "../../engines/pdf/types";
+import type { PageSize, PageWord } from "../../engines/pdf/types";
 import { limited } from "../../lib/limited";
 import { countTo } from "../../lib/lists";
-import { plainOrigin } from "../../lib/workFiles";
-import { inspectPdf, readersAtOnce, readWords, runPdf, toSources } from "../../workers/clients";
+import { sum } from "../../lib/numbers";
+import { PLAIN_LAYOUT } from "../../lib/pageSize";
+import { inspectPdf, picturesToPdf, readersAtOnce, readWords, runPdf } from "../../workers/clients";
 
 /** Pages with at least so many words have their text already. A scan can have a few, such as a stamp from the scanner. */
 const ENOUGH = 8;
 /** What the engine reads best. More takes longer and is not better. */
 const DPI = 300;
 const MAX_PIXELS = 12_000_000;
-const PICTURE_PAGE: PageLayout = { paper: "image", orientation: "auto", margin: 0, fit: "contain" };
 
 export interface ReadFile {
   /** The file as a PDF, still without the words. */
@@ -35,8 +35,7 @@ const sharpness = ({ width, height }: PageSize) => Math.min(DPI, 72 * Math.sqrt(
 
 async function asPdf({ work, pdf }: Entry, signal: AbortSignal): Promise<{ file: Blob; sizes: PageSize[] }> {
   if (pdf) return { file: work.file, sizes: pdf.sizes };
-  const { sources, transfer } = await toSources([plainOrigin(work)]);
-  const file = await runPdf("fromImages", { sources, layout: PICTURE_PAGE, resize: [] }, { signal, transfer, size: work.size });
+  const file = await picturesToPdf([work], { layout: { ...PLAIN_LAYOUT, paper: "image" } }, { signal });
   return { file, sizes: (await inspectPdf(file))!.sizes };
 }
 
@@ -45,10 +44,10 @@ export async function readFile(entry: Entry, languages: Language[], { signal, on
   const { file, sizes } = await asPdf(entry, signal);
   const known = await runPdf("words", { file }, { signal });
   const missing = countTo(sizes.length).filter((page) => known[page]!.length < ENOUGH);
-  const portions = new Float64Array(missing.length);
+  const portions = missing.map(() => 0);
   const report = (i: number, value: number) => {
     portions[i] = value;
-    onProgress(0.98 * (portions.reduce((all, one) => all + one, 0) / missing.length));
+    onProgress(0.98 * (sum(portions) / missing.length));
   };
   const read = await limited(missing, readersAtOnce(), async (page, i) => {
     const { images: [picture] } = await runPdf("toImages", { file, options: { pages: [page], format: "jpg", dpi: sharpness(sizes[page]!), quality: 92 } }, { signal });

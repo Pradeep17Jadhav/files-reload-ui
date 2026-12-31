@@ -8,6 +8,7 @@ import type { ComparedPair, ReportWords } from "../engines/pdf/compare";
 import type { PageWords } from "../engines/pdf/textLayer";
 import type { Area } from "../lib/geometry";
 import { countTo } from "../lib/lists";
+import type { SheetLayout } from "../lib/sheets";
 import { serve } from "./serve";
 
 interface JobOnFile {
@@ -57,6 +58,9 @@ const jobs = serve({
   numbers: async ({ file, options }: JobOnFile & { options: PageNumberOptions }) => (await draw()).addPageNumbers(file, options),
   watermark: async ({ file, options }: JobOnFile & { options: PdfWatermarkOptions }) => (await draw()).addWatermark(file, options),
   crop: async ({ file, area, pages: list }: JobOnFile & { area: Area; pages: number[] | null }) => (await draw()).cropPages(file, area, list),
+  resize: async ({ file, resize }: JobOnFile & { resize: PageResize[] }) => (await draw()).resizePages(file, resize),
+  sheets: async ({ file, paper, layout }: JobOnFile & { paper: PageSize; layout: SheetLayout }, { progress }) =>
+    (await import("../engines/pdf/sheets")).pagesOnSheets(file, paper, layout, progress),
   stamp: async ({ file, picture, places }: JobOnFile & { picture: Blob; places: PageArea[] }) => (await draw()).stampPicture(file, picture, places),
 
   fromImages: async ({ sources, layout, resize }: { sources: ImageSource[]; layout: PageLayout; resize: PageResize[] }, { progress }) => {

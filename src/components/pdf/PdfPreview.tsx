@@ -1,14 +1,12 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Button } from "uireload/components/button";
-import { EmptyState } from "uireload/components/empty-state";
-import { Spinner } from "uireload/components/spinner";
-import { Text } from "uireload/components/text";
 import type { PageSize } from "../../engines/pdf/types";
 import { isAbort } from "../../lib/errors";
 import { T } from "../../text/en";
 import { inspectPdf, type PdfPictures } from "../../workers/clients";
 import type { RunOptions } from "../../workers/pool";
 import { useDebounced } from "../hooks";
+import { PreviewFailed, StageNote } from "../Stage";
 import { PdfViewer } from "./PdfViewer";
 
 interface Shown {
@@ -76,12 +74,10 @@ export function PdfPreview({ start, previewKey, make, newPages = false, bytes = 
 
   const shown = made ?? start;
   if (waits) {
-    return <EmptyState className="stage-empty" title={T.preview.much} actions={<Button onClick={() => setAsked(settled)}>{T.preview.make}</Button>} />;
+    return <StageNote title={T.preview.much} actions={<Button onClick={() => setAsked(settled)}>{T.preview.make}</Button>} />;
   }
   if (!shown) {
-    return state === "failed"
-      ? <EmptyState className="stage-empty" title={T.preview.failed} />
-      : <EmptyState className="stage-empty" media={<Spinner />} title={T.preview.making} />;
+    return state === "failed" ? <StageNote title={T.preview.failed} /> : <StageNote busy title={T.preview.making} />;
   }
   return (
     <PdfViewer file={shown.file} sizes={shown.sizes} busy={state === "busy"} order={moved} work={work}
@@ -90,6 +86,6 @@ export function PdfPreview({ start, previewKey, make, newPages = false, bytes = 
         onOrder(places);
       })}
       {...(page === undefined ? {} : { page })} {...(onPage ? { onPage } : {})}
-      note={state === "failed" ? <Text as="span" size="sm" tone="danger">{T.preview.failed}</Text> : null} />
+      note={state === "failed" ? <PreviewFailed /> : null} />
   );
 }

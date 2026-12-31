@@ -1,6 +1,7 @@
 import { AppError } from "../../lib/errors";
 import { MIME } from "../../lib/fileType";
 import { scaledSize } from "../../lib/geometry";
+import { sum } from "../../lib/numbers";
 import { fromPixels, release, surface, type Surface } from "./canvas";
 import { resizeTo } from "./ops";
 import type { WriteFormat } from "./types";
@@ -52,7 +53,7 @@ export function encodeBmp({ data, width, height }: ImageData): Uint8Array<ArrayB
 
 export function packIco(pngs: readonly { size: number; data: Uint8Array }[]): Uint8Array<ArrayBuffer> {
   let at = 6 + pngs.length * 16;
-  const out = new Uint8Array(at + pngs.reduce((sum, png) => sum + png.data.length, 0));
+  const out = new Uint8Array(at + sum(pngs.map(({ data }) => data.length)));
   const v = new DataView(out.buffer);
   v.setUint16(2, 1, true);
   v.setUint16(4, pngs.length, true);

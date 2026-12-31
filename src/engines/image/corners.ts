@@ -1,6 +1,6 @@
 import { isConvex, scaledSize, scaleToSide, type Quad, type Spot } from "../../lib/geometry";
-import { clamp } from "../../lib/numbers";
-import { pixels, release, surface, type Surface } from "./canvas";
+import { clamp, sum } from "../../lib/numbers";
+import { scaledPixels, type Surface } from "./canvas";
 
 /** A straight line: all points where x · cos + y · sin is the same. */
 interface Line {
@@ -16,15 +16,8 @@ const ANGLES = 180;
  * Finds a sheet of paper in a photo: the four long straight edges that go best together. `null` when nothing looks like one.
  * The way: how much the light changes at each point, lines that many such points agree on, then the best pair of pairs.
  */
-export function findSheet(source: Surface): Quad | null {
-  const { width, height } = scaledSize(source.canvas, scaleToSide(source.canvas, SIDE));
-  const small = surface(width, height);
-  small.ctx.imageSmoothingQuality = "high";
-  small.ctx.drawImage(source.canvas, 0, 0, width, height);
-  const image = pixels(small);
-  release(small);
-  return findSheetIn(image);
-}
+export const findSheet = (source: Surface): Quad | null =>
+  findSheetIn(scaledPixels(source, scaledSize(source.canvas, scaleToSide(source.canvas, SIDE))));
 
 export function findSheetIn(image: { data: Uint8ClampedArray; width: number; height: number }): Quad | null {
   const { width, height } = image;
@@ -45,7 +38,7 @@ export function findSheetIn(image: { data: Uint8ClampedArray; width: number; hei
       // One side can be hard to see, but not two.
       const [weakest, second] = [...sides].sort((a, b) => a - b) as [number, number];
       if (second < 0.45 || weakest < 0.2) continue;
-      const score = sides.reduce((a, b) => a + b, 0) / 4 + weakest * 0.3 + area * 0.35;
+      const score = sum(sides) / 4 + weakest * 0.3 + area * 0.35;
       if (!best || score > best.score) best = { quad: parts.map(({ x, y }) => ({ x: clamp(x, 0, 1), y: clamp(y, 0, 1) })) as Quad, score };
     }
   }
@@ -159,13 +152,13 @@ function cross(one: Line, two: Line): Spot {
 /** Clockwise as seen, and beginning at the top left. */
 function inOrder(spots: Spot[]): Quad | null {
   if (spots.some(({ x, y }) => !Number.isFinite(x) || !Number.isFinite(y))) return null;
-  const [midX, midY] = [spots.reduce((sum, { x }) => sum + x, 0) / 4, spots.reduce((sum, { y }) => sum + y, 0) / 4];
+  const [midX, midY] = [sum(spots.map(({ x }) => x)) / 4, sum(spots.map(({ y }) => y)) / 4];
   const round = [...spots].sort((a, b) => Math.atan2(a.y - midY, a.x - midX) - Math.atan2(b.y - midY, b.x - midX));
   const first = round.reduce((best, { x, y }, i) => (x + y < round[best]!.x + round[best]!.y ? i : best), 0);
   return [...round.slice(first), ...round.slice(0, first)] as Quad;
 }
 
-const areaOf = (quad: Quad) => Math.abs(quad.reduce((sum, { x, y }, i) => sum + x * quad[(i + 1) % 4]!.y - quad[(i + 1) % 4]!.x * y, 0)) / 2;
+const areaOf = (quad: Quad) => Math.abs(sum(quad.map(({ x, y }, i) => x * quad[(i + 1) % 4]!.y - quad[(i + 1) % 4]!.x * y))) / 2;
 
 /** How far the edge of the paper may be from the line that was found, in points of the small picture. */
 const NEAR = 5;
@@ -182,15 +175,15 @@ function refined(strength: Float32Array, width: number, height: number, quad: Qu
     // Where along the side, and how far inwards the edge is there.
     const seen: { along: number; aside: number; weight: number }[] = [];
     for (let along = length * 0.06; along < length * 0.94; along++) {
-      let [sum, weight] = [0, 0];
+      let [total, weight] = [0, 0];
       for (let aside = -NEAR; aside <= NEAR; aside++) {
         const [x, y] = [Math.round(from.x + ((to.x - from.x) * along) / length + inX * aside), Math.round(from.y + ((to.y - from.y) * along) / length + inY * aside)];
         if (x < 0 || y < 0 || x >= width || y >= height) continue;
         const much = strength[y * width + x]! ** 4;
-        sum += much * aside;
+        total += much * aside;
         weight += much;
       }
-      if (weight > 0.05) seen.push({ along, aside: sum / weight, weight: 1 });
+      if (weight > 0.05) seen.push({ along, aside: total / weight, weight: 1 });
     }
     let line = { start: 0, slope: 0 };
     // Points that lie far from the line, such as those on a shadow or on writing, count less each time.

@@ -1,7 +1,8 @@
-import { useRef, type PointerEvent } from "react";
-import { dragCorner, moveArea, type Area, type Corner } from "../lib/geometry";
+import { useRef, type PointerEvent, type ReactNode } from "react";
+import { dragHandle, moveArea, type Area, type Handle } from "../lib/geometry";
 import { T } from "../text/en";
-import { areaByKey, areaStyle, Corners, PictureFrame, useFramePoint } from "./PictureFrame";
+import { areaByKey, areaStyle, Handles, PictureFrame, useFramePoint } from "./PictureFrame";
+import { isMainPress } from "./pointer";
 
 interface CropperProps {
   src: string | undefined;
@@ -12,23 +13,26 @@ interface CropperProps {
   /** Width by height to keep, in pixels, or `null` for any shape. */
   ratio?: number | null;
   circle?: boolean;
+  /** Drawn inside of the area, such as lines. */
+  children?: ReactNode;
 }
 
 /** One area of a picture that stays, while the rest is dimmed. */
-export function Cropper({ src, imageRatio, area, onChange, ratio = null, circle = false }: CropperProps) {
+export function Cropper({ src, imageRatio, area, onChange, ratio = null, circle = false, children }: CropperProps) {
   const { frameRef, pointAt } = useFramePoint();
-  const drag = useRef<{ corner: Corner | undefined; x: number; y: number; area: Area } | null>(null);
+  const drag = useRef<{ handle: Handle | undefined; x: number; y: number; area: Area } | null>(null);
   const relative = ratio ? ratio / imageRatio : null;
 
   const down = (event: PointerEvent<HTMLElement>) => {
+    if (!isMainPress(event)) return;
     event.currentTarget.setPointerCapture(event.pointerId);
-    drag.current = { corner: (event.target as HTMLElement).dataset["corner"] as Corner | undefined, ...pointAt(event), area };
+    drag.current = { handle: (event.target as HTMLElement).dataset["corner"] as Handle | undefined, ...pointAt(event), area };
   };
   const move = (event: PointerEvent) => {
     const start = drag.current;
     if (!start) return;
     const { x, y } = pointAt(event);
-    onChange(start.corner ? dragCorner(start.area, start.corner, x, y, relative) : moveArea(start.area, x - start.x, y - start.y));
+    onChange(start.handle ? dragHandle(start.area, start.handle, x, y, relative) : moveArea(start.area, x - start.x, y - start.y));
   };
   const up = () => { drag.current = null; };
 
@@ -37,7 +41,8 @@ export function Cropper({ src, imageRatio, area, onChange, ratio = null, circle 
       <div className="crop-area" data-circle={circle || undefined} role="group" tabIndex={0} aria-label={T.crop.area} style={areaStyle(area)}
         onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
         onKeyDown={(event) => { const next = areaByKey(event, area, relative); if (next) onChange(next); }}>
-        <Corners />
+        {children}
+        <Handles />
       </div>
     </PictureFrame>
   );

@@ -1,6 +1,6 @@
 # Decisions
 
-Written for versions 1.0.0 to 1.2.0, December 2026. The numbers were measured on one Windows 11 laptop.
+Written for versions 1.0.0 to 1.3.0 (52 tools), December 2026. The numbers were measured on one Windows 11 laptop.
 
 ## Engines
 
@@ -29,6 +29,13 @@ busy as a parked motorcycle, come out partly wrong, which is why there is a brus
 
 **Compare PDF, PDF to Excel, Scan to PDF** (finding the paper, laying it flat) and reading camera RAW files are our own code.
 
+**Erase objects** is our own code (PatchMatch): places in the hole are filled with pieces from around them. It adds nothing to download and works on
+small things in front of even or textured backgrounds. It does not know what a face or a building looks like, so large objects come out wrong. An AI
+model for this would add a large download. The tool is a brush for the person's own photos. It is not offered as a watermark remover, and
+nothing finds or removes watermarks or the marks of AI pictures by itself, since those tell who made a picture and how.
+
+**Photo enhancer** measures each photo (range of light, middle, color cast on gray parts) and sets the same sliders that the Photo editor has. It is not AI.
+
 ## Tried and left out
 
 | Item | Why |
@@ -43,7 +50,7 @@ These are judgments from reading and small trials, not from building each one.
 
 ## Own small pieces instead of libraries
 
-- **Router and page builder.** The site has 45 plain pages. Our own router is smaller than React Router, and needs no script
+- **Router and page builder.** The site has 57 plain pages. Our own router is smaller than React Router, and needs no script
   inside the HTML, so the security policy can forbid those.
 - **Talking to workers.** Cancel ends the worker at once, whatever it is doing. Idle workers are closed to free memory.
 
@@ -73,7 +80,11 @@ These are judgments from reading and small trials, not from building each one.
 
 - **JPEG XL** is not shown by most browsers, so the picture before and after is a PNG made for the screen.
 
-- **Edits in a row** (resize, then rotate) are done on the original pixels and saved once, so quality is lost only once.
+- **Edits in a row** (resize, then rotate) are done on the original pixels and saved once, so quality is lost only once. This holds for the quick edit
+  in the file list too. A joined picture or a collage goes to the next tool as a PNG.
+- **What is remembered.** Finished pictures (at most 16, 48 MB), small previews and opened copies in the worker (6, 32 MB), PDFs that a preview made (6, 64 MB)
+  and page pictures (40, 24 MB). The oldest go first, one file may take a quarter at most, and all is forgotten when the tool is left. So a picture that is
+  turned four times is there at once the second time around. Steps in between are not kept, except for erasing, which is slow.
 - **Photo details** are cut out of JPG, PNG and WebP without saving the picture again. Which way is up stays.
 - **GIF** has no half-clear pixels, so clear areas get a solid color. A GIF that moves keeps moving, unless it is saved as another format.
 - **Protected PDFs** are turned away by every tool except Unlock PDF, also when only changing is restricted.
@@ -97,10 +108,12 @@ These are judgments from reading and small trials, not from building each one.
 
 ## Look
 
+- **The privacy promise** comes first: in the title of the home page, in a colored panel there and on the privacy page, and as a badge on every tool. All
+  its words are in `T.promise`. Working without a connection is not promised, since parts of a tool are downloaded when they are first needed.
 - Everything UIReload has a component for uses it. Made by hand, since it has none: the crop frame, the line between before and
   after, the nine positions for a watermark or number, and the picture of a page inside its Tile.
 - From 960 pixels wide and 544 high, an open tool fits the window. Only the lists, the options and the page grid scroll inside.
-  The home page with all 40 tools, and phones, still scroll.
+  The home page with all 52 tools, and phones, still scroll.
 
 ## Speed
 
@@ -109,8 +122,8 @@ The phone numbers below (paint, reaction, main-thread tasks) are from before the
 
 | What | Target | Measured |
 | --- | --- | --- |
-| JavaScript for the home page | 200 KB | 129.9 KB |
-| Extra for a tool page | 100 KB | 45.6 KB at most |
+| JavaScript for the home page | 200 KB | 136.1 KB |
+| Extra for a tool page | 100 KB | 51.3 KB at most |
 | Largest Contentful Paint, simulated phone (4 times slower processor, 1.6 Mbit/s, 150 ms delay) | 2.5 s | 1.8 to 2.0 s |
 | Slowest reaction to a click, 4 times slower processor | 200 ms | 112 ms |
 | Main-thread tasks while working | 50 ms | Up to 90 ms with the processor slowed 4 times. **Not met there.** These are the page showing results, not the file work, which is in workers. Not measured without slowing |
@@ -135,6 +148,8 @@ Compressing **to a target size** saves the file several times to find the best r
   tools that work on whole pages were tested; all image tools were skipped.
 - Screen readers, and every tool by keyboard (only Rearrange PDF pages was done from start to end).
 - HEIC photos straight from an iPhone. Ours are generated ones.
+- Photo enhancer and Erase objects with real photos. They were tried with generated ones only.
+- Booklets on a real printer.
 - PDFs from real scanners and programs. The scanned ones here are made of generated pictures.
 - Adobe Acrobat.
 - RAW files from real cameras, and PSD files saved by Photoshop. Ours are generated.

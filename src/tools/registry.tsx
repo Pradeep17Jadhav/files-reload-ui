@@ -1,42 +1,54 @@
-import Checklist from "uireload/icons/Checklist";
-import CutOutlined from "uireload/icons/CutOutlined";
-import Polyline from "uireload/icons/Polyline";
-import TableOutlined from "uireload/icons/TableOutlined";
-import CompareArrows from "uireload/icons/CompareArrows";
-import TextFields from "uireload/icons/TextFields";
-import AppsOutlined from "uireload/icons/AppsOutlined";
-import EmojiOutlined from "uireload/icons/EmojiOutlined";
-import SmartphoneOutlined from "uireload/icons/SmartphoneOutlined";
-import TuneOutlined from "uireload/icons/TuneOutlined";
 import type { ComponentType, ReactNode } from "react";
-import type { Takes } from "../engines/pdf/types";
-import type { FileGroup } from "../lib/fileType";
-import CameraOutlined from "uireload/icons/CameraOutlined";
+import AppsOutlined from "uireload/icons/AppsOutlined";
 import BlurOutlined from "uireload/icons/BlurOutlined";
+import BrushOutlined from "uireload/icons/BrushOutlined";
 import BuildOutlined from "uireload/icons/BuildOutlined";
+import CameraOutlined from "uireload/icons/CameraOutlined";
+import Checklist from "uireload/icons/Checklist";
 import CloseFull from "uireload/icons/CloseFull";
+import CompareArrows from "uireload/icons/CompareArrows";
 import Crop from "uireload/icons/Crop";
+import CutOutlined from "uireload/icons/CutOutlined";
+import DashboardOutlined from "uireload/icons/DashboardOutlined";
 import DeleteOutlined from "uireload/icons/DeleteOutlined";
+import DevicesOutlined from "uireload/icons/DevicesOutlined";
 import EditNoteOutlined from "uireload/icons/EditNoteOutlined";
+import EmojiOutlined from "uireload/icons/EmojiOutlined";
 import EraserOutlined from "uireload/icons/EraserOutlined";
 import FileTextOutlined from "uireload/icons/FileTextOutlined";
 import FormatListNumbered from "uireload/icons/FormatListNumbered";
 import GaugeOutlined from "uireload/icons/GaugeOutlined";
+import Grid from "uireload/icons/Grid";
 import GridViewOutlined from "uireload/icons/GridViewOutlined";
 import ImageOutlined from "uireload/icons/ImageOutlined";
+import InfoOutlined from "uireload/icons/InfoOutlined";
+import LayersOutlined from "uireload/icons/LayersOutlined";
+import LayoutOutlined from "uireload/icons/LayoutOutlined";
 import LockOpenOutlined from "uireload/icons/LockOpenOutlined";
 import LockOutlined from "uireload/icons/LockOutlined";
 import Merge from "uireload/icons/Merge";
+import MovieOutlined from "uireload/icons/MovieOutlined";
 import OpenFull from "uireload/icons/OpenFull";
+import PaletteOutlined from "uireload/icons/PaletteOutlined";
 import PenOutlined from "uireload/icons/PenOutlined";
+import Polyline from "uireload/icons/Polyline";
 import Refresh from "uireload/icons/Refresh";
 import RoundedRectangleOutlined from "uireload/icons/RoundedRectangleOutlined";
+import RulerOutlined from "uireload/icons/RulerOutlined";
+import ShapeRectangle from "uireload/icons/ShapeRectangle";
 import ShieldOutlined from "uireload/icons/ShieldOutlined";
+import SmartphoneOutlined from "uireload/icons/SmartphoneOutlined";
+import SparkleOutlined from "uireload/icons/SparkleOutlined";
 import Split from "uireload/icons/Split";
+import SquareOutlined from "uireload/icons/SquareOutlined";
 import StampOutlined from "uireload/icons/StampOutlined";
 import SwapHoriz from "uireload/icons/SwapHoriz";
-import InfoOutlined from "uireload/icons/InfoOutlined";
-import LayersOutlined from "uireload/icons/LayersOutlined";
+import TableOutlined from "uireload/icons/TableOutlined";
+import TextFields from "uireload/icons/TextFields";
+import TuneOutlined from "uireload/icons/TuneOutlined";
+import ViewColumnOutlined from "uireload/icons/ViewColumnOutlined";
+import type { Takes } from "../engines/pdf/types";
+import type { FileGroup } from "../lib/fileType";
 
 export interface ToolMeta {
   /** Its address, its folder and the key of its saved options. */
@@ -54,6 +66,8 @@ export interface ToolMeta {
   takes?: Takes;
   /** Offers to take a photo, on devices that are held in the hand. */
   camera?: true;
+  /** Is about the file as it came, so pictures cannot be cropped or turned on the way. */
+  asIs?: true;
   /** Its results cannot be opened by other tools. */
   locks?: true;
   load(): Promise<{ default: ComponentType<ToolProps> }>;
@@ -180,6 +194,16 @@ export const TOOLS: readonly ToolMeta[] = [
     keywords: "trim margins cut", load: () => import("./crop-pdf"),
   },
   {
+    id: "resize-pdf", name: "Resize PDF pages", group: "pdf", accepts: PDF, multiple: true, icon: <RulerOutlined />,
+    description: "Change the page size of a PDF to A4, Letter or any other, by dragging or typing.",
+    keywords: "page size a4 a3 a5 letter legal scale width height dimensions", load: () => import("./resize-pdf"),
+  },
+  {
+    id: "pages-per-sheet", name: "Pages per sheet", group: "pdf", accepts: PDF, multiple: true, icon: <DashboardOutlined />,
+    description: "Put 2, 4 or more PDF pages on one sheet, or make a booklet to print and fold.",
+    keywords: "n-up nup 2 in 1 4 in 1 booklet print handout save paper multiple pages", load: () => import("./pages-per-sheet"),
+  },
+  {
     id: "protect-pdf", name: "Protect PDF", group: "pdf", accepts: PDF, multiple: true, locks: true, icon: <LockOutlined />,
     description: "Lock a PDF with a password and strong AES-256 encryption.",
     keywords: "password encrypt lock secure", load: () => import("./protect-pdf"),
@@ -220,6 +244,16 @@ export const TOOLS: readonly ToolMeta[] = [
     keywords: "trim cut circle square profile", load: () => import("./crop-image"),
   },
   {
+    id: "image-sizes", name: "Image in many sizes", group: "image", accepts: IMAGE, multiple: true, icon: <DevicesOutlined />,
+    description: "Save one logo or picture in many sizes at once, such as 16, 32 and 512 pixels, as a ZIP.",
+    keywords: "icon sizes 16x16 32x32 128x128 512x512 logo batch multiple resolutions developer zip app store", load: () => import("./image-sizes"),
+  },
+  {
+    id: "square-image", name: "Make image square", group: "image", accepts: IMAGE, multiple: true, icon: <SquareOutlined />,
+    description: "Make a picture square without cropping, with blurred, colored or clear sides.",
+    keywords: "profile picture dp whatsapp instagram no crop aspect ratio fill sides blur background fit", load: () => import("./square-image"),
+  },
+  {
     id: "rotate-image", name: "Rotate image", group: "image", accepts: IMAGE, multiple: true, icon: <Refresh />,
     description: "Turn, flip or straighten pictures.",
     keywords: "flip mirror turn straighten", load: () => import("./rotate-image"),
@@ -228,6 +262,26 @@ export const TOOLS: readonly ToolMeta[] = [
     id: "round-corners", name: "Round corners", group: "image", accepts: IMAGE, multiple: true, icon: <RoundedRectangleOutlined />,
     description: "Give pictures round corners, on a clear or colored background.",
     keywords: "border radius rounded edges", load: () => import("./round-corners"),
+  },
+  {
+    id: "add-border", name: "Add border to image", group: "image", accepts: IMAGE, multiple: true, icon: <ShapeRectangle />,
+    description: "Put a frame around pictures: plain, instant photo style, or with a soft shadow.",
+    keywords: "frame border polaroid white shadow edge outline padding", load: () => import("./add-border"),
+  },
+  {
+    id: "join-images", name: "Join images", group: "image", accepts: IMAGE, multiple: true, icon: <ViewColumnOutlined />,
+    description: "Put pictures side by side or one below the other, as one picture.",
+    keywords: "merge combine stitch append horizontal vertical side by side together screenshots", load: () => import("./join-images"),
+  },
+  {
+    id: "collage-maker", name: "Collage maker", group: "image", accepts: IMAGE, multiple: true, icon: <LayoutOutlined />,
+    description: "Lay out your photos as a collage, and drag each one to its place.",
+    keywords: "photo grid collage layout combine pictures instagram story frame template", load: () => import("./collage-maker"),
+  },
+  {
+    id: "split-image", name: "Split image", group: "image", accepts: IMAGE, multiple: false, icon: <Grid />,
+    description: "Cut a picture into equal pieces, such as a 3 × 3 grid for Instagram.",
+    keywords: "grid tiles pieces slice cut instagram carousel panorama rows columns puzzle", load: () => import("./split-image"),
   },
   {
     id: "watermark-image", name: "Watermark image", group: "image", accepts: IMAGE, multiple: true, icon: <StampOutlined />,
@@ -245,6 +299,16 @@ export const TOOLS: readonly ToolMeta[] = [
     keywords: "background remover transparent cutout png white background product passport", load: () => import("./remove-background"),
   },
   {
+    id: "erase-objects", name: "Erase objects from photo", group: "image", accepts: IMAGE, multiple: true, icon: <BrushOutlined />,
+    description: "Paint over people, wires, dust or spots, and the picture fills in what was behind them.",
+    keywords: "object remover cleanup eraser retouch inpaint heal blemish remove person text wire", load: () => import("./erase-objects"),
+  },
+  {
+    id: "photo-enhancer", name: "Photo enhancer", group: "image", accepts: IMAGE, multiple: true, icon: <SparkleOutlined />,
+    description: "Give photos better light, contrast and color by itself, one by one or many at once.",
+    keywords: "auto enhance improve fix dark photo lightroom exposure highlights shadows clarity vibrance noise", load: () => import("./photo-enhancer"),
+  },
+  {
     id: "photo-editor", name: "Photo editor", group: "image", accepts: IMAGE, multiple: false, icon: <TuneOutlined />,
     description: "Change the light and colors of a photo, use a filter, and write on it.",
     keywords: "brightness contrast saturation filter sepia black and white sharpen add text to photo", load: () => import("./photo-editor"),
@@ -255,9 +319,19 @@ export const TOOLS: readonly ToolMeta[] = [
     keywords: "meme maker caption text on picture funny", load: () => import("./meme-generator"),
   },
   {
+    id: "images-to-gif", name: "Images to GIF", group: "image", accepts: IMAGE, multiple: true, icon: <MovieOutlined />,
+    description: "Make an animated GIF out of your pictures, with your own speed and order.",
+    keywords: "gif maker animation animated slideshow jpg to gif png to gif frames", load: () => import("./images-to-gif"),
+  },
+  {
     id: "image-to-svg", name: "Image to SVG", group: "image", accepts: IMAGE, multiple: true, icon: <Polyline />,
     description: "Turn a logo or drawing into an SVG that stays sharp at any size.",
     keywords: "vectorize vector trace png to svg jpg to svg logo convert", load: () => import("./image-to-svg"),
+  },
+  {
+    id: "image-color-picker", name: "Image color picker", group: "image", accepts: IMAGE, multiple: false, icon: <PaletteOutlined />,
+    description: "Pick any color from a picture, or get its main colors, as HEX, RGB or HSL.",
+    keywords: "palette eyedropper hex rgb hsl color code extract colours css", load: () => import("./image-color-picker"),
   },
   {
     id: "favicon-generator", name: "Favicon generator", group: "image", accepts: IMAGE, multiple: false, icon: <AppsOutlined />,
@@ -265,7 +339,7 @@ export const TOOLS: readonly ToolMeta[] = [
     keywords: "favicon ico app icon apple touch android manifest website png", load: () => import("./favicon-generator"),
   },
   {
-    id: "remove-metadata", name: "Remove photo details", group: "image", accepts: IMAGE, multiple: true, icon: <ShieldOutlined />,
+    id: "remove-metadata", name: "Remove photo details", group: "image", accepts: IMAGE, multiple: true, asIs: true, icon: <ShieldOutlined />,
     description: "Take the location, camera and date out of photos.",
     keywords: "exif gps metadata privacy location", load: () => import("./remove-metadata"),
   },

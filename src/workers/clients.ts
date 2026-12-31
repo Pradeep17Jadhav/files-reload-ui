@@ -1,9 +1,15 @@
 import type { TraceOptions } from "../engines/image/trace";
-import type { ImageInfo, ImageOutput, ImageResult, ImageSource, Op } from "../engines/image/types";
-import type { PageSize, PdfInfo, Takes } from "../engines/pdf/types";
+import type { Composition } from "../engines/image/compose";
+import type { Sliders } from "../engines/image/look";
+import { ALPHA_FORMATS, type EditedSource, type ImageInfo, type ImageOutput, type ImageResult, type ImageSource, type Op } from "../engines/image/types";
+import type { AnimationJob } from "../engines/image/pipeline";
+import type { PageLayout, PageResize, PageSize, PdfInfo, Takes } from "../engines/pdf/types";
 import type { Area, Quad, Size } from "../lib/geometry";
+import { Cache } from "../lib/cache";
+import { keyOf } from "../lib/keyOf";
+import { sum } from "../lib/numbers";
 import { drawSvg } from "../lib/svg";
-import { plainOrigin, type ImageOrigin, type WorkFile } from "../lib/workFiles";
+import { originOf, plainOrigin, type ImageOrigin, type WorkFile } from "../lib/workFiles";
 import type { Language } from "../engines/ocr/languages";
 import type { ReadPage } from "../engines/ocr/recognize";
 import type { ImageJobs } from "./image.worker";
@@ -47,28 +53,21 @@ async function toSource(origin: ImageOrigin): Promise<{ source: ImageSource; tra
   return { source: source!, transfer, heavy: isHeavy(origin.file.size) };
 }
 
-export async function inspectImage(work: WorkFile): Promise<ImageInfo> {
-  const { source, ...options } = await toSource(plainOrigin(work));
-  return imagePool.run("inspect", source, options);
-}
+/** A job that only looks at the picture in a file, as it is there. */
+const lookAt = <Name extends "inspect" | "faces" | "sheet" | "cutout">(name: Name) =>
+  async (work: WorkFile, run: RunOptions = {}): Promise<Awaited<ReturnType<ImageJobs[Name]>>> => {
+    const { source, ...more } = await toSource(plainOrigin(work));
+    return imagePool.run<Name>(name, source as Parameters<ImageJobs[Name]>[0], { ...run, ...more });
+  };
 
+type LookAt<Found> = (work: WorkFile, run?: RunOptions) => Promise<Found>;
+export const inspectImage: LookAt<ImageInfo> = lookAt("inspect");
 /** Faces in a picture, as parts of it. */
-export async function findFaces(work: WorkFile, { signal }: { signal: AbortSignal }): Promise<Area[]> {
-  const { source, ...options } = await toSource(plainOrigin(work));
-  return imagePool.run("faces", source, { ...options, signal });
-}
-
+export const findFaces: LookAt<Area[]> = lookAt("faces");
 /** The corners of a sheet of paper in a photo, or `null` when none was found. */
-export async function findSheet(work: WorkFile, { signal }: { signal: AbortSignal }): Promise<Quad | null> {
-  const { source, ...options } = await toSource(plainOrigin(work));
-  return imagePool.run("sheet", source, { ...options, signal });
-}
-
+export const findSheet: LookAt<Quad | null> = lookAt("sheet");
 /** What stands out in a picture, as white with an opacity. */
-export async function findCutout(work: WorkFile, { signal }: { signal: AbortSignal }): Promise<Blob> {
-  const { source, ...options } = await toSource(plainOrigin(work));
-  return imagePool.run("cutout", source, { ...options, signal });
-}
+export const findCutout: LookAt<Blob> = lookAt("cutout");
 
 /** A picture as a drawing made of shapes (SVG). */
 export async function traceImage(work: WorkFile, options: TraceOptions, run: RunOptions): Promise<Blob> {
@@ -81,15 +80,85 @@ export interface ImageRequest {
   ops: Op[];
   output: ImageOutput;
   recompress?: boolean;
-  previewSize?: number;
 }
 
-export async function runImage({ origin, ops, output, recompress, previewSize }: ImageRequest, options: RunOptions & { preview?: boolean } = {}): Promise<ImageResult> {
+/** Previews and results of the last few choices. Going back to one of them, or saving what the preview showed, does no work twice. */
+const made = new Cache<ImageResult | Blob>(16, 48_000_000);
+export const forgetMade = (): void => made.clear();
+
+async function once<Made extends ImageResult | Blob>(key: string, make: () => Promise<Made>): Promise<Made> {
+  const known = made.get(key);
+  if (known) return known as Made;
+  const result = await make();
+  made.set(key, result, (result instanceof Blob ? result : result.blob).size);
+  return result;
+}
+
+const outputOf = ({ origin, output }: Pick<ImageRequest, "origin" | "output">): ImageOutput => ({ ...output, removeMetadata: output.removeMetadata || origin.stripped });
+
+/** Makes the picture the way it is saved. */
+export const runImage = (request: ImageRequest, { preview, ...options }: RunOptions & { preview?: boolean } = {}): Promise<ImageResult> =>
+  once(keyOf(["result", request]), async () => {
+    const { origin, ops, recompress } = request;
+    const { source, ...more } = await toSource(origin);
+    return (preview ? previewPool : imagePool).run("process", { source, before: origin.ops, ops, recompress, output: outputOf(request) }, { ...options, ...more });
+  });
+
+/** What has to be behind a picture with clear parts. */
+export const flatColor = ({ background, format }: ImageOutput): string | null => background ?? (ALPHA_FORMATS.includes(format) ? null : "#ffffff");
+
+/** Longest side of a preview that is made while options change. */
+const PREVIEW_SIDE = 1000;
+const previewKey = ({ origin, ops, output }: ImageRequest) => keyOf(["preview", origin, ops, flatColor(output)]);
+
+/** The picture after its edits, made small and fast. */
+export const previewImage = (request: ImageRequest, options: RunOptions): Promise<Blob> => once(previewKey(request), async () => {
+  const { origin, ops, output } = request;
+  const { source, transfer } = await toSource(origin);
+  const flat = flatColor(output);
+  return previewPool.run("preview", {
+    source, before: origin.ops, side: PREVIEW_SIDE, key: keyOf(origin), ops: flat ? [...ops, { type: "flatten", color: flat }] : ops,
+  }, { ...options, transfer, lenient: true });
+});
+/** Such a preview, if it was made a moment ago. */
+export const knownPreview = (request: ImageRequest): Blob | null => (made.get(previewKey(request)) as Blob | undefined) ?? null;
+
+/** Writes a picture after a quick edit, for tools that need a file. */
+export async function writeEdited(work: WorkFile): Promise<WorkFile> {
+  const { blob } = await runImage({
+    origin: originOf(work), ops: [], output: { format: work.kind === "png" ? "png" : "jpg", quality: 95, background: null, removeMetadata: false, fast: true },
+  });
+  return { ...work, file: blob, size: blob.size, unwritten: false };
+}
+
+/** One picture in several versions, such as sizes. Each version has edits of its own after the shared ones. */
+export async function runVersions(request: ImageRequest, versions: Op[][], options: RunOptions): Promise<ImageResult[]> {
+  const { origin, ops } = request;
   const { source, ...more } = await toSource(origin);
-  const job = {
-    source, recompress, previewSize, ops: [...origin.ops, ...ops], output: { ...output, removeMetadata: output.removeMetadata || origin.stripped },
-  };
-  return (options.preview ? previewPool : imagePool).run("process", job, { ...options, ...more });
+  return imagePool.run("versions", { source, before: origin.ops, ops, output: outputOf(request), versions }, { ...options, ...more });
+}
+
+async function toEdited(origins: readonly ImageOrigin[]): Promise<{ sources: EditedSource[]; transfer: Transferable[]; heavy: boolean }> {
+  const { sources, transfer } = await toSources(origins);
+  return { sources: sources.map((source, i) => ({ source, before: origins[i]!.ops })), transfer, heavy: isHeavy(Math.max(...origins.map(({ file }) => file.size))) };
+}
+
+/** Several pictures on one, such as a collage. */
+export async function runComposition(origins: readonly ImageOrigin[], composition: Composition, output: ImageOutput, options: RunOptions): Promise<ImageResult> {
+  const { sources, ...more } = await toEdited(origins);
+  return imagePool.run("compose", { sources, composition, output }, { ...options, ...more });
+}
+
+/** Pictures that follow each other in a GIF. */
+export async function runAnimation(origins: readonly ImageOrigin[], job: Omit<AnimationJob, "sources">, options: RunOptions): Promise<Blob> {
+  const { sources, ...more } = await toEdited(origins);
+  return imagePool.run("animate", { sources, ...job }, { ...options, ...more });
+}
+
+/** The sliders that would make a photo better. */
+export async function findLook(origin: ImageOrigin, options: RunOptions): Promise<Sliders> {
+  const { source, ...more } = await toSource(origin);
+  return imagePool.run("look", { source, before: origin.ops }, { ...options, ...more });
 }
 
 type PdfJobName = keyof PdfJobs & string;
@@ -101,6 +170,12 @@ export const runPdf = <Name extends PdfJobName>(name: Name, input: PdfInput<Name
   const { size = "file" in input ? (input.file as Blob).size : 0, ...rest } = options;
   return pdfPool.run(name, input, { ...rest, heavy: isHeavy(size) });
 };
+
+/** The pictures in some files as they are there, each on a page of its own. */
+export async function picturesToPdf(works: readonly WorkFile[], { layout, resize = [] }: { layout: PageLayout; resize?: PageResize[] }, run: RunOptions = {}): Promise<Blob> {
+  const { sources, transfer } = await toSources(works.map(plainOrigin));
+  return runPdf("fromImages", { sources, layout, resize }, { ...run, transfer, size: sum(works.map(({ size }) => size)) });
+}
 
 /** Reads the words in a JPG or a PNG. */
 export const readWords = (picture: Blob, size: Size, languages: Language[], options: RunOptions): Promise<ReadPage> => ocrPool.run("read", { picture, size, languages }, options);
@@ -115,6 +190,8 @@ export class PdfPictures {
   private readonly opened: Promise<unknown>;
   private waiting: { page: number; width: number; size: PageSize; resolve(blob: Blob): void; reject(error: unknown): void }[] = [];
   private busy = false;
+  /** Pages that were just seen, for going back to them. */
+  private readonly drawn = new Cache<Blob>(40, 24_000_000);
 
   constructor(file: Blob) {
     this.opened = this.pool.run("open", { file });
@@ -122,6 +199,8 @@ export class PdfPictures {
   }
 
   get(page: number, width: number, size: PageSize): Promise<Blob> {
+    const known = this.drawn.get(keyOf([page, width, size]));
+    if (known) return Promise.resolve(known);
     return new Promise((resolve, reject) => {
       this.waiting.push({ page, width, size, resolve, reject });
       void this.work();
@@ -135,6 +214,7 @@ export class PdfPictures {
 
   close(): void {
     this.waiting = [];
+    this.drawn.clear();
     this.pool.close();
   }
 
@@ -143,13 +223,17 @@ export class PdfPictures {
     this.busy = true;
     try {
       await this.opened;
-    } catch {
+    } catch (error) {
+      for (const { reject } of this.waiting.splice(0)) reject(error);
       this.busy = false;
       return;
     }
     for (let request; (request = this.waiting.pop()); ) {
       const { page, width, size, resolve, reject } = request;
-      await this.pool.run("picture", { page, width, size }).then(resolve, reject);
+      await this.pool.run("picture", { page, width, size }).then((picture) => {
+        this.drawn.set(keyOf([page, width, size]), picture, picture.size);
+        resolve(picture);
+      }, reject);
     }
     this.busy = false;
   }

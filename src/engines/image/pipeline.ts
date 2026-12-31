@@ -1,22 +1,23 @@
 import { bytesOf } from "../../lib/blobs";
+import { Cache } from "../../lib/cache";
 import { AppError } from "../../lib/errors";
 import { MIME } from "../../lib/fileType";
 import { scaledSize, scaleToSide } from "../../lib/geometry";
-import { fromPixels, hasAlpha, pixels, release, surface, type Surface } from "./canvas";
+import { fromPixels, hasAlpha, pixels, release, scaledCopy, surface, type Surface } from "./canvas";
+import { compose, openEdited, type Composition } from "./compose";
 import { decode } from "./decode";
 import { encode } from "./encode";
 import { drawFrames, gifWriter, readGif } from "./gif";
 import {
-  addExif, hasMetadata, isAnimatedGif, isAnimatedPngOrWebp, isWideColor, keepsMetadata, readExif, stripMetadata,
-  stripsWithoutLoss, uprightExif,
+  addExif, hasMetadata, isAnimatedGif, isAnimatedPngOrWebp, isWideColor, keepsMetadata, readExif,
+  uprightExif, withoutDetails,
 } from "./metadata";
 import { applyOp, resizeTo, scaleOp } from "./ops";
-import { ALPHA_FORMATS, LOSSY_FORMATS, type ImageInfo, type ImageJob, type ImageNote, type ImageResult, type ImageSource, type Op } from "./types";
+import {
+  ALPHA_FORMATS, LOSSY_FORMATS, type EditedSource, type ImageInfo, type ImageJob, type ImageNote, type ImageOutput, type ImageResult, type ImageSource, type Op, type PreviewJob,
+} from "./types";
 
 const PREVIEW_SIDE = 1000;
-
-/** Kinds that have no metadata, or whose metadata can be cut out. The rest has to be written again to lose it. */
-const canStayAsIs = (kind: ImageSource["kind"]) => kind !== "tiff" && kind !== "avif";
 
 async function sourceBytes(source: ImageSource): Promise<Uint8Array | null> {
   return source.data instanceof Blob ? bytesOf(source.data) : null;
@@ -31,9 +32,41 @@ function sourceNotes(b: Uint8Array | null, source: ImageSource): ImageNote[] {
   return notes;
 }
 
-async function shrink(image: Surface, side: number): Promise<{ image: Surface; scale: number }> {
-  const scale = scaleToSide(image.canvas, side);
-  return { image: await resizeTo(image, scaledSize(image.canvas, scale)), scale };
+/** Small copies to try edits on. With them, a large photo is only opened once while its options change. */
+const copies = new Cache<{ image: Surface; scale: number }>(6, 32_000_000, ({ image }) => release(image));
+/** Edits that take so long that what they made is kept too. */
+const SLOW: readonly Op["type"][] = ["erase"];
+
+const keep = (key: string, image: Surface, scale: number): void => {
+  const copy = scaledCopy(image, image.canvas);
+  if (!copies.set(key, { image: copy, scale }, image.canvas.width * image.canvas.height * 4)) release(copy);
+};
+
+/** The picture after its edits, made on a small copy of it. */
+export async function previewImage({ source, before, ops, side, key }: PreviewJob): Promise<Blob> {
+  const keyAfter = (count: number) => `${key}|${JSON.stringify(ops.slice(0, count))}`;
+  // The longest way that was gone before.
+  let done = ops.length;
+  while (done > 0 && !(SLOW.includes(ops[done - 1]!.type) && copies.get(keyAfter(done)))) done--;
+  let known = copies.get(keyAfter(done));
+  if (known) {
+    if (source.data instanceof ImageBitmap) source.data.close();
+  } else {
+    const whole = await openEdited({ source, before });
+    const scale = scaleToSide(whole.canvas, side);
+    known = { image: await resizeTo(whole, scaledSize(whole.canvas, scale)), scale };
+    keep(keyAfter(0), known.image, scale);
+  }
+  const { scale } = known;
+  let image = scaledCopy(known.image, known.image.canvas);
+  for (const [i, op] of ops.entries()) {
+    if (i < done) continue;
+    image = await applyOp(image, scaleOp(op, scale));
+    if (SLOW.includes(op.type)) keep(keyAfter(i + 1), image, scale);
+  }
+  const blob = await image.canvas.convertToBlob({ type: MIME.png });
+  release(image);
+  return blob;
 }
 
 export async function inspectImage(source: ImageSource): Promise<ImageInfo> {
@@ -41,9 +74,7 @@ export async function inspectImage(source: ImageSource): Promise<ImageInfo> {
   const decoded = await decode(source);
   const { width, height } = decoded.image.canvas;
   // The browser's own scaling is much faster than ours, and good enough to look at.
-  const scale = scaleToSide({ width, height }, PREVIEW_SIDE);
-  const image = surface(width * scale, height * scale);
-  image.ctx.drawImage(decoded.image.canvas, 0, 0, image.canvas.width, image.canvas.height);
+  const image = scaledCopy(decoded.image, scaledSize({ width, height }, scaleToSide({ width, height }, PREVIEW_SIDE)));
   release(decoded.image);
   const alpha = hasAlpha(pixels(image));
   const preview = await image.canvas.convertToBlob(alpha ? { type: MIME.png } : { type: MIME.jpg, quality: 0.85 });
@@ -127,51 +158,49 @@ async function animate(b: Uint8Array, job: ImageJob, notes: ImageNote[], progres
   return best!;
 }
 
+/** The size and the pixels of a finished picture, without anything from the file it came from. */
+async function write(image: Surface, output: ImageOutput): Promise<ImageResult> {
+  const { width, height } = image.canvas;
+  const blob = await encode(image, pixels(image), output.format, { quality: output.quality, icoSizes: output.icoSizes, small: !output.fast });
+  release(image);
+  return { blob, width, height, notes: [] };
+}
+
+const backed = (image: Surface, { format, background }: ImageOutput): Surface | Promise<Surface> =>
+  (background || !ALPHA_FORMATS.includes(format) ? applyOp(image, { type: "flatten", color: background ?? "#ffffff" }) : image);
+
 export async function processImage(job: ImageJob, progress: (value: number) => void = () => {}): Promise<ImageResult> {
   const { source, output } = job;
+  const ops = [...job.before, ...job.ops];
   const b = await sourceBytes(source);
   const notes = sourceNotes(b, source);
   const sameFormat = source.kind === output.format;
 
-  // Nothing to draw: the original goes through as it is, at most without its metadata.
-  if (b && sameFormat && !job.ops.length && !job.recompress && !job.previewSize && (!output.removeMetadata || canStayAsIs(source.kind))) {
+  /** The file as it came, at most without its details. `null` when it cannot be the result. */
+  const original = b && sameFormat && !ops.length ? (output.removeMetadata ? withoutDetails(b, source.kind) : (b as Uint8Array<ArrayBuffer>)) : null;
+
+  // Nothing to draw.
+  if (original && !job.recompress) {
     const { image } = await decode(source); // A damaged file must not pass as a result.
     const { width, height } = image.canvas;
     release(image);
-    const strip = output.removeMetadata && hasMetadata(b, source.kind);
-    const data = strip ? stripMetadata(b, source.kind) : (b as Uint8Array<ArrayBuffer>);
-    return { blob: new Blob([data], { type: MIME[output.format] }), width, height, notes: ["untouched"] };
+    return { blob: new Blob([original], { type: MIME[output.format] }), width, height, notes: ["untouched"] };
   }
 
   const moves = b && source.kind === "gif" && isAnimatedGif(b);
-  if (moves && sameFormat && !job.previewSize) return animate(b, job, notes, progress);
+  if (moves && sameFormat) return animate(b, { ...job, ops }, notes, progress);
   if (moves && !sameFormat) notes.push("first-frame");
 
   let { image } = await decode(source);
   progress(0.15);
-  let ops = job.ops;
-  if (job.previewSize) {
-    const small = await shrink(image, job.previewSize);
-    image = small.image;
-    ops = ops.map((op) => scaleOp(op, small.scale));
-  }
   for (const op of ops) image = await applyOp(image, op);
   progress(0.3);
 
-  const needsBackground = !ALPHA_FORMATS.includes(output.format);
-  if (needsBackground || output.background) image = await applyOp(image, { type: "flatten", color: output.background ?? "#ffffff" });
+  image = await backed(image, output);
 
-  if (job.previewSize) {
-    const blob = await image.canvas.convertToBlob({ type: MIME.png });
-    const result = { blob, width: image.canvas.width, height: image.canvas.height, notes };
-    release(image);
-    return result;
-  }
-
-  let blob: Blob;
-  if (output.targetBytes && b && sameFormat && !job.ops.length && b.length <= output.targetBytes) {
-    blob = new Blob([b as Uint8Array<ArrayBuffer>]);
-    notes.push("kept-original");
+  let blob: Blob | null = null;
+  if (output.targetBytes && original && original.length <= output.targetBytes) {
+    // It fits already.
   } else if (output.targetBytes) {
     // Kept metadata counts towards the limit too.
     const exif = b && !output.removeMetadata ? (readExif(b, source.kind)?.length ?? 0) + 64 : 0;
@@ -180,16 +209,15 @@ export async function processImage(job: ImageJob, progress: (value: number) => v
     if (blob.size > output.targetBytes) notes.push("target-missed");
     else if (fitted.scaled) notes.push("target-scaled");
   } else {
-    blob = await encode(image, pixels(image), output.format, { quality: output.quality, icoSizes: output.icoSizes });
+    blob = await encode(image, pixels(image), output.format, { quality: output.quality, icoSizes: output.icoSizes, small: !output.fast });
     if (job.recompress && output.format === "png") notes.push("png-lossless");
   }
   const { width, height } = image.canvas;
 
-  let data = await bytesOf(blob);
-  const kept = job.recompress && b && sameFormat && !job.ops.length && data.length >= b.length;
-  if (kept || notes.includes("kept-original")) {
-    data = output.removeMetadata && stripsWithoutLoss(source.kind) ? stripMetadata(b!, source.kind) : (b as Uint8Array<ArrayBuffer>);
-    if (!notes.includes("kept-original")) notes.push("kept-original");
+  let data = blob && await bytesOf(blob);
+  if (!data || (job.recompress && original && data.length >= original.length)) {
+    data = original!;
+    notes.push("kept-original");
   } else if (!output.removeMetadata && b) {
     const exif = readExif(b, source.kind);
     if (exif && keepsMetadata(output.format)) {
@@ -199,4 +227,64 @@ export async function processImage(job: ImageJob, progress: (value: number) => v
   release(image);
   if (data.length === 0) throw new AppError("cant-write");
   return { blob: new Blob([data], { type: MIME[output.format] }), width, height, notes };
+}
+
+/** One picture in several versions, such as sizes or pieces. It is opened and edited only once. */
+export async function writeVersions(
+  { source, before, ops, output, versions }: Omit<ImageJob, "recompress"> & { versions: Op[][] }, progress: (value: number) => void,
+): Promise<ImageResult[]> {
+  const whole = await openEdited({ source, before: [...before, ...ops] });
+  const results: ImageResult[] = [];
+  for (const [i, edits] of versions.entries()) {
+    let image = scaledCopy(whole, whole.canvas);
+    for (const op of edits) image = await applyOp(image, op);
+    results.push(await write(await backed(image, output), output));
+    progress((i + 1) / versions.length);
+  }
+  release(whole);
+  return results;
+}
+
+/** Several pictures on one. */
+export async function writeComposition(
+  { sources, composition, output }: { sources: EditedSource[]; composition: Composition; output: ImageOutput }, progress: (value: number) => void,
+): Promise<ImageResult> {
+  return write(await backed(await compose(sources, composition, (value) => progress(value * 0.9)), output), output);
+}
+
+export interface AnimationJob {
+  sources: EditedSource[];
+  /** One for each picture, all of the same size. */
+  frames: Composition[];
+  /** The frames in the order in which they are shown. One can come up more than once. */
+  order: number[];
+  /** How long each is shown, in milliseconds. */
+  delay: number;
+  /** 0 is forever, and -1 is not at all. */
+  repeat: number;
+}
+
+async function reopen(frame: Blob): Promise<Surface> {
+  const bitmap = await createImageBitmap(frame);
+  const image = surface(bitmap.width, bitmap.height);
+  image.ctx.drawImage(bitmap, 0, 0);
+  bitmap.close();
+  return image;
+}
+
+/** Pictures that follow each other in a GIF. */
+export async function writeAnimation({ sources, frames, order, delay, repeat }: AnimationJob, progress: (value: number) => void): Promise<Blob> {
+  const writer = await gifWriter(repeat, 255);
+  /** Frames that are shown again on the way back. Packed they are small, and a picture is opened only once. */
+  const again = new Map<number, Blob>();
+  for (const [i, at] of order.entries()) {
+    // Only one frame is there at a time, so that long animations fit into the memory.
+    const known = again.get(at);
+    const image = known ? await reopen(known) : await compose(sources, frames[at]!);
+    writer.add(pixels(image), delay);
+    if (!known && order.includes(at, i + 1)) again.set(at, await image.canvas.convertToBlob({ type: MIME.png }));
+    release(image);
+    progress((i + 1) / order.length);
+  }
+  return new Blob([writer.end()], { type: MIME.gif });
 }

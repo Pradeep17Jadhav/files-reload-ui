@@ -1,21 +1,17 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Alert } from "uireload/components/alert";
-import { Button } from "uireload/components/button";
-import { EmptyState } from "uireload/components/empty-state";
-import { Spinner } from "uireload/components/spinner";
-import { Stack } from "uireload/components/stack";
 import { Text } from "uireload/components/text";
 import { ChoiceButtons, SliderField } from "../../components/fields";
-import { useBlobUrl, useFileState } from "../../components/hooks";
-import { CutoutEditor } from "../../components/image/CutoutEditor";
+import { useFileState } from "../../components/hooks";
+import { EditedBrush } from "../../components/image/EditedBrush";
 import { ImageTool } from "../../components/image/ImageTool";
-import { useEdited } from "../../components/image/Preview";
+import { StageNote } from "../../components/Stage";
+import { Task } from "../../components/Task";
+import { UndoButtons } from "../../components/UndoButtons";
 import type { ImageEntry } from "../../components/workspace/entries";
 import type { Stroke } from "../../engines/image/stroke";
 import type { Op } from "../../engines/image/types";
-import { isAbort } from "../../lib/errors";
-import { keyOf } from "../../lib/keyOf";
-import { plainOrigin } from "../../lib/workFiles";
+import { pictureKey } from "../../lib/workFiles";
 import { T } from "../../text/en";
 import { findCutout } from "../../workers/clients";
 import type { ToolProps } from "../registry";
@@ -35,7 +31,7 @@ export default function RemoveBackground({ tool }: ToolProps) {
     const { mask, strokes } = cutouts.of(entry);
     return [{ type: "cutout", mask, strokes }];
   };
-  const setStrokes = (entry: ImageEntry, change: (strokes: Stroke[]) => Stroke[]) => cutouts.set(entry, (now) => ({ ...now, strokes: change(now.strokes) }));
+  const isBusy = (entry: ImageEntry) => cutouts.of(entry).state === "busy";
   return (
     <ImageTool
       tool={tool}
@@ -45,17 +41,15 @@ export default function RemoveBackground({ tool }: ToolProps) {
       makesClear
       settings={cutouts.all}
       ops={opsFor}
-      blocked={({ ready }) => (ready.some((entry) => cutouts.of(entry).state === "busy") ? t.looking : null)}
-      stage={({ ready, active }) => (
-        <>
-          {ready.map((entry) => cutouts.of(entry).state === "busy" && (
-            <Finder key={entry.work.id} entry={entry} onFound={(mask) => cutouts.set(entry, (now) => ({ ...now, mask, state: mask ? "done" : "failed" }))} />
-          ))}
-          {cutouts.of(active).state === "busy"
-            ? <EmptyState className="stage-empty" media={<Spinner />} title={t.looking} description={t.first} />
-            : <Stage key={active.work.id} entry={active} ops={opsFor(active)} keep={brush.keep} size={brush.size / 100} onStroke={(stroke) => setStrokes(active, (all) => [...all, stroke])} />}
-        </>
-      )}
+      blocked={({ ready }) => (ready.some(isBusy) ? t.looking : null)}
+      background={({ ready }) => ready.map((entry) => isBusy(entry) && (
+        <Task key={pictureKey(entry.work)} run={(run) => findCutout(entry.work, run)}
+          onAnswer={(answer) => cutouts.set(entry, (now) => ({ ...now, ...("value" in answer ? { mask: answer.value, state: "done" } : { state: "failed" }) }))} />
+      ))}
+      stage={({ active }) => (isBusy(active)
+        ? <StageNote busy title={t.looking} description={t.first} />
+        : <EditedBrush entry={active} ops={opsFor(active)} size={brush.size} back={brush.keep}
+            onLine={(line) => cutouts.set(active, (now) => ({ ...now, strokes: [...now.strokes, { ...line, keep: brush.keep }] }))} />)}
       options={({ active }) => {
         const { state, strokes } = cutouts.of(active);
         return (
@@ -64,45 +58,11 @@ export default function RemoveBackground({ tool }: ToolProps) {
             <Text size="sm" tone="muted">{t.hint}</Text>
             <ChoiceButtons label={t.brush} value={brush.keep ? "keep" : "erase"} onChange={(kind) => setBrush((now) => ({ ...now, keep: kind === "keep" }))}
               options={[{ value: "erase", label: t.erase }, { value: "keep", label: t.keep }]} />
-            <SliderField label={t.size} min={1} max={25} unit="%" value={brush.size} onChange={(size) => setBrush((now) => ({ ...now, size }))} />
-            <Stack direction="row" spacing={1}>
-              <Button size="sm" disabled={!strokes.length} onClick={() => setStrokes(active, (all) => all.slice(0, -1))}>{T.tool.sign.undo}</Button>
-              <Button size="sm" disabled={!strokes.length} onClick={() => setStrokes(active, () => [])}>{t.undoAll}</Button>
-            </Stack>
+            <SliderField label={T.brush.size} min={1} max={25} unit="%" value={brush.size} onChange={(size) => setBrush((now) => ({ ...now, size }))} />
+            <UndoButtons items={strokes} onItems={(next) => cutouts.set(active, (now) => ({ ...now, strokes: next }))} clearLabel={T.brush.undoAll} />
           </>
         );
       }}
     />
-  );
-}
-
-/** Looks for what stands out in one picture. It shows nothing. */
-function Finder({ entry: { work }, onFound }: { entry: ImageEntry; onFound(mask: Blob | null): void }) {
-  useEffect(() => {
-    const controller = new AbortController();
-    findCutout(work, { signal: controller.signal }).then(onFound, (error: unknown) => { if (!isAbort(error)) onFound(null); });
-    return () => controller.abort();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [work.file, work.page]);
-  return null;
-}
-
-interface StageProps {
-  entry: ImageEntry;
-  ops: Op[];
-  keep: boolean;
-  size: number;
-  onStroke(stroke: Stroke): void;
-}
-
-function Stage({ entry, ops, ...editor }: StageProps) {
-  const { work, image } = entry;
-  const request = { origin: work.origin ?? plainOrigin(work), ops, output: { format: "png", quality: 100, background: null, removeMetadata: true } as const };
-  const { src, busy } = useEdited({ entry, request, requestKey: keyOf(ops) });
-  return (
-    <figure className="preview" aria-busy={busy}>
-      <CutoutEditor src={src} original={useBlobUrl(image.preview)} ratio={image.width / image.height} {...editor} />
-      {busy && <Spinner className="preview-spinner" size="sm" />}
-    </figure>
   );
 }

@@ -4,16 +4,18 @@ import { Switch } from "uireload/components/switch";
 import { Text } from "uireload/components/text";
 import { Textbox } from "uireload/components/textbox";
 import { BoxButtons } from "../../components/BoxButtons";
-import { areasOf, newBoxId } from "../../components/BoxEditor";
+import { newBoxId } from "../../components/BoxEditor";
 import { ChoiceButtons, ChoiceList, choicesOf, ColorField } from "../../components/fields";
-import { useBlobUrl, useDebounced, useFileState } from "../../components/hooks";
-import { PageBoxes, type PageBox } from "../../components/pdf/PageBoxes";
+import { useBlobUrl, useDebounced } from "../../components/hooks";
+import { PageBoxes } from "../../components/pdf/PageBoxes";
 import { PdfTool } from "../../components/pdf/PdfTool";
+import { onOtherPages, usePageBoxes } from "../../components/pdf/usePageBoxes";
 import { PictureUpload } from "../../components/PictureUpload";
 import { SignaturePad } from "../../components/SignaturePad";
 import type { PdfEntry } from "../../components/workspace/entries";
+import { HAND_FONT } from "../../engines/fonts";
+import type { PageArea } from "../../engines/pdf/types";
 import { pictureInk, typedInk, type Ink } from "../../lib/ink";
-import { countTo } from "../../lib/lists";
 import { clamp } from "../../lib/numbers";
 import { T } from "../../text/en";
 import { runPdf } from "../../workers/clients";
@@ -22,7 +24,7 @@ import type { ToolProps } from "../registry";
 const t = T.tool.sign;
 /** Fonts of the device, since none may come from elsewhere. */
 const FONTS = {
-  flowing: '"Segoe Script", "Snell Roundhand", "Bradley Hand", "Dancing Script", cursive',
+  flowing: HAND_FONT,
   formal: '"Edwardian Script ITC", "Lucida Calligraphy", "Apple Chancery", "Snell Roundhand", cursive',
   plain: 'italic Georgia, "Times New Roman", serif',
 };
@@ -30,7 +32,7 @@ const FONTS = {
 const WIDTH = 0.3;
 
 /** As wide as before, and as high as the signature needs on this page. */
-function fitted(box: PageBox, ink: Ink, { pdf }: PdfEntry): PageBox {
+function fitted<Box extends PageArea>(box: Box, ink: Ink, { pdf }: PdfEntry): Box {
   const page = pdf.sizes[box.page]!;
   let { width } = box;
   let height = (width * page.width) / ink.ratio / page.height;
@@ -40,22 +42,19 @@ function fitted(box: PageBox, ink: Ink, { pdf }: PdfEntry): PageBox {
 
 export default function SignPdf({ tool }: ToolProps) {
   const [ink, setInk] = useState<Ink | null>(null);
-  const page = useFileState<number>(() => 0);
-  const boxes = useFileState<PageBox[]>(() => []);
-  const [selected, setSelected] = useState<number | null>(null);
+  const boxes = usePageBoxes();
   const url = useBlobUrl(ink?.blob);
 
   /** Puts one more on the page that is shown, with its middle at a point. */
   const place = (entry: PdfEntry, x: number, y: number) => {
     if (!ink) return;
-    const box = fitted({ id: newBoxId(), page: page.of(entry), x: 0, y: 0, width: WIDTH, height: 0 }, ink, entry);
-    boxes.set(entry, (now) => [...now, { ...box, x: clamp(x - box.width / 2, 0, 1 - box.width), y: clamp(y - box.height / 2, 0, 1 - box.height) }]);
-    setSelected(box.id);
+    const box = fitted({ page: boxes.pageOf(entry), x: 0, y: 0, width: WIDTH, height: 0 }, ink, entry);
+    boxes.add(entry, { ...box, x: clamp(x - box.width / 2, 0, 1 - box.width), y: clamp(y - box.height / 2, 0, 1 - box.height) });
   };
   const change = (entry: PdfEntry, next: Ink | null) => {
     setInk(next);
     if (!next) return;
-    boxes.set(entry, (now) => (now.length ? now : [{ id: newBoxId(), page: page.of(entry), x: 0.62, y: 0.8, width: WIDTH, height: 0 }]).map((box) => fitted(box, next, entry)));
+    boxes.set(entry, (now) => (now.length ? now : [{ id: newBoxId(), page: boxes.pageOf(entry), x: 0.62, y: 0.8, width: WIDTH, height: 0 }]).map((box) => fitted(box, next, entry)));
   };
 
   return (
@@ -65,11 +64,9 @@ export default function SignPdf({ tool }: ToolProps) {
       suffix="signed"
       settings={[boxes.all, ink?.blob]}
       blocked={({ active }) => (!ink ? t.none : boxes.of(active).length ? null : t.nowhere)}
-      make={(entry, run) => runPdf("stamp", { file: entry.work.file, picture: ink!.blob, places: areasOf(boxes.of(entry)) }, run)}
+      make={(entry, run) => runPdf("stamp", { file: entry.work.file, picture: ink!.blob, places: boxes.areas(entry) }, run)}
       stage={({ active }) => (
-        <PageBoxes entry={active} look="picture" ratio={ink?.ratio ?? 1} page={page.of(active)} onPage={(next) => page.set(active, next)}
-          boxes={ink ? boxes.of(active) : []} onBoxes={(next) => boxes.set(active, next)} selected={selected} onSelect={setSelected}
-          onTap={ink ? (x, y) => place(active, x, y) : undefined}>
+        <PageBoxes look="picture" ratio={ink?.ratio ?? 1} {...boxes.onPages(active)} {...(ink ? {} : { boxes: [] })} onTap={ink ? (x, y) => place(active, x, y) : undefined}>
           {() => url && <img src={url} alt="" draggable={false} />}
         </PageBoxes>
       )}
@@ -81,10 +78,10 @@ export default function SignPdf({ tool }: ToolProps) {
             {ink && (
               <>
                 <Text size="sm" tone="muted">{t.placeHint}</Text>
-                <BoxButtons boxes={boxes.of(active)} selected={selected} onSelect={setSelected} onBoxes={(next) => boxes.set(active, next)} addLabel={t.add} onAdd={() => place(active, 0.77, 0.85)}
+                <BoxButtons {...boxes.editing(active)} addLabel={t.add} onAdd={() => place(active, 0.77, 0.85)}
                   onEveryPage={count > 1 ? (chosen) => boxes.set(active, (now) => [
                     ...now.filter((box) => box.page === chosen.page),
-                    ...countTo(count).filter((at) => at !== chosen.page).map((at) => fitted({ ...chosen, id: newBoxId(), page: at }, ink, active)),
+                    ...onOtherPages(chosen, count).map((box) => fitted(box, ink, active)),
                   ]) : undefined} />
               </>
             )}

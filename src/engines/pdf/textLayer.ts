@@ -2,6 +2,7 @@ import {
   beginText, endText, PDFDocument, PDFHexString, setCharacterSqueeze, setFontAndSize, setTextMatrix, setTextRenderingMode, showText, TextRenderingMode,
   type PDFRef,
 } from "@cantoo/pdf-lib";
+import { radians } from "../../lib/geometry";
 import type { ReadWord } from "../ocr/recognize";
 import { loadPdf, name, savePdf, SeenPage } from "./document";
 
@@ -63,7 +64,7 @@ export async function addTextLayer(file: Blob, pages: readonly PageWords[]): Pro
     if (!page || !words.length) continue;
     const seen = new SeenPage(page);
     const key = page.node.newFontDictionary("Read", font);
-    const angle = (seen.turn * Math.PI) / 180;
+    const angle = radians(seen.turn);
     const [cos, sin] = [Math.round(Math.cos(angle)), Math.round(Math.sin(angle))];
     page.pushOperators(beginText(), setTextRenderingMode(TextRenderingMode.Invisible), ...words.flatMap(({ text, ...area }) => {
       const size = area.height * seen.height;

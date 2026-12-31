@@ -6,7 +6,7 @@ import { groupOf } from "../../lib/fileType";
 import { svgWidth } from "../../lib/svg";
 import { makeWorkFiles, type WorkFile } from "../../lib/workFiles";
 import type { ToolMeta } from "../../tools/registry";
-import { inspectImage, inspectPdf } from "../../workers/clients";
+import { inspectImage, inspectPdf, writeEdited } from "../../workers/clients";
 import type { Entry } from "./entries";
 
 /** Finds out what is in a file. */
@@ -16,7 +16,9 @@ async function read(work: WorkFile, takes: Takes | null): Promise<Partial<Entry>
     const pdf = await inspectPdf(work.file, takes);
     return pdf ? { pdf } : {};
   }
-  const drawn = work.kind === "svg" && work.svgWidth === null ? { ...work, svgWidth: await svgWidth(work.file) } : work;
+  const drawn = work.unwritten ? await writeEdited(work)
+    : work.kind === "svg" && work.svgWidth === null ? { ...work, svgWidth: await svgWidth(work.file) }
+    : work;
   return { work: drawn, image: await inspectImage(drawn) };
 }
 
@@ -40,7 +42,7 @@ export function useFiles(tool: ToolMeta, onChange: () => void) {
       found = { status: "error", error: errorCode(error) };
     }
     if (latest.current.get(work.id) !== work) return;
-    setEntries((now) => now.map((entry) => (entry.work.id === work.id ? { ...entry, ...found } : entry)));
+    setEntries((now) => now.map((entry) => (entry.work.id === work.id ? { ...entry, work, next: undefined, error: undefined, ...found } : entry)));
   }, [tool]);
 
   const take = useCallback((added: WorkFile[]) => {
@@ -75,14 +77,12 @@ export function useFiles(tool: ToolMeta, onChange: () => void) {
       setEntries((now) => [...ids.flatMap((id) => now.find((entry) => entry.work.id === id) ?? []), ...now.filter((entry) => !ids.includes(entry.work.id))]);
       changed.current();
     },
-    /** Another page of a TIFF, or another width of an SVG. */
-    change: (id: string, values: Partial<WorkFile>) => {
-      const entry = entries.find((candidate) => candidate.work.id === id);
-      if (!entry) return;
-      const work = { ...entry.work, ...values };
-      setEntries((now) => now.map((other) => (other === entry ? { ...entry, work } : other)));
+    /** Other versions of some files: another page of a TIFF, another width of an SVG, or a quick edit. */
+    change: (versions: WorkFile[]) => {
+      const byId = new Map(versions.map((work) => [work.id, work]));
+      setEntries((now) => now.map((entry) => (byId.has(entry.work.id) ? { ...entry, next: byId.get(entry.work.id) } : entry)));
       changed.current();
-      void check(work);
+      for (const work of versions) void check(work);
     },
     /** How many files were left out, because the tool cannot use them. */
     rejected,

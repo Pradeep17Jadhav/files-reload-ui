@@ -2,7 +2,7 @@ import { expect, needsDrawing, openTool, results, test } from "./helpers";
 import { TOOLS } from "./tool-names";
 
 /** Tools with "pdf" or "pages" in their name open a PDF, except those that make one out of pictures. */
-const PDF_ONLY = /^(?!images-to-|scan-to-)(.*pdf|.*pages$|page-numbers|extract-images)/;
+const PDF_ONLY = /^(?!images-to-|scan-to-)(.*pdf|.*pages$|page-numbers|pages-per-sheet|extract-images)/;
 
 for (const part of [0, 1]) {
   test(`fits a narrow phone, and every control has a name, part ${part + 1}`, async ({ page }) => {

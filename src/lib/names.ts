@@ -22,5 +22,8 @@ export function uniqueNames(names: readonly string[]): string[] {
   });
 }
 
-export const padNumber = (n: number, total: number): string =>
-  String(n).padStart(String(total).length, "0");
+/** `7` of `120` → `007`, so that files are in order by name. */
+export const padNumber = (n: number, total: number): string => String(n).padStart(String(total).length, "0");
+
+/** For a file that is made from one page, counted from 0: `page-007`. */
+export const pageSuffix = (page: number, total: number): string => `page-${padNumber(page + 1, total)}`;

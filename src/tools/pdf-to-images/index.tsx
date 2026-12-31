@@ -3,8 +3,9 @@ import { ChoiceList, SliderField } from "../../components/fields";
 import { useSettings } from "../../components/hooks";
 import { ALL_PAGES, AnyPages, AnyPagesGrid, anyPagesProblem, pagesOf } from "../../components/pdf/AnyPages";
 import { PdfTool } from "../../components/pdf/PdfTool";
+import { noteOnFirst } from "../../components/workspace/entries";
 import type { PageImageOptions } from "../../engines/pdf/types";
-import { outName, padNumber } from "../../lib/names";
+import { outName, pageSuffix } from "../../lib/names";
 import { T } from "../../text/en";
 import { runPdf } from "../../workers/clients";
 import type { ToolProps } from "../registry";
@@ -35,10 +36,8 @@ export default function PdfToImages({ tool }: ToolProps) {
       )}
       each={async ({ work, pdf }, run) => {
         const { images, notes } = await runPdf("toImages", { file: work.file, options: { ...settings, pages: pagesOf(pages, pdf.pages) } }, run);
-        return images.map(({ page, blob }, i) => ({
-          name: outName(work.name, `page-${padNumber(page + 1, pdf.pages)}`, format), blob, kind: format,
-          notes: i === 0 ? notes.map((note) => T.notes[note]) : [],
-        }));
+        const files = images.map(({ page, blob }) => ({ name: outName(work.name, pageSuffix(page, pdf.pages), format), blob, kind: format }));
+        return noteOnFirst(files, notes.map((note) => T.notes[note]));
       }}
     />
   );

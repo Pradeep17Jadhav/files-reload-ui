@@ -18,6 +18,9 @@ export const OUTPUT_DEFAULTS: OutputSettings = {
   format: "same", clearFormat: "png", background: "transparent", color: "#ffffff", quality: 90, removeMetadata: true, icoSizes: [16, 32, 48],
 };
 
+/** For a picture that is only looked at while its edits change. */
+export const PREVIEW_OUTPUT: ImageOutput = { format: "png", quality: 100, background: null, removeMetadata: true };
+
 const isWritable = (kind: ImageKind): kind is WriteFormat & ImageKind => (WRITE_FORMATS as readonly string[]).includes(kind);
 
 /** The format of one result, given what its file is and whether the tool makes clear areas. */

@@ -1,7 +1,4 @@
 import { useMemo, useState } from "react";
-import { EmptyState } from "uireload/components/empty-state";
-import { Pagination } from "uireload/components/pagination";
-import { Spinner } from "uireload/components/spinner";
 import { Switch } from "uireload/components/switch";
 import { Table, TableBody, TableCell, TableContainer, TableRow } from "uireload/components/table";
 import { Text } from "uireload/components/text";
@@ -10,10 +7,12 @@ import { useSettings } from "../../components/hooks";
 import { PdfTool } from "../../components/pdf/PdfTool";
 import { PdfViewer } from "../../components/pdf/PdfViewer";
 import { useFileData } from "../../components/pdf/useFileData";
+import { Pager, StageFigure, StageNote } from "../../components/Stage";
 import type { PdfEntry } from "../../components/workspace/entries";
 import type { PageWord } from "../../engines/pdf/types";
+import { AppError } from "../../lib/errors";
 import { MIME } from "../../lib/fileType";
-import { outName } from "../../lib/names";
+import { outName, pageSuffix } from "../../lib/names";
 import { csvOf, numberIn, tableOf } from "../../lib/table";
 import { xlsxOf } from "../../lib/xlsx";
 import { T } from "../../text/en";
@@ -43,17 +42,12 @@ export default function PdfToExcel({ tool }: ToolProps) {
       tool={tool}
       runLabel={t.run}
       settings={settings}
-      blocked={({ ready }) => ready.map(data.problem).find(Boolean) ?? (ready.every(isEmpty) ? t.scan : null)}
-      stage={({ ready, active }) => {
+      blocked={({ ready }) => ready.map(data.problem).find(Boolean) ?? (ready.every(isEmpty) ? T.errors["no-text"] : null)}
+      background={data.background}
+      stage={({ active }) => {
         const words = data.of(active);
-        return (
-          <>
-            {ready.map(data.reader)}
-            {view === "page" || isEmpty(active) ? <PdfViewer file={active.work.file} sizes={active.pdf.sizes} />
-              : words ? <Tables entry={active} words={words} />
-              : <EmptyState className="stage-empty" media={<Spinner />} title={T.preview.making} />}
-          </>
-        );
+        if (view === "page" || isEmpty(active)) return <PdfViewer file={active.work.file} sizes={active.pdf.sizes} />;
+        return words ? <Tables entry={active} words={words} /> : <StageNote busy title={T.preview.making} />;
       }}
       options={() => (
         <>
@@ -65,15 +59,19 @@ export default function PdfToExcel({ tool }: ToolProps) {
         </>
       )}
       each={async (entry) => {
-        const { name } = entry.work;
+        const { work: { name }, pdf } = entry;
         const tables = tablesOf(data.of(entry)!, entry);
+        if (!tables.length) throw new AppError("no-text");
         const parts = settings.together ? [{ page: null, rows: tables.flatMap(({ rows }) => rows) }] : tables;
-        const notes = tables.length ? [t.check] : [t.scan];
+        const notes = [t.check];
         if (settings.format === "xlsx") {
-          return [{ name: outName(name, "", "xlsx"), blob: xlsxOf(parts.map(({ page, rows }) => ({ name: page === null ? t.table : T.pages.page(page + 1), rows }))), kind: "xlsx", notes }];
+          const sheets = parts.map(({ page, rows }) => ({ name: page === null ? t.table : T.pages.page(page + 1), rows }));
+          return [{ name: outName(name, "", "xlsx"), blob: xlsxOf(sheets), kind: "xlsx", notes }];
         }
         // The mark at the start tells Excel that letters such as é and अ are inside.
-        return parts.map(({ page, rows }) => ({ name: outName(name, page === null || parts.length === 1 ? "" : `page-${page + 1}`, "csv"), blob: new Blob(["\ufeff", csvOf(rows)], { type: MIME.csv }), kind: "csv", notes }));
+        return parts.map(({ page, rows }) => ({
+          name: outName(name, page === null || parts.length === 1 ? "" : pageSuffix(page, pdf.pages), "csv"), blob: new Blob(["\ufeff", csvOf(rows)], { type: MIME.csv }), kind: "csv", notes,
+        }));
       }}
     />
   );
@@ -85,7 +83,7 @@ function Tables({ entry, words }: { entry: PdfEntry; words: PageWord[][] }) {
   const table = tables[at];
   if (!table) return null;
   return (
-    <figure className="preview">
+    <StageFigure caption={tables.length > 1 && <Pager count={tables.length} page={at} onPage={setAt} />}>
       <TableContainer label={T.pages.page(table.page + 1)} className="table-stage">
         <Table size="sm" bordered>
           <TableBody>
@@ -95,7 +93,6 @@ function Tables({ entry, words }: { entry: PdfEntry; words: PageWord[][] }) {
           </TableBody>
         </Table>
       </TableContainer>
-      {tables.length > 1 && <figcaption><Pagination size="sm" layout="compact" pageCount={tables.length} page={at} onPageChange={setAt} /></figcaption>}
-    </figure>
+    </StageFigure>
   );
 }

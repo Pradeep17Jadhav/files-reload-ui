@@ -5,7 +5,7 @@ import { ChoiceRadios } from "../../components/fields";
 import { SelectGrid } from "../../components/pdf/PageGrid";
 import { PdfTool } from "../../components/pdf/PdfTool";
 import { pdfOut } from "../../components/workspace/entries";
-import { padNumber } from "../../lib/names";
+import { padNumber, pageSuffix } from "../../lib/names";
 import { chunkPages, formatPages, parseRanges } from "../../lib/pageRanges";
 import { T } from "../../text/en";
 import { runPdf } from "../../workers/clients";
@@ -55,7 +55,7 @@ export default function SplitPdf({ tool }: ToolProps) {
         return files.map((file, i) => {
           const group = groups[i]!;
           const [first, last] = [group[0]!, group.at(-1)!].map((page) => padNumber(page + 1, count));
-          return pdfOut(entry, group.length === 1 ? `page-${first}` : `pages-${first}-${last}`, file);
+          return pdfOut(entry, group.length === 1 ? pageSuffix(group[0]!, count) : `pages-${first}-${last}`, file);
         });
       }}
     />

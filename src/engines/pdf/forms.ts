@@ -2,6 +2,7 @@ import {
   PDFCheckBox, PDFDropdown, PDFHexString, PDFOptionList, PDFRadioGroup, PDFString, PDFTextField, StandardFonts,
   type PDFDocument, type PDFField, type PDFFont, type PDFPage,
 } from "@cantoo/pdf-lib";
+import { wholeTurn } from "../../lib/geometry";
 import { canWrite, embedPicture, loadPdf, name, notesOf, numberIn, savePdf, SeenPage, textPicture } from "./document";
 import type { FormAnswers, FormField, PdfOutput } from "./types";
 
@@ -96,7 +97,7 @@ async function drawText(doc: PDFDocument, field: PDFTextField, text: string): Pr
   for (const widget of field.acroField.getWidgets()) {
     const box = widget.getRectangle();
     // On a page that lies on its side, the field is turned so that its text is upright.
-    const turn = (((widget.getAppearanceCharacteristics()?.getRotation() ?? 0) % 360) + 360) % 360;
+    const turn = wholeTurn(widget.getAppearanceCharacteristics()?.getRotation() ?? 0);
     const [width, height] = turn % 180 ? [box.height, box.width] : [box.width, box.height];
     const matrix = { 0: "1 0 0 1 0 0", 90: `0 1 -1 0 ${box.width} 0`, 180: `-1 0 0 -1 ${box.width} ${box.height}`, 270: `0 -1 1 0 0 ${box.height}` }[turn] ?? "1 0 0 1 0 0";
     const lineHeight = Math.min((height - 2) / lines.length, 18);

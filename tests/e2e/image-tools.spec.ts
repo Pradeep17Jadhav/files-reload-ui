@@ -1,6 +1,6 @@
 import { readFileSync, statSync } from "node:fs";
 import type { Page } from "@playwright/test";
-import { BLUE, expect, GREEN, near, needsDrawing, openTool, readImage, readPdf, RED, results, runTool, test, YELLOW, editAgain } from "./helpers";
+import { BLUE, expect, goOn, GREEN, near, needsDrawing, openTool, readImage, readPdf, RED, results, runTool, test, YELLOW, editAgain } from "./helpers";
 
 test.beforeEach(({ page }) => needsDrawing(page));
 
@@ -135,12 +135,21 @@ test("crop image to exact pixels and to a circle", async ({ page }) => {
   expect([image.width, image.height]).toEqual([100, 80]);
   image.colors.forEach((color) => near(color, RED));
   await editAgain(page);
-  await choose(page, "Shape", "Circle");
+  await page.getByRole("button", { name: "Circle", exact: true }).click();
   const [circle] = await runTool(page, "Crop");
   const round = await readImage(page, circle!.data, "image/png", [[0, 0], [0.5, 0.5]]);
   expect(round.width).toBe(round.height);
   expect(round.colors[0]![3]).toBe(0);
   expect(round.colors[1]![3]).toBe(255);
+});
+
+test("crop image keeps its shape when a typed size is too large for the picture", async ({ page }) => {
+  await openTool(page, "crop-image", ["quarters.png"]);
+  await page.getByRole("button", { name: "1:1", exact: true }).click();
+  await number(page, "Width", 5000);
+  const [out] = await runTool(page, "Crop");
+  const image = await readImage(page, out!.data, "image/png");
+  expect([image.width, image.height]).toEqual([300, 300]);
 });
 
 test("rotate image by quarters, flips and any angle", async ({ page }) => {
@@ -212,8 +221,7 @@ test("edits in a row are done on the original, and removed details stay away", a
   await page.getByText("Percent", { exact: true }).click();
   await page.getByRole("slider", { name: "Scale" }).fill("50");
   await page.getByRole("button", { name: "Resize", exact: true }).click();
-  await page.getByRole("button", { name: "Continue with another tool" }).click();
-  await page.getByRole("menuitem", { name: "Rotate image" }).click();
+  await goOn(page, "Rotate image");
   await page.getByRole("button", { name: "Turn right" }).click();
   await page.getByRole("switch", { name: "Remove photo details" }).click();
   await page.getByRole("button", { name: "Rotate", exact: true }).click();

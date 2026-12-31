@@ -3,6 +3,7 @@ import { dragCorner, moveArea, type Area, type Corner } from "../lib/geometry";
 import { clamp } from "../lib/numbers";
 import { T } from "../text/en";
 import { areaByKey, areaStyle, Corners, PictureFrame, useFramePoint } from "./PictureFrame";
+import { isMainPress } from "./pointer";
 
 export interface Box extends Area {
   id: number;
@@ -60,7 +61,7 @@ export function BoxEditor({ src, imageRatio, boxes, onChange, selected, onSelect
   };
 
   const down = (event: PointerEvent<HTMLElement>) => {
-    if (event.button !== 0 || !event.isPrimary) return;
+    if (!isMainPress(event)) return;
     const target = event.target as HTMLElement;
     const id = Number(target.closest<HTMLElement>("[data-box]")?.dataset["box"]);
     const box = boxes.find((candidate) => candidate.id === id);

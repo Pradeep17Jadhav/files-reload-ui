@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type PointerEvent } from "react";
-import { Button } from "uireload/components/button";
 import { Stack } from "uireload/components/stack";
 import { drawnInk, paintStrokes, type Ink, type Point } from "../lib/ink";
 import { T } from "../text/en";
+import { isMainPress } from "./pointer";
+import { UndoButtons } from "./UndoButtons";
 
 const t = T.tool.sign;
 
@@ -56,16 +57,13 @@ export function SignaturePad({ color, onInk }: { color: string; onInk(ink: Ink |
     <Stack spacing={1}>
       <canvas ref={canvas} className="signature-pad" role="img" aria-label={t.pad}
         onPointerDown={(event) => {
-          if (event.button !== 0 || !event.isPrimary) return;
+          if (!isMainPress(event)) return;
           event.currentTarget.setPointerCapture(event.pointerId);
           line.current = [];
           extend(event);
         }}
         onPointerMove={extend} onPointerUp={end} onPointerCancel={() => { line.current = null; redraw(strokes); }} />
-      <Stack direction="row" spacing={1}>
-        <Button size="sm" disabled={!strokes.length} onClick={() => setStrokes((now) => now.slice(0, -1))}>{t.undo}</Button>
-        <Button size="sm" disabled={!strokes.length} onClick={() => setStrokes([])}>{t.clear}</Button>
-      </Stack>
+      <UndoButtons items={strokes} onItems={setStrokes} clearLabel={t.clear} />
     </Stack>
   );
 }

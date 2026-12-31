@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { Callout } from "uireload/components/callout";
 import { NumberField } from "uireload/components/number-field";
-import { Pagination } from "uireload/components/pagination";
 import { Cropper } from "../../components/Cropper";
 import { Pair } from "../../components/layout";
 import { ALL_PAGES, AnyPages, anyPagesProblem, pagesOf } from "../../components/pdf/AnyPages";
 import { PdfTool } from "../../components/pdf/PdfTool";
 import { usePagePicture, usePictures } from "../../components/pdf/usePagePicture";
+import { Pager, StageFigure } from "../../components/Stage";
 import type { PdfEntry } from "../../components/workspace/entries";
 import type { Area } from "../../lib/geometry";
 import { T } from "../../text/en";
@@ -66,9 +66,8 @@ function PageCropper({ entry, area, onChange }: { entry: PdfEntry; area: Area; o
   const size = sizes[page]!;
   const src = usePagePicture(usePictures(entry.work.file), page, size);
   return (
-    <figure className="preview">
+    <StageFigure caption={sizes.length > 1 && <Pager label={t.page} count={sizes.length} page={page} onPage={setPage} />}>
       <Cropper src={src} imageRatio={size.width / size.height} area={area} onChange={onChange} />
-      <figcaption>{sizes.length > 1 && <Pagination size="sm" aria-label={t.page} pageCount={sizes.length} layout="compact" page={page} onPageChange={setPage} />}</figcaption>
-    </figure>
+    </StageFigure>
   );
 }

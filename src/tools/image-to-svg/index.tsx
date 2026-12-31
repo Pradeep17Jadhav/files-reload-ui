@@ -1,13 +1,14 @@
-import { Spinner } from "uireload/components/spinner";
 import { Text } from "uireload/components/text";
 import { ChoiceRadios, choicesOf, SliderField } from "../../components/fields";
 import { useMade, useSettings } from "../../components/hooks";
 import { PictureView } from "../../components/image/Preview";
+import { PreviewFailed } from "../../components/Stage";
 import type { ImageEntry } from "../../components/workspace/entries";
 import { Workspace } from "../../components/workspace/Workspace";
 import type { TraceOptions } from "../../engines/image/trace";
 import { formatBytes } from "../../lib/format";
 import { keyOf } from "../../lib/keyOf";
+import { workKey } from "../../lib/workFiles";
 import { outName } from "../../lib/names";
 import { T } from "../../text/en";
 import { traceImage } from "../../workers/clients";
@@ -38,11 +39,9 @@ export default function ImageToSvg({ tool }: ToolProps) {
 
 /** The drawing with the options as they are now. */
 function Drawing({ entry: { work, image }, options }: { entry: ImageEntry; options: TraceOptions }) {
-  const { made, busy, failed } = useMade((signal) => traceImage(work, options, { signal }), keyOf([work.page, work.svgWidth, options]));
+  const { made, busy, failed } = useMade((signal) => traceImage(work, options, { signal }), keyOf([workKey(work), options]));
   return (
-    <div className="stage" aria-busy={busy}>
-      <PictureView blob={made ?? image.preview} name={work.name} note={failed ? <span className="error-text">{T.preview.failed}</span> : made && !busy ? formatBytes(made.size) : T.preview.making} />
-      {busy && <Spinner className="preview-spinner" size="sm" />}
-    </div>
+    <PictureView blob={made ?? image.preview} name={work.name} busy={busy}
+      note={failed ? <PreviewFailed /> : made && !busy ? formatBytes(made.size) : T.preview.making} />
   );
 }

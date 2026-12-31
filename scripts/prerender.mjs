@@ -9,11 +9,6 @@ const template = readFileSync("dist/index.html", "utf8");
 const manifest = JSON.parse(readFileSync("dist/.vite/manifest.json", "utf8"));
 const escape = (text) => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll('"', "&quot;");
 
-const sourceOf = (path) => {
-  const id = path.replaceAll("/", "");
-  const page = { "": "Home", privacy: "Privacy", terms: "Terms", licenses: "Licenses", 404: "NotFound" }[id];
-  return page ? `src/app/${page}.tsx` : `src/tools/${id}/index.tsx`;
-};
 /** Every script a page needs, so that the browser asks for all of them at once. */
 function chunksOf(key, seen = new Set()) {
   const chunk = manifest[key];
@@ -25,16 +20,16 @@ function chunksOf(key, seen = new Set()) {
 const entry = chunksOf("index.html");
 
 const sizes = [];
-for (const { path, title, description } of [...PAGES, { path: "/404/", title: "", description: "" }]) {
-  const page = await render(path);
-  const own = [...chunksOf(sourceOf(path))].filter((key) => !entry.has(key));
+for (const { path, title, description, source } of PAGES) {
+  const body = await render(path);
+  const own = [...chunksOf(source)].filter((key) => !entry.has(key));
   const head = [
-    `<title>${escape(title || page.title)}</title>`,
-    `<meta name="description" content="${escape(description || page.description)}">`,
+    `<title>${escape(title)}</title>`,
+    `<meta name="description" content="${escape(description)}">`,
     ...own.map((key) => `<link rel="modulepreload" crossorigin href="/${manifest[key].file}">`),
     ...own.flatMap((key) => manifest[key].css ?? []).map((file) => `<link rel="stylesheet" crossorigin href="/${file}">`),
   ].join("\n    ");
-  const html = template.replace(/<title>.*?<\/title>/, () => head).replace('<div id="root"></div>', () => `<div id="root">${page.html}</div>`);
+  const html = template.replace(/<title>.*?<\/title>/, () => head).replace('<div id="root"></div>', () => `<div id="root">${body}</div>`);
   const file = path === "/404/" ? "dist/404.html" : join("dist", path, "index.html");
   mkdirSync(dirname(file), { recursive: true });
   writeFileSync(file, html);

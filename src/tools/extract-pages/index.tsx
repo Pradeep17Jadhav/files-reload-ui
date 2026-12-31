@@ -4,7 +4,7 @@ import { Text } from "uireload/components/text";
 import { PdfTool } from "../../components/pdf/PdfTool";
 import { usePageSelection } from "../../components/pdf/usePageSelection";
 import { pdfOut } from "../../components/workspace/entries";
-import { padNumber } from "../../lib/names";
+import { pageSuffix } from "../../lib/names";
 import { T } from "../../text/en";
 import { runPdf } from "../../workers/clients";
 import type { ToolProps } from "../registry";
@@ -31,7 +31,7 @@ export default function ExtractPages({ tool }: ToolProps) {
       each={async (entry, run) => {
         const pages = selection.order(entry).filter((page) => selection.chosen(entry).has(page));
         const files = await runPdf("split", { file: entry.work.file, groups: separate ? pages.map((page) => [page]) : [pages] }, run);
-        return files.map((file, i) => pdfOut(entry, separate ? `page-${padNumber(pages[i]! + 1, entry.pdf.pages)}` : "extracted", file));
+        return files.map((file, i) => pdfOut(entry, separate ? pageSuffix(pages[i]!, entry.pdf.pages) : "extracted", file));
       }}
     />
   );

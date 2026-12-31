@@ -1,21 +1,30 @@
+import type { SliderName } from "../engines/image/look";
+import type { Paper } from "../lib/pageSize";
 import type { ErrorCode } from "../lib/errors";
 import type { ImageNote, WriteFormat } from "../engines/image/types";
 import type { PdfNote } from "../engines/pdf/types";
+
+/** `1 box`, `3 boxes`. */
+const counted = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`;
+/** `page 3`, `pages 1-3, 5`, from numbers as `formatPages` writes them. */
+const pagesBy = (numbers: string): string => `${/[,-]/.test(numbers) ? "pages" : "page"} ${numbers}`;
 
 /** Every word on the site, in one place, so that another language is one more file like this. */
 export const T = {
   brand: "FilesReload",
   /** Words that several tools use for the same thing. */
   color: "Color",
+  undo: "Undo",
+  papers: { a4: "A4", a3: "A3", a5: "A5", letter: "US Letter", legal: "US Legal", tabloid: "US Tabloid" } satisfies Record<Paper, string>,
   paper: { a4: "A4", letter: "US Letter", image: "Same as the picture" },
   picture: { choose: "Choose a picture" },
-  tagline: "PDF and image tools that keep your files on your device",
+  tagline: "Private PDF and image tools. Your files are never uploaded",
   home: {
-    title: "PDF and image tools that never upload your files",
-    lead: "Merge, compress, convert and edit. Everything runs in your browser, so your files stay on your device.",
-    description: "Free PDF and image tools: merge, split, compress, convert, crop and more. Files are processed in your browser and never uploaded.",
+    title: "PDF and image tools that", titleMark: "never upload your files",
+    lead: "Merge, compress, convert and edit in complete privacy. All the work happens in your browser, on your own device. We never see your files, and we store nothing.",
+    description: "Free PDF and image tools: merge, split, compress, convert, crop and more. 100% private: all work happens in your browser, and your files are never uploaded or stored on a server.",
     drop: "Drop files here to see what you can do with them",
-    dropHint: "PDF, JPG, PNG, WebP, HEIC, SVG, PSD, camera RAW and more. Nothing is uploaded.",
+    dropHint: "PDF, JPG, PNG, WebP, HEIC, SVG, PSD, camera RAW and more. They stay on your device.",
     search: "Search tools",
     searchPlaceholder: "Try “compress” or “jpg”",
     noResults: "No tool matches that",
@@ -29,6 +38,20 @@ export const T = {
     clear: "Clear files and show all tools",
     nothing: "No tool can open this",
     mixed: "No single tool takes all of these together. Try only PDFs or only images.",
+  },
+  /** Each line has to stay true. A change that breaks one has to change the words too. */
+  promise: {
+    title: "Your files never leave your device",
+    text: "Most file websites send your files to their servers. We never do, and we have no server that could receive them.",
+    check: "See how to check it yourself",
+    badge: "100% private: nothing is uploaded",
+    badgeName: "100% private: nothing is uploaded. Read how it works, in a new tab",
+    points: {
+      local: { title: "Works in your browser", description: "Your files are opened, changed and saved on your own device." },
+      upload: { title: "Nothing is uploaded", description: "The tools come to you. Your files go nowhere, not even for a moment." },
+      store: { title: "Nothing on a server", description: "We keep no files, no file names and no passwords, so nothing can leak from us." },
+      watch: { title: "No one is watching", description: "No account, no ads, no tracking and no code from other companies." },
+    },
   },
   groups: { pdf: "PDF tools", image: "Image tools" },
   nav: { pdf: "PDF", image: "Images", home: "FilesReload home" },
@@ -59,7 +82,7 @@ export const T = {
     noOptions: "This tool has nothing to set.",
     remove: (name: string) => `Remove ${name}`,
     checking: "Reading…",
-    pages: (n: number) => (n === 1 ? "1 page" : `${n} pages`),
+    pages: (n: number) => counted(n, "page"),
     page: "Page to use",
     svgWidth: "Width to draw at",
     signed: "This PDF is digitally signed. Any change, by any tool, makes the signature invalid.",
@@ -67,7 +90,7 @@ export const T = {
     needMore: (n: number) => `Add at least ${n} files.`,
     waiting: "Your files are still being read.",
     noneReady: "None of these files can be used.",
-    local: "Files stay on your device",
+    local: "Your files stay on your device. Nothing is uploaded, and nothing is stored on a server.",
   },
   run: {
     cancel: "Cancel",
@@ -87,7 +110,7 @@ export const T = {
     downloadName: (name: string) => `Download ${name}`,
     all: "Download all as ZIP",
     zipping: "Packing…",
-    continue: "Continue with another tool",
+    continue: "Go on with this result", more: "More tools",
     before: "before",
     after: "after",
     /** The size of the new file beside the old one, such as -20 for one fifth less. */
@@ -104,6 +127,7 @@ export const T = {
     "too-large": "This picture is too large for your browser. Try a smaller one.",
     memory: "Your device ran out of memory. Try fewer or smaller files.",
     "no-pages": "Choose at least one page.",
+    "no-text": "There is no text to read. If this is a scan, run it through OCR PDF first.",
     "no-pictures": "There are no pictures in this PDF. A drawing made of lines and text is not a picture.",
     "only-small-pictures": "This PDF only has tiny pictures, such as icons. Turn on the switch for tiny ones to save them.",
     "no-raw-preview": "There is no picture inside this RAW file that a browser can show.",
@@ -208,6 +232,14 @@ export const T = {
     height: "Page height",
     all: "Use for all pages",
   },
+  quick: {
+    edit: "Crop, turn, resize", editName: (name: string) => `Crop, turn or resize ${name}`, edited: "Edited",
+    title: (name: string) => `Edit ${name}`, turn: "Turn and flip", left: "Turn left", right: "Turn right", flipX: "Flip sideways", flipY: "Flip upside down",
+    size: "Size", same: "As it is", own: "My own size", all: (n: number) => `Do the same to all ${n} pictures`, apply: "Apply", reset: "Back to the original",
+    result: (width: number, height: number, newWidth: number, newHeight: number) =>
+      width === newWidth && height === newHeight ? `${width} × ${height} pixels` : `${width} × ${height} → ${newWidth} × ${newHeight} pixels`,
+  },
+  brush: { area: "Picture to paint on. Arrow keys move the brush, and Space paints.", size: "Brush size", undoAll: "Undo all" },
   crop: {
     ratio: "Shape",
     free: "Free",
@@ -221,10 +253,26 @@ export const T = {
     height: "Height",
     area: "Crop area. Arrow keys move it, and Shift with the arrow keys changes its size.",
     corner: "Drag to resize",
+    preset: "Photo rules and social sites", noPreset: "None",
+    several: "Save in several sizes", severalHelp: "You get one file for each size, together in a ZIP.",
     saved: (width: number, height: number, jpg: boolean, limit: string | null) =>
       `Saved at ${width} × ${height} pixels${jpg ? " as JPG" : ""}${limit ? `, at most ${limit}` : ""}.`,
     tooSmall: "The part you chose has fewer pixels than that, so it will look soft.",
     rules: "Offices also have rules for the background, the head size and edited photos. Read their current rules first.",
+  },
+  resize: { area: (size: string) => `Size: ${size}. Drag the handles, or use the arrow keys.` },
+  sizes: { label: "Sizes in pixels", add: "Add this size", square: "Same" },
+  compose: { size: (width: number, height: number) => `${width} × ${height} pixels` },
+  frame: { fill: "Fill the sides with", blur: "The picture, blurred", color: "A color", clear: "Nothing", margin: "Room on every side", radius: "Round corners" },
+  adjust: {
+    auto: "Improve by itself", reset: "Undo light and color", filter: "Filter", strength: "Strength of the filter",
+    filters: { none: "None", vivid: "Vivid", warm: "Warm", cool: "Cool", fade: "Faded", mono: "Black and white", noir: "Strong black and white", sepia: "Sepia" },
+    groups: { light: "Light", color: "Color", detail: "Detail" },
+    sliders: {
+      brightness: "Brightness", contrast: "Contrast", highlights: "Highlights", shadows: "Shadows", whites: "Whites", blacks: "Blacks",
+      warmth: "Warmth", tint: "Tint", vibrance: "Vibrance", saturation: "Saturation",
+      clarity: "Clarity", sharpness: "Sharpness", noise: "Less noise", vignette: "Dark corners",
+    } satisfies Record<SliderName, string>,
   },
   boxes: {
     box: (n: number) => `Box ${n}. Arrow keys move it, Shift with the arrow keys changes its size, and Delete removes it.`,
@@ -316,11 +364,11 @@ export const T = {
     fill: {
       run: "Save the form", fixed: "Make the answers permanent", fixedHelp: "They become part of the page, and nobody can change them in a form reader.",
       none: "This PDF has no fields to fill in. It may only look like a form, or be a scan.", hint: "Type here, or click a field on the page.",
-      elsewhere: (pages: string) => `No fields on this page. There are some on ${/[,-]/.test(pages) ? "pages" : "page"} ${pages}.`, required: "Required",
+      elsewhere: (pages: string) => `No fields on this page. There are some on ${pagesBy(pages)}.`, required: "Required",
     },
     sign: {
       run: "Sign PDF", kind: "Your signature", draw: "Draw", type: "Type", picture: "Picture", pad: "Sign here with a mouse, a pen or a finger. You can also type your name instead.",
-      undo: "Undo", clear: "Clear", words: "Your name", style: "Style", styles: { flowing: "Flowing", formal: "Formal", plain: "Plain" },
+      clear: "Clear", words: "Your name", style: "Style", styles: { flowing: "Flowing", formal: "Formal", plain: "Plain" },
       clearPaper: "Make the paper clear", none: "Make your signature first.", nowhere: "Put your signature on a page.",
       placeHint: "Drag it to its place, or click anywhere on a page to add another one.", add: "Add to this page",
       visual: "This puts a picture of your signature on the page. It is not a digital signature with a certificate. Your signature is not saved.",
@@ -329,7 +377,7 @@ export const T = {
       run: "Redact PDF", hint: "Drag over anything you want to remove.", find: "Find words", findPlaceholder: "A name or a number", mark: "Mark",
       found: (n: number) => (n === 1 ? "1 place was marked." : `${n} places were marked.`),
       notFound: "Nothing was found. Scanned pages have no text to search, so draw a box there.",
-      count: (n: number, pages: string) => `${n === 1 ? "1 box" : `${n} boxes`} on ${/[,-]/.test(pages) ? "pages" : "page"} ${pages}`,
+      count: (n: number, pages: string) => `${counted(n, "box", "boxes")} on ${pagesBy(pages)}`,
       none: "Mark something to remove.",
       warning: "This cannot be undone. Pages with a box become pictures, so their text can no longer be selected. Details, bookmarks, attachments and form fields are removed too.",
       check: "What was under the boxes is gone from this file. Look through all pages, and keep your original somewhere safe.",
@@ -358,14 +406,14 @@ export const T = {
       nothing: "No text was found. Check the language, or try a sharper scan.",
       allText: "Every page has text already, so nothing had to be read.",
       skipped: (n: number) => (n === 1 ? "1 page already had text and was left as it was." : `${n} pages already had text and were left as they were.`),
-      unsure: (pages: string) => `The text was hard to read on ${/[,-]/.test(pages) ? "pages" : "page"} ${pages}, so check it for mistakes.`,
+      unsure: (pages: string) => `The text was hard to read on ${pagesBy(pages)}, so check it for mistakes.`,
     },
     comparePdf: {
       run: "Save report", name: "changes", order: "The first file is the older one. Move the files to swap them.",
       another: "Add a second PDF", anotherHelp: "Then you see what changed between the two.", two: "Compare two files at a time. Remove the others.",
       comparing: "Comparing the files…", same: "No differences were found.", next: "Next page with changes",
       found: (pages: number, removed: number, added: number) =>
-        `${pages === 1 ? "1 page differs" : `${pages} pages differ`}: ${removed} ${removed === 1 ? "word" : "words"} removed, ${added} added.`,
+        `${pages === 1 ? "1 page differs" : `${pages} pages differ`}: ${counted(removed, "word")} removed, ${added} added.`,
       looks: "Also compare how it looks", looksHelp: "Finds changed pictures, lines and colors.",
       older: "Older file", newer: "Newer file", notInOlder: "This page is new.", notInNewer: "This page was removed.",
       legend: { removed: "Removed text", added: "New text", looks: "Looks different" },
@@ -373,6 +421,8 @@ export const T = {
     fit: { run: "Make it fit", name: "documents" },
     blur: {
       run: "Blur", find: "Find faces", none: "Find faces, or drag over a part of a picture.",
+      looking: "Looking for faces…", auto: "Find faces by itself", way: "How to choose", boxes: "Boxes", brush: "Brush",
+      brushHint: "Paint over anything you want to hide.", soft: "Soft edge", opacity: "Opacity", opacityHelp: "Below 100%, what is under it can still be seen a little.",
       found: (n: number) => `${n === 1 ? "1 face was found." : `${n} faces were found.`} Check every picture, since some can be missed.`,
       notFound: "No faces were found. Drag over them yourself.", hint: "Drag over anything you want to hide. This happens on your device.",
       look: "Look", blur: "Blurred", pixels: "Squares", color: "Solid color", strength: "Strength", round: "Round shape",
@@ -380,9 +430,10 @@ export const T = {
     compressImage: { run: "Compress" },
     convert: { run: "Convert" },
     resize: {
-      run: "Resize", mode: "Resize by", pixels: "Pixels", percent: "Percent", preset: "Common sizes",
+      run: "Resize", mode: "Resize by", pixels: "Pixels", percent: "Percent", preset: "Common",
       width: "Width", height: "Height", scale: "Scale", lock: "Keep the proportions", enlarge: "Allow making small pictures larger",
-      presetHelp: "The picture keeps its shape and fits inside. To fill the size exactly, use Crop image.",
+      common: "Common", widths: "Common widths", fit: "If the shape is different",
+      fits: { inside: "Keep the shape, fit inside", cover: "Fill the size, cut the rest", pad: "Add clear sides", exact: "Stretch" },
       auto: "Automatic", missing: "Type a width or a height.",
     },
     cropImage: { run: "Crop" },
@@ -390,10 +441,13 @@ export const T = {
     round: { run: "Round corners", unit: "Measure in", px: "Pixels", percent: "Percent", all: "Radius", each: "Set each corner on its own", tl: "Top left", tr: "Top right", br: "Bottom right", bl: "Bottom left" },
     meme: { run: "Create meme", none: "Type some text first." },
     photo: {
-      run: "Save picture", part: "What to change", light: "Light and color", text: "Text", filter: "Filter", strength: "Strength of the filter",
-      filters: { none: "None", vivid: "Vivid", warm: "Warm", cool: "Cool", fade: "Faded", mono: "Black and white", noir: "Strong black and white", sepia: "Sepia" },
-      brightness: "Brightness", contrast: "Contrast", saturation: "Saturation", warmth: "Warmth", sharpness: "Sharpness", reset: "Undo all light and color changes",
+      run: "Save picture", part: "What to change", light: "Light and color", text: "Text",
     },
+    enhance: {
+      run: "Enhance", looking: "Looking at your photos…", amount: "Strength",
+      hint: "Each photo gets the light, contrast and color it needs. Drag the line on the photo to compare, and change anything below.",
+    },
+    erase: { run: "Save picture", hint: "Paint over what should go. It is filled in with what lies around it. Small things on an even background work best.", none: "Paint over something first." },
     favicon: {
       run: "Create icons", margin: "Room around the picture", color: "Icon color", filled: "Color behind every icon",
       colorHelp: "Phones need a color behind clear parts. The other icons stay clear, unless you turn on the switch.",
@@ -404,8 +458,7 @@ export const T = {
     cutout: {
       run: "Save picture", looking: "Looking for what to keep…", first: "The first time, about 10 MB are downloaded. Your picture stays here.",
       failed: "The background could not be found. You can still erase it yourself.",
-      hint: "Paint over what is wrong: erase what should go, or bring back what is missing.", brush: "Brush", erase: "Erase", keep: "Bring back", size: "Brush size", undoAll: "Undo all",
-      area: "Picture to paint on. Arrow keys move the brush, and Space paints.",
+      hint: "Paint over what is wrong: erase what should go, or bring back what is missing.", brush: "Brush", erase: "Erase", keep: "Bring back",
     },
     trace: {
       run: "Convert to SVG", colors: "Colors", colorsHelp: "Fewer colors make a cleaner drawing and a smaller file.",
@@ -420,7 +473,43 @@ export const T = {
     toExcel: {
       run: "Convert to Excel", view: "What to show", table: "Table", page: "Page", xlsx: "Excel (XLSX)", csv: "CSV, for any program", together: "All pages in one table",
       hint: "Rows and columns are found by the room between the words. This works best for simple tables, such as lists and bank statements.",
-      scan: "There is no text to read. If this is a scan, run it through OCR PDF first.", check: "Compare the table with the PDF before you rely on it.",
+      check: "Compare the table with the PDF before you rely on it.",
+    },
+    sizes: { run: (n: number) => `Make ${counted(n, "size")}`, none: "Choose at least one size.", fit: "If the picture is not square" },
+    square: { run: "Make square", runShape: "Change the shape", side: "Size" },
+    border: {
+      run: "Add border", style: "Style", styles: { thin: "Thin", wide: "Wide", dark: "Black", instant: "Instant photo", card: "Soft card" },
+      foot: "More room below", shadow: "Shadow",
+    },
+    splitImage: {
+      run: (n: number) => `Split into ${counted(n, "piece")}`, grids: "Common grids, across × down", columns: "Across", rows: "Down", shape: "Shape of each piece",
+      hint: "The pieces are numbered from the top left, row by row.", tooSmall: "This picture is too small for so many pieces.",
+    },
+    join: {
+      run: "Join pictures", name: "joined", direction: "Direction", down: "One below the other", across: "Side by side",
+      size: "Sizes", match: "Make them line up", keep: "Keep each size", align: "Alignment", aligns: { start: "Start", center: "Middle", end: "End" },
+      gap: "Room between them", edge: "Room around the edge too", radius: "Round corners", hint: "Drag the files in the list to change their order.",
+    },
+    collage: {
+      run: "Save collage", name: "collage", layout: "Layout", layoutName: (n: number, total: number) => `Layout ${n} of ${total}`,
+      gap: "Room between pictures", radius: "Round corners", zoom: "Zoom of the chosen picture", side: "Longest side",
+      cell: (name: string) => `${name}. Arrow keys move the picture inside its place.`,
+      hint: "Drag a picture to move it inside its place, or drop it on another one to swap them.", many: (n: number) => `A collage takes up to ${n} pictures. Remove some.`,
+    },
+    gif: {
+      run: "Create GIF", name: "animation", delay: "Seconds for each picture", loop: "Play again and again", order: "Order", forward: "Forward", both: "Forward and back",
+      side: "Longest side", fit: "Pictures of another shape", contain: "Show all of it", cover: "Fill the frame", play: "Play", pause: "Pause", hint: "Drag the files in the list to change their order.",
+    },
+    colors: {
+      run: "Save colors", name: "colors", palette: "Main colors", count: "How many", picked: "Your colors", none: "Click the picture to pick a color.", clear: "Clear",
+      format: "Write colors as", output: "Save as", outputs: { txt: "Text", css: "CSS variables", json: "JSON" }, area: "Picture to pick colors from. Arrow keys move the marker, and Space picks.",
+      copy: (color: string) => `Copy ${color}`,
+    },
+    resizePdf: { run: "Resize PDF", mode: "Resize by", size: "Page size", none: "Choose a new page size, or drag the handles." },
+    sheets: {
+      run: "Create sheets", order: "Order", orders: { normal: "One page after the other", booklet: "Booklet to fold", repeat: "The same page again and again" },
+      booklet: "Print it on both sides, flipped on the short edge, and fold the sheets in the middle.",
+      count: "Pages on each sheet", paper: "Paper", margin: "Margin", lines: "Lines around the pages",
     },
     metadata: { run: "Remove details", none: "No photo details were found in this file.", found: "This file has photo details, such as the camera, date or location." },
   },

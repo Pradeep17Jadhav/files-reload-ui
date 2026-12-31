@@ -1,32 +1,28 @@
 import { Text } from "uireload/components/text";
-import { ChoiceList, ChoiceRadios } from "../../components/fields";
-import { useSettings } from "../../components/hooks";
+import { ChoiceList, ChoiceRadios, choicesOf } from "../../components/fields";
+import { useKept, useSettings } from "../../components/hooks";
 import { PageSizeFields } from "../../components/pdf/PageSizeFields";
 import { PdfPreview } from "../../components/pdf/PdfPreview";
 import { usePageSizes, type PageOf } from "../../components/pdf/usePageSizes";
-import { filesKey, joinedName, totalSize, type ImageEntry } from "../../components/workspace/entries";
+import { filesKey, joinedName, pdfNamed, totalSize, type ImageEntry } from "../../components/workspace/entries";
 import { Workspace } from "../../components/workspace/Workspace";
-import type { PageLayout } from "../../engines/pdf/types";
 import { keyOf } from "../../lib/keyOf";
-import { picturePage } from "../../lib/pageSize";
-import { plainOrigin } from "../../lib/workFiles";
+import { picturePage, PLAIN_LAYOUT } from "../../lib/pageSize";
 import { T } from "../../text/en";
-import { runPdf, toSources } from "../../workers/clients";
+import { picturesToPdf } from "../../workers/clients";
 import type { RunOptions } from "../../workers/pool";
 import type { ToolProps } from "../registry";
 
 const t = T.tool.fromImages;
-const DEFAULTS: PageLayout = { paper: "a4", orientation: "auto", margin: 0, fit: "contain" };
 const pageOf = ({ work }: ImageEntry): PageOf => ({ id: work.id, page: 0 });
 
 export default function ImagesToPdf({ tool }: ToolProps) {
-  const [layout, set] = useSettings(tool.id, DEFAULTS);
+  const [layout, set] = useSettings(tool.id, PLAIN_LAYOUT);
   const sizes = usePageSizes();
   const settings = [layout, sizes.all];
-  const create = async (entries: ImageEntry[], run: RunOptions): Promise<Blob> => {
-    const { sources, transfer } = await toSources(entries.map(({ work }) => plainOrigin(work)));
-    return runPdf("fromImages", { sources, layout, resize: sizes.list(entries.map(pageOf)) }, { ...run, transfer, size: totalSize(entries) });
-  };
+  const once = useKept<Blob>(({ size }) => size);
+  const create = (entries: ImageEntry[], run: RunOptions): Promise<Blob> => once(keyOf([settings, filesKey(entries)]), () =>
+    picturesToPdf(entries.map(({ work }) => work), { layout, resize: sizes.list(entries.map(pageOf)) }, run));
   return (
     <Workspace<ImageEntry>
       tool={tool}
@@ -47,8 +43,7 @@ export default function ImagesToPdf({ tool }: ToolProps) {
       options={({ ready, active }) => (
         <>
           {ready.length > 1 && <Text size="sm" tone="muted">{T.pages.dragHint}</Text>}
-          <ChoiceList label={t.paper} value={layout.paper} onChange={(paper) => set({ paper })}
-            options={[{ value: "a4", label: T.paper.a4 }, { value: "letter", label: T.paper.letter }, { value: "image", label: T.paper.image }]} />
+          <ChoiceList label={t.paper} value={layout.paper} options={choicesOf(T.paper)} onChange={(paper) => set({ paper })} />
           {layout.paper !== "image" && (
             <>
               <ChoiceRadios label={t.orientation} value={layout.orientation} onChange={(orientation) => set({ orientation })}
@@ -67,7 +62,7 @@ export default function ImagesToPdf({ tool }: ToolProps) {
           />
         </>
       )}
-      all={async (entries, run) => [{ name: `${joinedName(entries, t.name)}.pdf`, blob: await create(entries, run), kind: "pdf" }]}
+      all={async (entries, run) => [pdfNamed(joinedName(entries, t.name), await create(entries, run))]}
     />
   );
 }

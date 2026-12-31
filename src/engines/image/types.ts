@@ -1,8 +1,10 @@
 import type { ImageKind } from "../../lib/fileType";
-import type { Anchor, Area, Quad } from "../../lib/geometry";
-import type { Adjustments } from "./adjust";
+import type { Anchor, Quad } from "../../lib/geometry";
+import type { Frame } from "./frame";
+import type { Hiding } from "./hide";
+import type { Adjustments } from "./look";
 import type { PaperLook } from "./paper";
-import type { Stroke } from "./stroke";
+import type { Line, Stroke } from "./stroke";
 import type { TextBox } from "./textBoxes";
 
 export type WriteFormat = "jpg" | "png" | "webp" | "avif" | "gif" | "bmp" | "tiff" | "ico" | "jxl";
@@ -28,22 +30,16 @@ export type Op =
       tiled: boolean;
       anchor: Anchor;
     }
-  | {
-      type: "blur";
-      areas: Area[];
-      /** Blurred, in large squares, or covered with a color. */
-      look: "blur" | "pixels" | "color";
-      /** 1 to 100. */
-      strength: number;
-      color: string;
-      round: boolean;
-    }
+  | ({ type: "blur" } & Hiding)
   /** Takes a sheet that was photographed at an angle, and lays it flat. */
   | { type: "straighten"; corners: Quad }
   | { type: "paper"; look: PaperLook }
   /** Takes the background away. Without a mask only the lines by hand count. */
   | { type: "cutout"; mask: Blob | null; strokes: Stroke[] }
   | ({ type: "adjust" } & Adjustments)
+  /** Fills what a line covers with what lies around it. */
+  | { type: "erase"; line: Line }
+  | ({ type: "frame" } & Frame)
   | { type: "texts"; texts: TextBox[] }
   /** Into the middle of a square, with empty room around it, as a part of the side. */
   | { type: "square"; size: number; margin: number; color: string | null }
@@ -65,16 +61,30 @@ export interface ImageOutput {
   icoSizes?: number[] | undefined;
   targetBytes?: number | undefined;
   allowSmaller?: boolean | undefined;
+  /** Written fast instead of small, for a picture that other tools go on with. */
+  fast?: boolean | undefined;
 }
 
-export interface ImageJob {
+/** A picture, and the edits that earlier steps made. They are always done on the original pixels. */
+export interface EditedSource {
   source: ImageSource;
+  before: Op[];
+}
+
+export interface ImageJob extends EditedSource {
   ops: Op[];
   output: ImageOutput;
   /** Writes the picture again even if nothing was edited, and keeps the original if that is smaller. */
   recompress?: boolean | undefined;
-  /** Works on a small copy, for a preview while options change. */
-  previewSize?: number | undefined;
+}
+
+/** A small picture of the edits, while options change. */
+export interface PreviewJob extends EditedSource {
+  ops: Op[];
+  /** Longest side of the copy that is worked on. */
+  side: number;
+  /** Stands for `source`, `before` and `side`, so that the copy can be used again. */
+  key: string;
 }
 
 export type ImageNote =

@@ -2,8 +2,9 @@ import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 import { best, SIDE, squares } from "../../src/engines/image/face";
 import { gifWriter, readGif } from "../../src/engines/image/gif";
-import { concat, hasMetadata, stripMetadata } from "../../src/engines/image/metadata";
+import { concat, hasMetadata, stripMetadata, withoutDetails } from "../../src/engines/image/metadata";
 import { readModel, runModel } from "../../src/engines/image/tflite";
+import { loadFile, once } from "../../src/engines/load";
 
 const text = (value: string) => new TextEncoder().encode(value);
 const box = (type: string, data: string) => {
@@ -21,6 +22,44 @@ test("details are cut out of a JPEG XL file, and the picture stays", () => {
   expect(clean).toEqual(concat([start, box("ftyp", "jxl "), box("jxlc", "picture")]));
   expect(hasMetadata(clean, "jxl")).toBe(false);
   expect(hasMetadata(Uint8Array.from([0xff, 0x0a, 1, 2]), "jxl")).toBe(false);
+});
+
+test("an AVIF file only stays as it is when it is known to have no details", () => {
+  const avif = (...boxes: Uint8Array[]) => concat([box("ftyp", "avif"), ...boxes, box("mdat", "picture")]);
+  const listed = (type: string, number = "nn") => box("meta", `....infe\u0002...${number}pp${type}`);
+  const clean = avif(listed("av01"));
+  expect(withoutDetails(clean, "avif")).toEqual(clean);
+  for (const file of [avif(listed("Exif")), avif(listed("mime", "nnnn")), avif(), avif(listed("av01"), box("moov", ""))]) {
+    expect(hasMetadata(file, "avif")).toBe(true);
+    expect(withoutDetails(file, "avif")).toBeNull();
+  }
+});
+
+test("a TIFF with a camera or a place in it says so, and is never kept as it is", () => {
+  const tiff = (tag: number) => {
+    const file = new Uint8Array(26);
+    const v = new DataView(file.buffer);
+    file.set(text("II*\0"));
+    v.setUint32(4, 8, true);
+    v.setUint16(8, 1, true);
+    v.setUint16(10, tag, true);
+    return file;
+  };
+  expect(hasMetadata(tiff(34853), "tiff")).toBe(true);
+  expect(hasMetadata(tiff(256), "tiff")).toBe(false);
+  expect(withoutDetails(tiff(256), "tiff")).toBeNull();
+});
+
+test("an engine starts once, and again after a failure", async () => {
+  let starts = 0;
+  const engine = once(async () => {
+    if (++starts === 1) throw new Error("no connection");
+    return starts;
+  });
+  await expect(engine()).rejects.toThrow("no connection");
+  expect(await Promise.all([engine(), engine()])).toEqual([2, 2]);
+  expect(await engine()).toBe(2);
+  await expect(loadFile("data:,abc").then((file) => file.byteLength)).resolves.toBe(3);
 });
 
 test("the face model runs, and sees nobody in an empty picture", () => {

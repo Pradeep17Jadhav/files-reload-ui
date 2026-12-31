@@ -1,18 +1,22 @@
-import { surface, type Surface } from "./canvas";
+import type { Size } from "../../lib/geometry";
+import { release, surface, type Surface } from "./canvas";
 
-/** A line by hand that corrects the cut-out. */
-export interface Stroke {
+/** A line that was drawn by hand. */
+export interface Line {
   /** Places from 0 to 1. */
   points: [x: number, y: number][];
   /** Its width, as a part of the width of the picture. */
   size: number;
+}
+
+/** A line that corrects the cut-out. */
+export interface Stroke extends Line {
   /** Brings a part back, or takes it away. */
   keep: boolean;
 }
 
 /** Draws a line by hand. Used for the picture and, while the line is being drawn, for the page. */
-export function drawStroke(ctx: OffscreenCanvasRenderingContext2D | CanvasRenderingContext2D, { points, size }: Stroke): void {
-  const { width, height } = ctx.canvas;
+export function drawLine(ctx: OffscreenCanvasRenderingContext2D | CanvasRenderingContext2D, { points, size }: Line, { width, height }: Size = ctx.canvas): void {
   ctx.lineWidth = Math.max(1, size * width);
   ctx.lineCap = ctx.lineJoin = "round";
   ctx.beginPath();
@@ -33,10 +37,11 @@ export async function cutOut(image: Surface, mask: Blob | null, strokes: readonl
   } else kept.ctx.fillRect(0, 0, width, height);
   for (const stroke of strokes) {
     kept.ctx.globalCompositeOperation = stroke.keep ? "source-over" : "destination-out";
-    drawStroke(kept.ctx, stroke);
+    drawLine(kept.ctx, stroke);
   }
   image.ctx.globalCompositeOperation = "destination-in";
   image.ctx.drawImage(kept.canvas, 0, 0);
   image.ctx.globalCompositeOperation = "source-over";
+  release(kept);
   return image;
 }

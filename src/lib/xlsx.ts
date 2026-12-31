@@ -1,5 +1,6 @@
 import { strToU8, zipSync } from "fflate";
 import { MIME } from "./fileType";
+import { countTo } from "./lists";
 import { numberIn } from "./table";
 
 export interface Sheet {
@@ -20,7 +21,9 @@ const escaped = (text: string) => text.replace(/[\u0000-\u0008\u000b\u000c\u000e
 export const columnName = (index: number): string => (index < 26 ? "" : columnName(Math.floor(index / 26) - 1)) + String.fromCharCode(65 + (index % 26));
 
 function sheetXml(rows: readonly string[][]): string {
-  const widths = (rows[0] ?? []).map((_, i) => Math.min(60, Math.max(8, ...rows.map((row) => (row[i]?.length ?? 0) + 2))));
+  // Tables of several pages can be in one sheet, and each has its own number of columns.
+  const columnCount = rows.reduce((most, row) => Math.max(most, row.length), 0);
+  const widths = countTo(columnCount).map((i) => Math.min(60, rows.reduce((most, row) => Math.max(most, (row[i]?.length ?? 0) + 2), 8)));
   const cells = rows.map((row, r) => `<row r="${r + 1}">${row.map((text, c) => {
     if (!text) return "";
     const at = `${columnName(c)}${r + 1}`;

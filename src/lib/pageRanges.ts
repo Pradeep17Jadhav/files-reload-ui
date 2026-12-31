@@ -1,3 +1,5 @@
+import { countTo } from "./lists";
+
 /** One group of pages for each part between commas, counted from 0. `null` when the text makes no sense. */
 export function parseRanges(text: string, pageCount: number): number[][] | null {
   const parts = text.split(/[,;]/).map((part) => part.trim()).filter(Boolean);
@@ -45,10 +47,5 @@ export function formatPages(pages: Iterable<number>): string {
   return out.join(", ");
 }
 
-export function chunkPages(pageCount: number, size: number): number[][] {
-  const groups: number[][] = [];
-  for (let from = 0; from < pageCount; from += size) {
-    groups.push(Array.from({ length: Math.min(size, pageCount - from) }, (_, i) => from + i));
-  }
-  return groups;
-}
+export const chunkPages = (pageCount: number, size: number): number[][] =>
+  countTo(Math.ceil(pageCount / size)).map((group) => countTo(pageCount).slice(group * size, (group + 1) * size));

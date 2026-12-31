@@ -18,6 +18,7 @@ import { keyOf } from "../../lib/keyOf";
 import { formatPages } from "../../lib/pageRanges";
 import { T } from "../../text/en";
 import { runPdf, type PdfPictures } from "../../workers/clients";
+import type { RunOptions } from "../../workers/pool";
 import type { ToolProps } from "../registry";
 
 const t = T.tool.fill;
@@ -33,7 +34,7 @@ export default function FillPdf({ tool }: ToolProps) {
   const answersOf = (entry: PdfEntry): FormAnswers => ({ ...Object.fromEntries((form.of(entry) ?? []).map(({ name, value }) => [name, value])), ...edits.of(entry) });
   const pageOf = (entry: PdfEntry) => page.of(entry) ?? form.of(entry)?.[0]?.places[0]?.page ?? 0;
   const set = (entry: PdfEntry, name: string, value: FormField["value"]) => edits.set(entry, (now) => ({ ...now, [name]: value }));
-  const fill = (entry: PdfEntry, permanent: boolean, run: Parameters<typeof runPdf>[2]) =>
+  const fill = (entry: PdfEntry, permanent: boolean, run: RunOptions) =>
     runPdf("fill", { file: entry.work.file, answers: answersOf(entry), fixed: permanent }, run);
 
   /** A click on the page goes to the field beside it, or sets it when there is nothing to type. */
@@ -53,19 +54,17 @@ export default function FillPdf({ tool }: ToolProps) {
       settings={[edits.all, fixed]}
       blocked={({ active }) => form.problem(active) ?? (form.of(active)?.length ? null : t.none)}
       make={(entry, run) => fill(entry, fixed, run)}
+      background={form.background}
       stage={({ active }) => {
         const { sizes } = active.pdf;
         const fields = form.of(active) ?? [];
         const answers = answersOf(active);
         const changed = fields.some(({ name, value }) => keyOf(answers[name]) !== keyOf(value));
         return (
-          <>
-            {form.reader(active)}
-            {/* Never permanent here, so that the fields stay where they are. */}
-            <PdfPreview start={{ file: active.work.file, sizes }} previewKey={keyOf(answers)} page={pageOf(active)} onPage={(next) => page.set(active, next)}
-              make={changed ? async (run) => (await fill(active, false, run)).blob : null}
-              work={(pictures, shown) => <FormPage pictures={pictures} page={shown} size={sizes[shown]!} fields={fields} onPress={(field, option) => press(active, field, option)} />} />
-          </>
+          // Never permanent here, so that the fields stay where they are.
+          <PdfPreview start={{ file: active.work.file, sizes }} previewKey={keyOf(answers)} page={pageOf(active)} onPage={(next) => page.set(active, next)}
+            make={changed ? async (run) => (await fill(active, false, run)).blob : null}
+            work={(pictures, shown) => <FormPage pictures={pictures} page={shown} size={sizes[shown]!} fields={fields} onPress={(field, option) => press(active, field, option)} />} />
         );
       }}
       options={({ active }) => {

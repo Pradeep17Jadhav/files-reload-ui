@@ -22,8 +22,17 @@ import { T } from "../../text/en";
 import { toolPath, toolsFor, type ToolMeta } from "../../tools/registry";
 import { makeZip } from "../../workers/clients";
 import { useBlobUrl } from "../hooks";
-import { makeWorkFile } from "../../lib/workFiles";
+import { makeWorkFile, plainOrigin, type WorkFile } from "../../lib/workFiles";
 import type { OutFile } from "./entries";
+
+/** What was downloaded. It stays known when a person goes back to the options and returns. */
+const saved = new WeakSet<OutFile>();
+
+/** What people often do next, in this order. The first few that fit are one press away, and the others are in a menu. */
+const NEXT = [
+  "crop-image", "resize-image", "compress-image", "round-corners", "convert-image", "images-to-pdf",
+  "compress-pdf", "merge-pdf", "rearrange-pdf", "sign-pdf", "protect-pdf",
+];
 
 /** How many are listed at first. */
 const STEP = 24;
@@ -45,14 +54,14 @@ export function Results({ tool, files, failed, stale, tabs, picked, onPick, sect
   const [zipping, setZipping] = useState(false);
   const [zipFailed, setZipFailed] = useState(false);
   const [open, setOpen] = useState(false);
-  const saved = useRef(new Set<OutFile>());
+  const [going, setGoing] = useState(false);
   const anchor = useRef<HTMLButtonElement>(null);
   const names = uniqueNames(files.map((file) => file.name));
 
   const save = (file: OutFile, name: string) => {
     download(file.blob, name);
-    saved.current.add(file);
-    if (saved.current.size === files.length) setUnsaved(false);
+    saved.add(file);
+    if (files.every((each) => saved.has(each))) setUnsaved(false);
   };
   const downloadAll = async () => {
     setZipping(true);
@@ -69,13 +78,18 @@ export function Results({ tool, files, failed, stale, tabs, picked, onPick, sect
   // A protected result cannot be opened by the others, and a good file is of no use to a tool for locked or damaged ones.
   const kinds = files.map(({ kind }) => kind);
   const next = tool.locks || !kinds.every(isInput) ? [] : toolsFor(kinds.map(groupOf)).filter((other) => other !== tool && !other.takes);
-  const go = (id: string) => {
+  const go = async (id: string) => {
     const target = next.find((other) => other.id === id);
-    if (!target) return;
-    handOver(files.map(({ blob, kind, origin }, i) => ({ ...makeWorkFile(names[i]!, blob, kind as InputKind), ...(origin ? { origin } : {}) })));
+    if (!target || going) return;
+    setGoing(true);
+    const works: WorkFile[] = [];
+    // One after the other, since a large picture takes much memory while it is written.
+    for (const [i, file] of files.entries()) works.push(await workOf(file, names[i]!));
+    handOver(works);
     setUnsaved(false);
     navigate(toolPath(target));
   };
+  const soon = NEXT.flatMap((id) => next.filter((other) => other.id === id)).slice(0, 3);
   const single = files.length === 1;
 
   return (
@@ -98,8 +112,12 @@ export function Results({ tool, files, failed, stale, tabs, picked, onPick, sect
           )}
           {next.length > 0 && (
             <>
-              <Button ref={anchor} fullWidth endIcon={<ArrowRight />} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>{T.results.continue}</Button>
-              <Menu label={T.results.continue} anchor={anchor} align="end" open={open} onOpenChange={setOpen} onAction={go}
+              <Text as="h3" size="sm" weight="medium">{T.results.continue}</Text>
+              <Stack direction="row" wrap spacing={0.75} className="next-tools">
+                {soon.map((other) => <Button key={other.id} size="sm" startIcon={other.icon} disabled={going} onClick={() => void go(other.id)}>{other.name}</Button>)}
+                <Button ref={anchor} size="sm" disabled={going} endIcon={<ArrowRight />} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>{T.results.more}</Button>
+              </Stack>
+              <Menu label={T.results.continue} anchor={anchor} align="end" open={open} onOpenChange={setOpen} onAction={(id) => void go(id)}
                 items={next.map((other) => ({ id: other.id, label: other.name, icon: other.icon }))} />
             </>
           )}
@@ -119,6 +137,15 @@ export function Results({ tool, files, failed, stale, tabs, picked, onPick, sect
       </Stack>
     </Tile>
   );
+}
+
+/** A result as a file for the next tool, with the best pixels there are. */
+async function workOf({ blob, kind, origin, lossless }: OutFile, name: string): Promise<WorkFile> {
+  const work = makeWorkFile(name, blob, kind as InputKind);
+  if (origin) return { ...work, origin };
+  // Without memory for that, the file as it was saved will do.
+  const best = await lossless?.().catch(() => null);
+  return best ? { ...work, origin: plainOrigin(makeWorkFile(name, best, "png")) } : work;
 }
 
 interface ResultProps {

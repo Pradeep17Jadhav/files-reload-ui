@@ -1,13 +1,15 @@
 import type { ImageKind } from "../../lib/fileType";
+import { sum } from "../../lib/numbers";
 
 /** Reading, removing and adding EXIF without touching the picture itself. */
 
 const text = (b: Uint8Array, at: number, length: number) => String.fromCharCode(...b.subarray(at, at + length));
 const bytesOf = (s: string) => Uint8Array.from(s, (c) => c.charCodeAt(0));
+const latin1 = (b: Uint8Array) => new TextDecoder("latin1").decode(b);
 const view = (b: Uint8Array) => new DataView(b.buffer, b.byteOffset, b.byteLength);
 
 export function concat(parts: readonly Uint8Array[]): Uint8Array<ArrayBuffer> {
-  const out = new Uint8Array(parts.reduce((sum, part) => sum + part.length, 0));
+  const out = new Uint8Array(sum(parts.map(({ length }) => length)));
   let at = 0;
   for (const part of parts) {
     out.set(part, at);
@@ -60,10 +62,9 @@ function webpPieces(b: Uint8Array): Piece[] {
   return pieces;
 }
 
-/** The boxes of a JPEG XL file. One without them has nothing but the picture. */
-function jxlPieces(b: Uint8Array): Piece[] {
+/** The outer boxes of a JPEG XL, AVIF or HEIC file. A JPEG XL without them has nothing but the picture. */
+function boxPieces(b: Uint8Array): Piece[] {
   const pieces: Piece[] = [];
-  if (b[0] === 0xff) return pieces;
   const v = view(b);
   for (let at = 0; at + 8 <= b.length; ) {
     const size = v.getUint32(at);
@@ -75,8 +76,16 @@ function jxlPieces(b: Uint8Array): Piece[] {
   }
   return pieces;
 }
+
+/** What holds the details in each format. */
+const isPngDetail = ({ type }: Piece) => /^(eXIf|tEXt|zTXt|iTXt|tIME)$/.test(type);
+const isWebpDetail = ({ type }: Piece) => type === "EXIF" || type === "XMP ";
 /** Details, packed details, and what is needed to turn it back into the JPEG it was, with the details of that. */
 const isJxlDetail = ({ type }: Piece) => /^(Exif|xml |jumb|brob|jbrd)$/.test(type);
+/** AVIF and HEIC files list what is inside by type. The number of each thing before its type takes 2 or 4 bytes. */
+const listsDetail = (list: Uint8Array) => /infe.{8}(?:..)?(Exif|mime)/s.test(latin1(list));
+/** Date, camera, author, XMP, IPTC, copyright, Photoshop, EXIF and GPS. */
+const TIFF_DETAILS = new Set([271, 272, 306, 315, 700, 33723, 33432, 34377, 34665, 34853]);
 
 const isJpegExif = (b: Uint8Array, p: Piece) => p.type === "e1" && text(b, p.dataStart, 4) === "Exif";
 
@@ -99,20 +108,17 @@ export function readExif(b: Uint8Array, kind: ImageKind): Uint8Array | null {
   return null;
 }
 
-function orientationAt(tiff: Uint8Array): { at: number; little: boolean } | null {
-  if (tiff.length < 14) return null;
+/** The entries of the first list in a TIFF block, with the place of each value. */
+function tiffEntries(tiff: Uint8Array): { tag: number; at: number; little: boolean }[] {
+  if (tiff.length < 14) return [];
   const little = tiff[0] === 0x49;
   const v = view(tiff);
-  const ifd = v.getUint32(4, little);
-  if (ifd + 2 > tiff.length) return null;
-  const count = v.getUint16(ifd, little);
-  for (let i = 0; i < count; i++) {
-    const at = ifd + 2 + i * 12;
-    if (at + 12 > tiff.length) return null;
-    if (v.getUint16(at, little) === 0x0112) return { at: at + 8, little };
-  }
-  return null;
+  const start = v.getUint32(4, little) + 2;
+  if (start > tiff.length) return [];
+  const count = Math.min(v.getUint16(start - 2, little), Math.floor((tiff.length - start) / 12));
+  return Array.from({ length: count }, (_, i) => ({ tag: v.getUint16(start + i * 12, little), at: start + i * 12 + 8, little }));
 }
+const orientationAt = (tiff: Uint8Array) => tiffEntries(tiff).find(({ tag }) => tag === 0x0112);
 
 export function readOrientation(tiff: Uint8Array | null): number {
   const found = tiff && orientationAt(tiff);
@@ -213,8 +219,12 @@ export function addExif(
   return concat([b]);
 }
 
-/** Formats whose metadata can be cut out while the picture stays bit for bit the same. */
-export const stripsWithoutLoss = (kind: ImageKind): boolean => kind === "jpg" || kind === "png" || kind === "webp" || kind === "jxl";
+/** The same file without its details, or `null` when they only go by writing the picture again. */
+export function withoutDetails(b: Uint8Array, kind: ImageKind): Uint8Array<ArrayBuffer> | null {
+  if (kind === "jpg" || kind === "png" || kind === "webp" || kind === "jxl") return stripMetadata(b, kind);
+  // A TIFF can hold them in more places than those we look at.
+  return kind === "tiff" || hasMetadata(b, kind) ? null : concat([b]);
+}
 
 /** Removes camera, location and text data. Keeps the color profile and which way is up, since both change the look. */
 export function stripMetadata(b: Uint8Array, kind: ImageKind): Uint8Array<ArrayBuffer> {
@@ -234,15 +244,14 @@ export function stripMetadata(b: Uint8Array, kind: ImageKind): Uint8Array<ArrayB
     ]);
   }
   if (kind === "png") {
-    const drop = new Set(["eXIf", "tEXt", "zTXt", "iTXt", "tIME"]);
-    return concat([b.subarray(0, 8), ...pngPieces(b).filter((p) => !drop.has(p.type)).map((p) => b.subarray(p.start, p.end))]);
+    return concat([b.subarray(0, 8), ...pngPieces(b).filter((p) => !isPngDetail(p)).map((p) => b.subarray(p.start, p.end))]);
   }
   if (kind === "webp") {
-    const chunks = webpPieces(b).filter((p) => p.type !== "EXIF" && p.type !== "XMP ").map((p) => b.slice(p.start, p.end));
+    const chunks = webpPieces(b).filter((p) => !isWebpDetail(p)).map((p) => b.slice(p.start, p.end));
     for (const chunk of chunks) if (text(chunk, 0, 4) === "VP8X") chunk[8]! &= ~0x0c;
     return webpFile(chunks);
   }
-  if (kind === "jxl" && hasMetadata(b, kind)) return concat(jxlPieces(b).filter((p) => !isJxlDetail(p)).map((p) => b.subarray(p.start, p.end)));
+  if (kind === "jxl" && hasMetadata(b, kind)) return concat(boxPieces(b).filter((p) => !isJxlDetail(p)).map((p) => b.subarray(p.start, p.end)));
   return concat([b]);
 }
 
@@ -264,22 +273,27 @@ export function hasMetadata(b: Uint8Array, kind: ImageKind): boolean {
   if (kind === "jpg") {
     return jpegPieces(b).pieces.some((p) => p.type === "e1" || p.type === "ed" || p.type === "fe");
   }
-  if (kind === "png") return pngPieces(b).some((p) => /^(eXIf|tEXt|zTXt|iTXt|tIME)$/.test(p.type));
-  if (kind === "webp") return webpPieces(b).some((p) => p.type === "EXIF" || p.type === "XMP ");
-  if (kind === "jxl") return jxlPieces(b).some(isJxlDetail);
-  // Listed by type in the part before the pixels.
-  if (kind === "heic") return /infe.{8}(Exif|mime)/s.test(latin1(b.subarray(0, HEIC_HEAD)));
+  if (kind === "png") return pngPieces(b).some(isPngDetail);
+  if (kind === "webp") return webpPieces(b).some(isWebpDetail);
+  if (kind === "jxl") return boxPieces(b).some(isJxlDetail);
+  if (kind === "tiff") return tiffEntries(b).some(({ tag }) => TIFF_DETAILS.has(tag));
+  if (kind === "heic") return listsDetail(b.subarray(0, HEIC_HEAD));
+  if (kind === "avif") {
+    const boxes = boxPieces(b);
+    const list = boxes.find(({ type }) => type === "meta");
+    // Without a list, or with a film beside it, nobody can tell. Then it counts as having them.
+    return !list || boxes.some(({ type }) => type === "moov") || listsDetail(b.subarray(list.start, list.end));
+  }
   // Every camera writes its name and the date into these.
   return kind === "raw";
 }
 
 /** The description of a HEIC file is at its start, and much smaller than this. */
 const HEIC_HEAD = 300_000;
-const latin1 = (b: Uint8Array) => new TextDecoder("latin1").decode(b);
 
 /** More color or depth than the 8-bit sRGB that a canvas keeps. */
 export function isWideColor(b: Uint8Array, kind: ImageKind): boolean {
-  const wideName = (part: Uint8Array) => /P3|Adobe RGB|ProPhoto|Rec\.? ?2020|BT\.? ?2020/i.test(new TextDecoder("latin1").decode(part).replaceAll("\0", ""));
+  const wideName = (part: Uint8Array) => /P3|Adobe RGB|ProPhoto|Rec\.? ?2020|BT\.? ?2020/i.test(latin1(part).replaceAll("\0", ""));
   if (kind === "heic") {
     const head = latin1(b.subarray(0, HEIC_HEAD));
     const profile = /colr(?:prof|rICC)/.exec(head);

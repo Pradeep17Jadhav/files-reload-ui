@@ -4,22 +4,37 @@ import { Button } from "uireload/components/button";
 import { Switch } from "uireload/components/switch";
 import { Text } from "uireload/components/text";
 import { BoxButtons } from "../../components/BoxButtons";
-import { areasOf, newBoxId, type Box } from "../../components/BoxEditor";
-import { ChoiceRadios, ColorField, SliderField } from "../../components/fields";
-import { useFileState, useRestart, useSettings } from "../../components/hooks";
+import { newBoxId } from "../../components/BoxEditor";
+import { ChoiceButtons, ChoiceRadios, ColorField, SliderField } from "../../components/fields";
+import { useFileState, useSettings } from "../../components/hooks";
 import { EditedBoxes } from "../../components/image/EditedBoxes";
+import { EditedBrush } from "../../components/image/EditedBrush";
 import { ImageTool } from "../../components/image/ImageTool";
+import { Task } from "../../components/Task";
+import { UndoButtons } from "../../components/UndoButtons";
+import { useBoxes } from "../../components/useBoxes";
 import type { ImageEntry } from "../../components/workspace/entries";
+import type { Hiding } from "../../engines/image/hide";
+import type { Line } from "../../engines/image/stroke";
 import type { Op } from "../../engines/image/types";
-import { isAbort } from "../../lib/errors";
 import type { Area } from "../../lib/geometry";
 import { sum } from "../../lib/numbers";
+import { pictureKey } from "../../lib/workFiles";
 import { T } from "../../text/en";
 import { findFaces } from "../../workers/clients";
 import type { ToolProps } from "../registry";
 
 const t = T.tool.blur;
-type Look = "blur" | "pixels" | "color";
+
+interface Settings extends Omit<Hiding, "areas" | "lines"> {
+  /** Looks for faces as soon as a picture comes. */
+  auto: boolean;
+  brush: number;
+}
+const DEFAULTS: Settings = { look: "blur", strength: 60, color: "#000000", round: true, soft: 20, opacity: 100, auto: true, brush: 8 };
+
+/** How the search for faces went on one picture. `new` and `asked` still wait for it. */
+type Search = "new" | "asked" | "failed" | { count: number };
 
 /** Whether the middle of a face lies in a box. */
 const holds = (box: Area, face: Area) => {
@@ -28,28 +43,25 @@ const holds = (box: Area, face: Area) => {
 };
 
 export default function BlurFaces({ tool }: ToolProps) {
-  const [settings, set] = useSettings(tool.id, { look: "blur" as Look, strength: 60, color: "#000000", round: true });
-  const boxes = useFileState<Box[]>(() => []);
-  const [selected, setSelected] = useState<number | null>(null);
-  const [search, setSearch] = useState<"busy" | "failed" | { found: number } | null>(null);
-  const restart = useRestart();
-  const opsFor = (entry: ImageEntry): Op[] => (boxes.of(entry).length ? [{ type: "blur", areas: areasOf(boxes.of(entry)), ...settings }] : []);
+  const [{ auto, brush, ...hiding }, set] = useSettings(tool.id, DEFAULTS);
+  const [way, setWay] = useState<"boxes" | "brush">("boxes");
+  const boxes = useBoxes();
+  const lines = useFileState<Line[]>(() => []);
+  const searches = useFileState<Search>(() => "new");
+  const opsFor = (entry: ImageEntry): Op[] =>
+    (boxes.of(entry).length || lines.of(entry).length ? [{ type: "blur", areas: boxes.areas(entry), lines: lines.of(entry), ...hiding }] : []);
+  const looks = (entry: ImageEntry) => searches.of(entry) === "asked" || (auto && searches.of(entry) === "new");
 
-  const find = async (entries: ImageEntry[]) => {
-    const signal = restart();
-    setSearch("busy");
-    try {
-      const counts = await Promise.all(entries.map(async (entry) => {
-        const faces = await findFaces(entry.work, { signal });
+  const search = (entry: ImageEntry) => (
+    <Task key={pictureKey(entry.work)} run={(run) => findFaces(entry.work, run)}
+      onAnswer={(answer) => {
+        if ("error" in answer) return searches.set(entry, () => "failed");
+        const faces = answer.value;
         // Faces that have a box from before keep it.
         boxes.set(entry, (now) => [...now, ...faces.filter((face) => !now.some((box) => holds(box, face))).map((face) => ({ ...face, id: newBoxId() }))]);
-        return faces.length;
-      }));
-      setSearch({ found: sum(counts) });
-    } catch (error) {
-      if (!isAbort(error)) setSearch("failed");
-    }
-  };
+        searches.set(entry, () => ({ count: faces.length }));
+      }} />
+  );
 
   return (
     <ImageTool
@@ -58,32 +70,50 @@ export default function BlurFaces({ tool }: ToolProps) {
       suffix="blurred"
       preview="edit"
       ops={opsFor}
-      settings={[settings, boxes.all]}
-      blocked={({ ready }) => (ready.some((entry) => boxes.of(entry).length) ? null : t.none)}
-      stage={({ active }) => (
-        <EditedBoxes draw look={settings.round ? "round" : "outline"} entry={active} ops={opsFor(active)}
-          boxes={boxes.of(active)} onBoxes={(next) => boxes.set(active, next)} selected={selected} onSelect={setSelected} />
-      )}
+      settings={[hiding, boxes.all, lines.all]}
+      background={({ ready }) => ready.map((entry) => looks(entry) && search(entry))}
+      blocked={({ ready }) => (ready.some(looks) ? t.looking : ready.some((entry) => opsFor(entry).length) ? null : t.none)}
+      stage={({ active }) => (way === "brush"
+        ? <EditedBrush entry={active} ops={opsFor(active)} size={brush} onLine={(line) => lines.set(active, (now) => [...now, line])} />
+        : <EditedBoxes draw look={hiding.round ? "round" : "outline"} entry={active} ops={opsFor(active)} {...boxes.editing(active)} />)}
       options={({ ready, active }) => (
         <>
-          <Button fullWidth variant="outline" tone="primary" loading={search === "busy"} onClick={() => void find(ready)}>{t.find}</Button>
-          {search === "failed" && <Alert size="sm" tone="danger">{T.errors.internal}</Alert>}
-          {search && typeof search === "object" && <Alert size="sm" tone={search.found ? "success" : "warning"}>{search.found ? t.found(search.found) : t.notFound}</Alert>}
-          <Text size="sm" tone="muted">{t.hint}</Text>
-          <BoxButtons boxes={boxes.of(active)} selected={selected} onBoxes={(next) => boxes.set(active, next)} onSelect={setSelected}
-            onAdd={() => {
-              const id = newBoxId();
-              boxes.set(active, (now) => [...now, { id, x: 0.35, y: 0.35, width: 0.3, height: 0.3 }]);
-              setSelected(id);
-            }} />
-          <ChoiceRadios look="row" label={t.look} value={settings.look} onChange={(look) => set({ look })}
+          <Button fullWidth variant="outline" tone="primary" loading={ready.some(looks)} onClick={() => { for (const entry of ready) searches.set(entry, () => "asked"); }}>{t.find}</Button>
+          <Found searches={ready.map((entry) => searches.of(entry))} />
+          <Switch label={t.auto} checked={auto} onCheckedChange={(next) => set({ auto: next })} />
+          <ChoiceButtons label={t.way} value={way} onChange={setWay} options={[{ value: "boxes", label: t.boxes }, { value: "brush", label: t.brush }]} />
+          {way === "brush" ? (
+            <>
+              <Text size="sm" tone="muted">{t.brushHint}</Text>
+              <SliderField label={T.brush.size} min={1} max={25} unit="%" value={brush} onChange={(next) => set({ brush: next })} />
+              <UndoButtons items={lines.of(active)} onItems={(next) => lines.set(active, () => next)} clearLabel={T.brush.undoAll} />
+            </>
+          ) : (
+            <>
+              <Text size="sm" tone="muted">{t.hint}</Text>
+              <BoxButtons {...boxes.editing(active)} onAdd={() => boxes.add(active, { x: 0.35, y: 0.35, width: 0.3, height: 0.3 })} />
+              <Switch label={t.round} checked={hiding.round} onCheckedChange={(round) => set({ round })} />
+            </>
+          )}
+          <ChoiceRadios look="row" label={t.look} value={hiding.look} onChange={(look) => set({ look })}
             options={[{ value: "blur", label: t.blur }, { value: "pixels", label: t.pixels }, { value: "color", label: t.color }]} />
-          {settings.look === "color"
-            ? <ColorField value={settings.color} onChange={(color) => set({ color })} />
-            : <SliderField label={t.strength} min={1} max={100} value={settings.strength} onChange={(strength) => set({ strength })} />}
-          <Switch label={t.round} checked={settings.round} onCheckedChange={(round) => set({ round })} />
+          {hiding.look === "color"
+            ? <ColorField value={hiding.color} onChange={(color) => set({ color })} />
+            : <SliderField label={t.strength} min={1} max={100} value={hiding.strength} onChange={(strength) => set({ strength })} />}
+          <SliderField label={t.soft} min={0} max={100} value={hiding.soft} onChange={(soft) => set({ soft })} />
+          <SliderField label={t.opacity} min={10} max={100} unit="%" value={hiding.opacity} onChange={(opacity) => set({ opacity })}
+            {...(hiding.opacity < 100 ? { helperText: t.opacityHelp } : {})} />
         </>
       )}
     />
   );
+}
+
+/** What came out of the search on all pictures. */
+function Found({ searches }: { searches: readonly Search[] }) {
+  if (searches.includes("failed")) return <Alert size="sm" tone="danger">{T.errors.internal}</Alert>;
+  const done = searches.filter((search) => typeof search === "object");
+  if (!done.length || done.length < searches.length) return null;
+  const count = sum(done.map((search) => search.count));
+  return <Alert size="sm" tone={count ? "success" : "warning"}>{count ? t.found(count) : t.notFound}</Alert>;
 }

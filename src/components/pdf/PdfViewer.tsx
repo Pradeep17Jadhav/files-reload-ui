@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Button } from "uireload/components/button";
-import { Pagination } from "uireload/components/pagination";
 import { Spinner } from "uireload/components/spinner";
 import { Stack } from "uireload/components/stack";
 import { Text } from "uireload/components/text";
@@ -13,6 +12,7 @@ import type { PdfPictures } from "../../workers/clients";
 import { LargePicture } from "../LargePicture";
 import { MoveButtons } from "../MoveButtons";
 import { Sortable } from "../Sortable";
+import { Pager } from "../Stage";
 import { PagePicture, PageTile } from "./PageGrid";
 import { usePictures } from "./usePagePicture";
 
@@ -77,7 +77,7 @@ export function PdfViewer({ file, sizes, page, onPage, order, onOrder, work, bus
       )}
       <Stack as="figcaption" direction="row" wrap spacing={1.5} alignItems="center" justifyContent="center">
         {note}
-        {sizes.length > 1 && <Pagination size="sm" pageCount={sizes.length} layout="compact" page={now} onPageChange={go} />}
+        {sizes.length > 1 && <Pager count={sizes.length} page={now} onPage={go} />}
         {onOrder && sizes.length > 1 && (
           <span>
             <MoveButtons name={T.pages.page(now + 1)} index={now} count={sizes.length} onMove={(to) => { onOrder(moveItem(countTo(sizes.length), now, to)); go(to); }} />

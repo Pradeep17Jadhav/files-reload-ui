@@ -1,6 +1,9 @@
 # FilesReload
 
-PDF and image tools that run wholly in the browser. Files are never uploaded.
+**Private PDF and image tools. Your files never leave your device.**
+
+All work happens in the browser. There is no upload, no account, no tracking, and no server that receives or stores files. The browser tests fail
+on any request that is not a plain GET to the site itself, and a Content Security Policy blocks connections to every other address.
 
 | Command | What it does |
 | --- | --- |
@@ -13,7 +16,7 @@ PDF and image tools that run wholly in the browser. Files are never uploaded.
 
 ## Where things are
 
-- `src/tools/registry.tsx` lists all tools. The home page, search, menus and "Continue with another tool" come from it.
+- `src/tools/registry.tsx` lists all tools. The home page, search, menus and "Go on with this result" come from it.
 - `src/tools/<name>/` is the page of one tool. It is mostly its options.
 - `src/components/workspace/` is what every tool page shares: files, progress, cancel, results. `ImageTool`, `PdfTool` and
   `JoinTool` build on it, and a tool is made from one of them.

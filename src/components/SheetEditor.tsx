@@ -3,6 +3,7 @@ import { isConvex, type Quad, type Spot } from "../lib/geometry";
 import { clamp } from "../lib/numbers";
 import { T } from "../text/en";
 import { PictureFrame, useFramePoint } from "./PictureFrame";
+import { arrowStep, isMainPress } from "./pointer";
 
 interface Props {
   src: string | undefined;
@@ -12,8 +13,6 @@ interface Props {
   onChange(corners: Quad): void;
 }
 
-const STEP = 0.005;
-const ARROWS: Record<string, [dx: number, dy: number]> = { ArrowLeft: [-STEP, 0], ArrowRight: [STEP, 0], ArrowUp: [0, -STEP], ArrowDown: [0, STEP] };
 const pointsOf = (corners: Quad) => corners.map(({ x, y }) => `${x * 100},${y * 100}`);
 
 /** The four corners of a sheet in a photo, each to drag on its own. */
@@ -26,16 +25,14 @@ export function SheetEditor({ src, imageRatio, corners, onChange }: Props) {
     if (isConvex(next)) onChange(next);
   };
   const down = (event: PointerEvent<HTMLElement>, corner: number) => {
+    if (!isMainPress(event)) return;
     event.currentTarget.setPointerCapture(event.pointerId);
     const { x, y } = pointAt(event);
     drag.current = { corner, dx: corners[corner]!.x - x, dy: corners[corner]!.y - y };
   };
   const key = (event: KeyboardEvent, corner: number) => {
-    const arrow = ARROWS[event.key];
-    if (!arrow) return;
-    event.preventDefault();
-    const by = event.shiftKey ? 5 : 1;
-    move(corner, { x: corners[corner]!.x + arrow[0] * by, y: corners[corner]!.y + arrow[1] * by });
+    const step = arrowStep(event, event.shiftKey ? 0.025 : 0.005);
+    if (step) move(corner, { x: corners[corner]!.x + step[0], y: corners[corner]!.y + step[1] });
   };
   const points = pointsOf(corners);
   return (

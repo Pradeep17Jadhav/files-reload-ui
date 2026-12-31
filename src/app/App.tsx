@@ -6,12 +6,12 @@ import { Navbar } from "uireload/components/navbar";
 import { PageFooter } from "uireload/components/page-footer";
 import { Stack } from "uireload/components/stack";
 import { ThemeSwitch } from "uireload/components/theme-switch";
-import { Text } from "uireload/components/text";
 import { T } from "../text/en";
 import { TOOLS, toolPath } from "../tools/registry";
 import { Logo } from "./Logo";
 import { loadPage, RouterLink, setNavigator, type LoadedPage } from "./router";
 import { hasUnsaved, setUnsaved } from "./session";
+import { MessagePage } from "./TextPage";
 
 const LeaveDialog = lazy(() => import("./LeaveDialog"));
 
@@ -26,7 +26,8 @@ const NAV = [
 export function App({ first }: { first: LoadedPage }) {
   const [current, setCurrent] = useState(first);
   const [leaving, setLeaving] = useState<string | null>(null);
-  const [failed, setFailed] = useState(false);
+  /** The address of a page that could not be loaded. */
+  const [failed, setFailed] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const main = useRef<HTMLElement>(null);
   const path = useRef(first.path);
@@ -38,7 +39,7 @@ export function App({ first }: { first: LoadedPage }) {
     try {
       page = await loadPage(to);
     } catch {
-      setFailed(true);
+      if (id === latest.current) setFailed(to);
       return;
     }
     if (id !== latest.current) return;
@@ -47,7 +48,7 @@ export function App({ first }: { first: LoadedPage }) {
     path.current = to;
     document.title = page.title;
     startTransition(() => {
-      setFailed(false);
+      setFailed(null);
       setCurrent(page);
     });
     window.scrollTo(0, 0);
@@ -95,8 +96,10 @@ export function App({ first }: { first: LoadedPage }) {
         actions={<ThemeSwitch appearance="menu" />}
       />
       <main id="main" ref={main} tabIndex={-1} aria-busy={pending}>
-        {failed ? (
-          <LoadFailed />
+        {failed !== null ? (
+          // A real page load of what the person asked for, since the site may have a new version.
+          <MessagePage urgent title={T.loadFailed.title} text={T.loadFailed.text}
+            action={<Button variant="solid" tone="primary" onClick={() => { setUnsaved(false); window.location.assign(failed); }}>{T.loadFailed.action}</Button>} />
         ) : (
           <ErrorBoundary resetKeys={[current.path]} display="page">
             <Page key={current.path} />
@@ -126,16 +129,6 @@ export function App({ first }: { first: LoadedPage }) {
           />
         </Suspense>
       )}
-    </div>
-  );
-}
-
-function LoadFailed() {
-  return (
-    <div className="page narrow" role="alert">
-      <Text variant="h1" size="2xl">{T.loadFailed.title}</Text>
-      <p>{T.loadFailed.text}</p>
-      <Button variant="solid" tone="primary" onClick={() => window.location.reload()}>{T.loadFailed.action}</Button>
     </div>
   );
 }

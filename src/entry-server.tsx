@@ -1,10 +1,8 @@
 import { renderToString } from "react-dom/server";
 import { App } from "./app/App";
-import { loadPage, PAGES } from "./app/router";
+import { loadPage, NOT_FOUND, PAGES as KNOWN } from "./app/router";
 
-export { PAGES };
+/** Everything that becomes an HTML file. */
+export const PAGES = [...KNOWN, NOT_FOUND];
 
-export async function render(path: string): Promise<{ html: string; title: string; description: string }> {
-  const page = await loadPage(path);
-  return { html: renderToString(<App first={page} />), title: page.title, description: page.description };
-}
+export const render = async (path: string): Promise<string> => renderToString(<App first={await loadPage(path)} />);

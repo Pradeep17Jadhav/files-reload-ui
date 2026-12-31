@@ -1,26 +1,41 @@
 import { useState } from "react";
 import { Button } from "uireload/components/button";
-import { ChoiceButtons, ChoiceList, choicesOf, SliderField } from "../../components/fields";
+import { Stack } from "uireload/components/stack";
+import SparkleOutlined from "uireload/icons/SparkleOutlined";
+import { ChoiceButtons } from "../../components/fields";
+import { AdjustFields } from "../../components/image/AdjustFields";
 import { ImageTool } from "../../components/image/ImageTool";
 import { useTextBoxes, type TextStyle } from "../../components/image/useTextBoxes";
+import { useRestart } from "../../components/hooks";
 import type { ImageEntry } from "../../components/workspace/entries";
-import type { Adjustments } from "../../engines/image/adjust";
+import { isPlain, PLAIN_LOOK, type Adjustments } from "../../engines/image/look";
 import type { Op } from "../../engines/image/types";
+import { originOf } from "../../lib/workFiles";
 import { T } from "../../text/en";
+import { findLook } from "../../workers/clients";
 import type { ToolProps } from "../registry";
 
 const t = T.tool.photo;
-const NOTHING: Adjustments = { brightness: 0, contrast: 0, saturation: 0, warmth: 0, sharpness: 0, filter: "none", strength: 100 };
-const SLIDERS = ["brightness", "contrast", "saturation", "warmth"] as const;
 const STYLE: TextStyle = { font: "plain", color: "#ffffff", outline: null, align: "center", capitals: false };
 
 export default function PhotoEditor({ tool }: ToolProps) {
   const [part, setPart] = useState<"light" | "text">("light");
-  const [look, setLook] = useState(NOTHING);
+  const [look, setLook] = useState(PLAIN_LOOK);
+  const [finding, setFinding] = useState(false);
+  const restart = useRestart();
   const set = (patch: Partial<Adjustments>) => setLook((now) => ({ ...now, ...patch }));
   const texts = useTextBoxes(STYLE);
-  const changed = look.filter !== "none" || look.sharpness > 0 || SLIDERS.some((name) => look[name] !== 0);
+  const changed = !isPlain(look);
   const ops = (entry: ImageEntry): Op[] => [...(changed ? [{ type: "adjust", ...look } as const] : []), ...texts.ops(entry)];
+  const improve = async (entry: ImageEntry) => {
+    const signal = restart();
+    setFinding(true);
+    // Without an answer, the sliders stay as they are.
+    const found = await findLook(originOf(entry.work), { signal }).catch(() => null);
+    if (signal.aborted) return;
+    setFinding(false);
+    if (found) set(found);
+  };
   return (
     <ImageTool
       tool={tool}
@@ -35,11 +50,11 @@ export default function PhotoEditor({ tool }: ToolProps) {
           <ChoiceButtons label={t.part} value={part} onChange={setPart} options={[{ value: "light", label: t.light }, { value: "text", label: t.text }]} />
           {part === "text" ? texts.options(active) : (
             <>
-              <ChoiceList label={t.filter} value={look.filter} options={choicesOf(t.filters)} onChange={(filter) => set({ filter })} />
-              {look.filter !== "none" && <SliderField label={t.strength} min={0} max={100} unit="%" value={look.strength} onChange={(strength) => set({ strength })} />}
-              {SLIDERS.map((name) => <SliderField key={name} label={t[name]} min={-100} max={100} value={look[name]} onChange={(value) => set({ [name]: value })} />)}
-              <SliderField label={t.sharpness} min={0} max={100} value={look.sharpness} onChange={(sharpness) => set({ sharpness })} />
-              {changed && <Button size="sm" onClick={() => setLook(NOTHING)}>{t.reset}</Button>}
+              <Stack direction="row" spacing={1} wrap>
+                <Button size="sm" startIcon={<SparkleOutlined />} loading={finding} onClick={() => void improve(active)}>{T.adjust.auto}</Button>
+                <Button size="sm" disabled={!changed} onClick={() => setLook(PLAIN_LOOK)}>{T.adjust.reset}</Button>
+              </Stack>
+              <AdjustFields look={look} onChange={set} />
             </>
           )}
         </>

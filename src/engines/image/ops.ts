@@ -1,40 +1,22 @@
-import { anchorPoint, leaningBox, scaledSize, tilePoints, type Size } from "../../lib/geometry";
+import { anchorPoint, leaningBox, radians, scaledSize, tilePoints, wholeTurn, type Size } from "../../lib/geometry";
 import { clamp } from "../../lib/numbers";
+import { SYSTEM_FONT } from "../fonts";
 import { adjust } from "./adjust";
-import { fromPixels, pixels, release, surface, type Surface } from "./canvas";
+import { checkSize, fromPixels, pixels, release, surface, type Surface } from "./canvas";
+import { eraseLine } from "./erase";
+import { frame } from "./frame";
+import { hide } from "./hide";
 import { cleanPaper, straighten } from "./paper";
+import { resizedSize } from "./size";
 import { cutOut } from "./stroke";
 import { drawTexts } from "./textBoxes";
 import type { Op } from "./types";
 
 type OpOf<T extends Op["type"]> = Extract<Op, { type: T }>;
 
-export function resizedSize(op: OpOf<"resize">, { width, height }: Size): Size {
-  let w: number;
-  let h: number;
-  if (op.unit === "percent") {
-    w = (width * (op.width ?? op.height ?? 100)) / 100;
-    h = (height * (op.height ?? op.width ?? 100)) / 100;
-  } else if (op.fit === "exact" && op.width && op.height) {
-    w = op.width;
-    h = op.height;
-  } else {
-    const scale = Math.min(op.width ? op.width / width : Infinity, op.height ? op.height / height : Infinity);
-    const s = Number.isFinite(scale) ? scale : 1;
-    w = width * s;
-    h = height * s;
-  }
-  if (!op.enlarge) {
-    const s = Math.min(1, width / w, height / h);
-    w *= s;
-    h *= s;
-  }
-  return scaledSize({ width: w, height: h }, 1);
-}
-
 export async function resizeTo(source: Surface, { width, height }: Size): Promise<Surface> {
   if (width === source.canvas.width && height === source.canvas.height) return source;
-  surface(width, height); // Says "too large" before the long work.
+  checkSize(width, height); // Says "too large" before the long work.
   const { default: resize } = await import("@jsquash/resize");
   const input = pixels(source);
   release(source);
@@ -60,10 +42,10 @@ function crop(source: Surface, op: OpOf<"crop">): Surface {
 }
 
 function rotate(source: Surface, op: OpOf<"rotate">): Surface {
-  const degrees = (((op.quarters * 90 + op.angle) % 360) + 360) % 360;
+  const degrees = wholeTurn(op.quarters * 90 + op.angle);
   if (degrees === 0 && !op.flipX && !op.flipY) return source;
   const { width: w, height: h } = source.canvas;
-  const rad = (degrees * Math.PI) / 180;
+  const rad = radians(degrees);
   const quarter = degrees % 90 === 0;
   const cos = quarter ? Math.round(Math.cos(rad)) : Math.cos(rad);
   const sin = quarter ? Math.round(Math.sin(rad)) : Math.sin(rad);
@@ -111,7 +93,7 @@ async function watermark(source: Surface, op: OpOf<"watermark">): Promise<Surfac
     markHeight = (markWidth * bitmap.height) / bitmap.width;
     draw = () => ctx.drawImage(bitmap, -markWidth / 2, -markHeight / 2, markWidth, markHeight);
   } else {
-    const font = (px: number) => `600 ${px}px system-ui, "Segoe UI", Roboto, "Noto Sans", sans-serif`;
+    const font = (px: number) => `600 ${px}px ${SYSTEM_FONT}`;
     ctx.font = font(100);
     const px = Math.max(4, (markWidth / ctx.measureText(op.text).width) * 100);
     markHeight = px;
@@ -121,7 +103,7 @@ async function watermark(source: Surface, op: OpOf<"watermark">): Promise<Surfac
     ctx.fillStyle = op.color;
     draw = () => ctx.fillText(op.text, 0, 0);
   }
-  const rad = (op.angle * Math.PI) / 180;
+  const rad = radians(op.angle);
   const box = leaningBox({ width: markWidth, height: markHeight }, op.angle);
   const points = op.tiled ? tilePoints(canvas, box) : [anchorPoint(op.anchor, canvas, box, Math.min(width, height) * 0.03)];
   ctx.save();
@@ -133,60 +115,6 @@ async function watermark(source: Surface, op: OpOf<"watermark">): Promise<Surfac
   ctx.restore();
   bitmap?.close();
   return source;
-}
-
-/** Mixes each part of an area into few colors, so that nobody can work out what was there. */
-function hide(source: Surface, op: OpOf<"blur">): Surface {
-  const { ctx, canvas } = source;
-  for (const area of op.areas) {
-    const x = Math.max(0, Math.floor(area.x * canvas.width));
-    const y = Math.max(0, Math.floor(area.y * canvas.height));
-    const width = Math.min(canvas.width, Math.ceil((area.x + area.width) * canvas.width)) - x;
-    const height = Math.min(canvas.height, Math.ceil((area.y + area.height) * canvas.height)) - y;
-    if (width < 1 || height < 1) continue;
-    ctx.save();
-    ctx.beginPath();
-    if (op.round) ctx.ellipse(x + width / 2, y + height / 2, width / 2, height / 2, 0, 0, Math.PI * 2);
-    else ctx.rect(x, y, width, height);
-    ctx.clip();
-    if (op.look === "color") {
-      ctx.fillStyle = op.color;
-      ctx.fillRect(x, y, width, height);
-    } else {
-      const cell = Math.max(width, height) / (12 - op.strength * 0.08);
-      const across = Math.max(1, Math.round(width / cell));
-      const down = Math.max(1, Math.round(height / cell));
-      const small = surface(across, down);
-      small.ctx.putImageData(averages(ctx.getImageData(x, y, width, height), across, down), 0, 0);
-      ctx.imageSmoothingEnabled = op.look === "blur";
-      ctx.drawImage(small.canvas, x, y, width, height);
-      release(small);
-    }
-    ctx.restore();
-  }
-  return source;
-}
-
-/** The middle color of each cell. Drawing it smaller would skip pixels in some browsers. */
-function averages({ data, width, height }: ImageData, across: number, down: number): ImageData {
-  const sums = new Float64Array(across * down * 5);
-  for (let y = 0, i = 0; y < height; y++) {
-    const row = Math.min(down - 1, Math.floor((y * down) / height)) * across;
-    for (let x = 0; x < width; x++, i += 4) {
-      const at = (row + Math.min(across - 1, Math.floor((x * across) / width))) * 5;
-      const alpha = data[i + 3]!;
-      for (let c = 0; c < 3; c++) sums[at + c]! += data[i + c]! * alpha;
-      sums[at + 3]! += alpha;
-      sums[at + 4]!++;
-    }
-  }
-  const out = new ImageData(across, down);
-  for (let i = 0, at = 0; i < out.data.length; i += 4, at += 5) {
-    const alpha = sums[at + 3]!;
-    for (let c = 0; c < 3; c++) out.data[i + c] = alpha ? sums[at + c]! / alpha : 0;
-    out.data[i + 3] = alpha / Math.max(1, sums[at + 4]!);
-  }
-  return out;
 }
 
 async function square(source: Surface, op: OpOf<"square">): Promise<Surface> {
@@ -212,6 +140,8 @@ export async function applyOp(image: Surface, op: Op): Promise<Surface> {
     case "paper": return cleanPaper(image, op.look);
     case "cutout": return cutOut(image, op.mask, op.strokes);
     case "adjust": return adjust(image, op);
+    case "frame": return frame(image, op);
+    case "erase": return eraseLine(image, op.line);
     case "texts": return drawTexts(image, op.texts);
     case "square": return square(image, op);
     case "flatten": return flatten(image, op.color);

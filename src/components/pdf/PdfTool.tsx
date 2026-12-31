@@ -1,6 +1,8 @@
 import { Fragment, type ReactNode } from "react";
 import type { PdfOutput } from "../../engines/pdf/types";
 import { keyOf } from "../../lib/keyOf";
+import { workKey } from "../../lib/workFiles";
+import { useKept } from "../hooks";
 import { pdfOut, type OutFile, type PdfEntry } from "../workspace/entries";
 import type { RunContext } from "../workspace/useRun";
 import { Workspace, type StageContext, type ToolParts } from "../workspace/Workspace";
@@ -18,6 +20,8 @@ type Making =
       compare?: boolean;
       /** Shows the result while the choices change, instead of the file as it came. */
       preview?: boolean;
+      /** The result has other pages than the file, so it is read again. */
+      newPages?: boolean;
       each?: never;
     }
   | {
@@ -35,13 +39,19 @@ const asOutput = (made: Blob | PdfOutput): PdfOutput => (made instanceof Blob ? 
 
 /** A tool that works on one PDF after the other. It brings the pages to look at, the preview and the run. */
 export function PdfTool(props: PdfToolProps) {
-  const { tool, runLabel, settings, options, blocked, make } = props;
-  const each = props.make
+  const { tool, runLabel, settings, options, background, blocked } = props;
+  const once = useKept<PdfOutput>(({ blob }) => blob.size);
+  // Only results with a preview are kept, since what they depend on is all in the settings. A password never is.
+  const make = props.make && ((entry: PdfEntry, run: RunOptions): Promise<PdfOutput> => {
+    const fresh = async () => asOutput(await props.make(entry, run));
+    return props.preview ? once(keyOf([workKey(entry.work), settings]), fresh) : fresh();
+  });
+  const each: (entry: PdfEntry, context: RunContext) => Promise<OutFile[]> = make
     ? async (entry: PdfEntry, context: RunContext) => {
-        const { blob, notes } = asOutput(await props.make(entry, context));
+        const { blob, notes } = await make(entry, context);
         return [pdfOut(entry, props.suffix, blob, notes, props.compare)];
       }
-    : props.each;
+    : props.each!;
 
   const show = (context: StageContext<PdfEntry>): ReactNode => {
     if (props.stage) return props.stage(context);
@@ -51,12 +61,12 @@ export function PdfTool(props: PdfToolProps) {
     if (!make || !props.preview) return <PdfViewer file={file} sizes={sizes} />;
     return (
       <PdfPreview start={{ file, sizes }} bytes={size} previewKey={keyOf(settings)}
-        make={blocked?.(context) ? null : async (run) => asOutput(await make(active, run)).blob} />
+        newPages={props.newPages ?? false} make={blocked?.(context) ? null : async (run) => (await make(active, run)).blob} />
     );
   };
 
   return (
-    <Workspace<PdfEntry> tool={tool} runLabel={runLabel} settings={settings} options={options} blocked={blocked} each={each}
+    <Workspace<PdfEntry> tool={tool} runLabel={runLabel} settings={settings} options={options} background={background} blocked={blocked} each={each}
       // Another file starts over with its first page.
       stage={(context) => <Fragment key={context.active.work.id}>{show(context)}</Fragment>} />
   );

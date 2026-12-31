@@ -1,4 +1,5 @@
 import type { Area } from "../../lib/geometry";
+import { HAND_FONT, SYSTEM_FONT } from "../fonts";
 import type { Surface } from "./canvas";
 
 export type TextFont = "bold" | "plain" | "serif" | "hand";
@@ -15,12 +16,12 @@ export interface TextBox extends Area {
   capitals: boolean;
 }
 
-/** Fonts of the device, since none may come from elsewhere. */
+/** `#` stands for the size. */
 const FONTS: Record<TextFont, string> = {
   bold: '900 #px Impact, "Haettenschweiler", "Arial Narrow Bold", "Anton", "Roboto Condensed", system-ui, sans-serif',
-  plain: '600 #px system-ui, "Segoe UI", Roboto, "Noto Sans", sans-serif',
+  plain: `600 #px ${SYSTEM_FONT}`,
   serif: '600 #px Georgia, "Times New Roman", "Noto Serif", serif',
-  hand: '400 #px "Segoe Script", "Snell Roundhand", "Bradley Hand", "Dancing Script", cursive',
+  hand: `400 #px ${HAND_FONT}`,
 };
 const LINE = 1.12;
 

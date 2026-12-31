@@ -2,7 +2,8 @@ import createCore from "tesseract.js-core/tesseract-core-simd-lstm.js";
 import wasmUrl from "tesseract.js-core/tesseract-core-simd-lstm.wasm?url";
 import { bytesOf } from "../../lib/blobs";
 import { AppError } from "../../lib/errors";
-import type { Area } from "../../lib/geometry";
+import type { Area, Size } from "../../lib/geometry";
+import { loadFile, once } from "../load";
 import type { Language } from "./languages";
 
 /** A word with its place, as parts of the picture. */
@@ -23,35 +24,25 @@ const FILES = import.meta.glob<string>("/node_modules/@tesseract.js-data/*/4.0.0
 type Core = Awaited<ReturnType<typeof createCore>>;
 type Engine = InstanceType<Core["TessBaseAPI"]>;
 
-let core: Promise<Core> | undefined;
 let engine: { name: string; api: Engine } | undefined;
 let report: (value: number) => void = () => {};
 
-async function load(url: string): Promise<Response> {
-  const response = await fetch(url);
-  if (!response.ok) throw new AppError("internal");
-  return response;
-}
-
-async function loadCore(): Promise<Core> {
-  const wasmBinary = await (await load(wasmUrl)).arrayBuffer();
+const core = once(async () => createCore({
+  wasmBinary: await loadFile(wasmUrl), TesseractProgress: (percent) => report(percent / 100),
   // It would write what it does to the console.
-  return createCore({ wasmBinary, print: () => {}, printErr: () => {}, TesseractProgress: (percent) => report(percent / 100) });
-}
+  print: () => {}, printErr: () => {},
+}));
 
 async function loadLanguage(m: Core, language: Language): Promise<void> {
   const url = await FILES[`/node_modules/@tesseract.js-data/${language}/4.0.0_best_int/${language}.traineddata.gz`]!();
-  const packed = new Uint8Array(await (await load(url)).arrayBuffer());
+  const packed = new Uint8Array(await loadFile(url));
   // Some hosts unpack such a file on its way, and then it arrives as it is.
   const { gunzipSync } = await import("fflate");
   m.FS.writeFile(`${language}.traineddata`, packed[0] === 0x1f && packed[1] === 0x8b ? gunzipSync(packed) : packed);
 }
 
 async function engineFor(languages: readonly Language[]): Promise<{ m: Core; api: Engine }> {
-  const m = await (core ??= loadCore().catch((error: unknown) => {
-    core = undefined;
-    throw error;
-  }));
+  const m = await core();
   const name = languages.join("+");
   if (engine?.name !== name) {
     engine?.api.End();
@@ -76,7 +67,7 @@ interface Layout {
 const SURE = 30;
 
 /** Reads the words in a JPG or a PNG. */
-export async function recognize(picture: Blob, { width, height }: { width: number; height: number }, languages: readonly Language[], progress: (value: number) => void): Promise<ReadPage> {
+export async function recognize(picture: Blob, { width, height }: Size, languages: readonly Language[], progress: (value: number) => void): Promise<ReadPage> {
   const { m, api } = await engineFor(languages);
   report = progress;
   m.FS.writeFile("/input", await bytesOf(picture));

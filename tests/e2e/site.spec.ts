@@ -121,6 +121,24 @@ test("nothing about files is stored", async ({ page }) => {
   expect(stored).not.toContain("five");
 });
 
+test("the promise about files is on the home page, the privacy page and every tool", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("PDF and image tools that never upload your files");
+  const promise = page.getByRole("region", { name: "Your files never leave your device" });
+  await expect(promise).toBeInViewport();
+  for (const point of ["Works in your browser", "Nothing is uploaded", "Nothing on a server", "No one is watching"]) await expect(promise.getByRole("heading", { name: point })).toBeVisible();
+  await promise.getByRole("link", { name: "See how to check it yourself" }).click();
+  await expect(page).toHaveURL("/privacy/");
+  await expect(promise).toBeVisible();
+  // In a new tab, so that the chosen files are still here afterwards.
+  await openTool(page, "rotate-pdf", ["five.pdf"]);
+  const badge = page.getByRole("link", { name: /^100% private/ });
+  await expect(badge).toBeInViewport();
+  const [tab] = await Promise.all([page.context().waitForEvent("page"), badge.click()]);
+  await expect(tab).toHaveURL("/privacy/");
+  await expect(page.locator(".file-item")).toHaveCount(1);
+});
+
 test("the security policy stops data from leaving", async ({ page }) => {
   const response = await page.request.get("/privacy/");
   expect(response.headers()["content-security-policy"]).toContain("connect-src 'self'");
@@ -149,7 +167,7 @@ test("home page says which tools support the chosen file, and that there are mor
   await expect(page.locator(".hero-drop")).toContainText("five.pdf");
   await expect(page.getByRole("heading", { name: "Supported tools for PDF files" })).toBeVisible();
   await expect(page.getByText("More tools are available for other file types")).toBeVisible();
-  await expect(page.locator(".tool-grid li")).toHaveCount(24);
+  await expect(page.locator(".tool-grid li")).toHaveCount(26);
   await expect(page.getByRole("link", { name: "Compress image" })).toHaveCount(0);
   await page.getByRole("button", { name: "Clear files and show all tools" }).click();
   await expect(page.locator(".tool-grid li")).toHaveCount(TOOLS.length);
@@ -163,8 +181,10 @@ test("on a laptop every tool fits the window, with its button in view", async ({
     { id: "merge-pdf", run: "Merge into one PDF" }, { id: "rearrange-pdf", run: "Save PDF" }, { id: "page-numbers", run: "Add page numbers" },
     { id: "compress-pdf", run: "Compress PDF" }, { id: "pdf-to-images", run: "Convert to images" }, { id: "split-pdf", run: "Split PDF" },
     { id: "fit-size", run: "Make it fit" }, { id: "pdf-details", run: "Save details" }, { id: "repair-pdf", run: "Repair PDF" },
+    { id: "pages-per-sheet", run: "Create sheets" }, { id: "collage-maker", run: "Save collage" }, { id: "square-image", run: "Make square" }, { id: "photo-enhancer", run: "Enhance" },
   ]) {
-    await openTool(page, id, id === "merge-pdf" ? ["five.pdf", "quarters.jpg", "mixed.pdf"] : ["five.pdf"]);
+    const files = id === "merge-pdf" ? ["five.pdf", "quarters.jpg", "mixed.pdf"] : id === "collage-maker" ? ["quarters.jpg", "face.png"] : /image$|photo/.test(id) ? ["quarters.jpg"] : ["five.pdf"];
+    await openTool(page, id, files);
     if (id === "split-pdf") await page.getByText("One file per page", { exact: true }).click();
     const button = page.getByRole("button", { name: run, exact: true });
     await expect(button, id).toBeInViewport({ ratio: 1 });

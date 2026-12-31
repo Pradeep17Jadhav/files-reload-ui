@@ -71,9 +71,8 @@ export async function addWatermark(file: Blob, options: PdfWatermarkOptions): Pr
 export async function cropPages(file: Blob, area: Area, pages: number[] | null): Promise<Blob> {
   const doc = await loadPdf(file);
   for (const seen of seenPages(doc, pages)) {
-    const a = seen.point(area.x * seen.width, (1 - area.y) * seen.height);
-    const b = seen.point((area.x + area.width) * seen.width, (1 - area.y - area.height) * seen.height);
-    seen.page.setCropBox(Math.min(a.x, b.x), Math.min(a.y, b.y), Math.abs(a.x - b.x), Math.abs(a.y - b.y));
+    const { x, y, width, height } = seen.boxOf(area);
+    seen.page.setCropBox(x, y, width, height);
   }
   return savePdf(doc);
 }

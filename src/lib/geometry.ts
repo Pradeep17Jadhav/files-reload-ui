@@ -15,6 +15,20 @@ export const FULL: Area = { x: 0, y: 0, width: 1, height: 1 };
 /** One of nine places: top, middle or bottom, then left, center or right. */
 export type Anchor = "tl" | "tc" | "tr" | "ml" | "mc" | "mr" | "bl" | "bc" | "br";
 
+/** A place, as parts of the whole. */
+export interface Spot {
+  x: number;
+  y: number;
+}
+
+/** The upright box between two opposite corners, whichever comes first. */
+export const areaBetween = (a: Spot, b: Spot): Area =>
+  ({ x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), width: Math.abs(a.x - b.x), height: Math.abs(a.y - b.y) });
+
+export const radians = (degrees: number): number => (degrees * Math.PI) / 180;
+/** The same turn, from 0 up to 360 degrees. */
+export const wholeTurn = (degrees: number): number => ((degrees % 360) + 360) % 360;
+
 export type Corner = "nw" | "ne" | "sw" | "se";
 export const CORNERS: readonly Corner[] = ["nw", "ne", "sw", "se"];
 
@@ -28,6 +42,16 @@ export const scaledSize = ({ width, height }: Size, scale: number): Size => ({
 export const scaleToSide = ({ width, height }: Size, side: number): number => Math.min(1, side / Math.max(width, height));
 
 export const swapSides = ({ width, height }: Size): Size => ({ width: height, height: width });
+
+/** The same area in whole pixels, never outside of the picture and never empty. */
+export function areaInPixels(area: Area, { width, height }: Size): Area {
+  const x = clamp(Math.round(area.x * width), 0, width - 1);
+  const y = clamp(Math.round(area.y * height), 0, height - 1);
+  return { x, y, width: clamp(Math.round(area.width * width), 1, width - x), height: clamp(Math.round(area.height * height), 1, height - y) };
+}
+
+/** Where an area lies after the whole was turned to the right by a quarter. */
+export const turnArea = ({ x, y, width, height }: Area): Area => ({ x: 1 - y - height, y: x, width: height, height: width });
 
 const SMALLEST = 0.01;
 
@@ -57,6 +81,20 @@ export function dragCorner(area: Area, corner: Corner, x: number, y: number, rel
   return { x: west ? fixedX - width : fixedX, y: north ? fixedY - height : fixedY, width, height };
 }
 
+/** One of the corners or the sides. */
+export type Handle = Corner | "n" | "e" | "s" | "w";
+export const HANDLES: readonly Handle[] = [...CORNERS, "n", "e", "s", "w"];
+
+/** The same for a side, which only changes one measure, unless there is a shape to keep. */
+export function dragHandle(area: Area, handle: Handle, x: number, y: number, relative: number | null): Area {
+  switch (handle) {
+    // A side of a fixed shape leads, so the measure across it starts from nothing.
+    case "n": case "s": return dragCorner(area, handle === "n" ? "ne" : "se", relative ? area.x : area.x + area.width, y, relative);
+    case "e": case "w": return dragCorner(area, handle === "e" ? "se" : "sw", x, relative ? area.y : area.y + area.height, relative);
+    default: return dragCorner(area, handle, x, y, relative);
+  }
+}
+
 /** Moves an area, without leaving the whole. */
 export const moveArea = (area: Area, dx: number, dy: number): Area => ({
   ...area, x: clamp(area.x + dx, 0, 1 - area.width), y: clamp(area.y + dy, 0, 1 - area.height),
@@ -71,7 +109,7 @@ export function growArea(area: Area, dx: number, dy: number, relative: number | 
 
 /** The upright box around a box that leans by an angle in degrees. */
 export function leaningBox({ width, height }: Size, angle: number): Size {
-  const rad = (angle * Math.PI) / 180;
+  const rad = radians(angle);
   const [cos, sin] = [Math.abs(Math.cos(rad)), Math.abs(Math.sin(rad))];
   return { width: width * cos + height * sin, height: width * sin + height * cos };
 }
@@ -93,11 +131,6 @@ export function* tilePoints(whole: Size, box: Size): Generator<[x: number, y: nu
   }
 }
 
-/** A place, as parts of the whole. */
-export interface Spot {
-  x: number;
-  y: number;
-}
 /** Four corners of a sheet that lies at an angle: top left, top right, bottom right, bottom left. */
 export type Quad = [Spot, Spot, Spot, Spot];
 

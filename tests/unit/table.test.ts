@@ -30,6 +30,9 @@ test("knows numbers from things that only look like them", () => {
 
 test("CSV keeps commas and quotes, and no cell can run as a formula", () => {
   expect(csvOf([["a,b", 'say "hi"', "=1+1", "-7"]])).toBe('"a,b","say ""hi""",\'=1+1,-7');
+  const plain = ["-7", "-1,234.50", "+91 98765 43210", "-", "-5%", "-$20", "-5 kg", "a=b"];
+  expect(csvOf(plain.map((cell) => [cell.replace(",", "")])).split("\r\n")).toEqual(plain.map((cell) => cell.replace(",", "")));
+  for (const formula of ["+cmd|' /C calc'!A0", "-1+A1", "-SUM(A1:A9)", "@SUM(A1)", "\t=1"]) expect(csvOf([[formula]]).replace('"', "")[0], formula).toBe("'");
 });
 
 test("Excel files hold numbers as numbers and text as text", async () => {
@@ -40,6 +43,11 @@ test("Excel files hold numbers as numbers and text as text", async () => {
   expect(sheet).toContain('<c r="C1" s="2"><v>1234.5</v></c>');
   expect(strFromU8(files["xl/workbook.xml"]!)).toContain('name="Page 1 2"');
   expect([0, 25, 26, 701, 702].map(columnName)).toEqual(["A", "Z", "AA", "ZZ", "AAA"]);
+});
+
+test("every column gets a width, also those that begin on a later page", async () => {
+  const files = unzipSync(new Uint8Array(await xlsxOf([{ name: "Table", rows: [["Heading"], ["a", "b", "a much longer text"]] }]).arrayBuffer()));
+  expect(strFromU8(files["xl/worksheets/sheet1.xml"]!)).toContain('<col min="3" max="3" width="20"');
 });
 
 test("a RAW file without a picture inside says so", () => {

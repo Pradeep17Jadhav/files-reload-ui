@@ -7,6 +7,8 @@ export interface RunOptions {
   transfer?: Transferable[] | undefined;
   /** Runs alone, for a file so large that two at once could use up the memory. */
   heavy?: boolean | undefined;
+  /** When it is cancelled, it may still end by itself. For short jobs that leave something useful behind in the worker. */
+  lenient?: boolean | undefined;
 }
 
 interface Job extends RunOptions {
@@ -29,7 +31,7 @@ const aborted = () => new DOMException("Cancelled", "AbortError");
 /**
  * A queue in front of a few workers.
  *
- * Cancelling ends the worker, because nothing else can stop a WASM call half way. A worker is also thrown away after
+ * Cancelling ends the worker, because nothing else can stop a WASM call half way, unless the job is `lenient`. A worker is also thrown away after
  * an unexpected error, when its memory can no longer be trusted, and after a while without work, which is the only
  * way to give the memory of a WASM engine back.
  */
@@ -55,7 +57,7 @@ export class WorkerPool<Jobs extends Handlers> {
         resolve: resolve as (value: unknown) => void,
         reject,
         stop: () => {
-          if (job.slot) this.discard(job.slot);
+          if (job.slot && !job.lenient) this.discard(job.slot);
           else this.queue = this.queue.filter((other) => other !== job);
           reject(aborted());
           this.next();
@@ -68,12 +70,12 @@ export class WorkerPool<Jobs extends Handlers> {
   }
 
   close(): void {
-    for (const job of this.queue) job.reject(aborted());
-    this.queue = [];
-    for (const slot of [...this.slots]) {
-      slot.job?.reject(aborted());
-      this.discard(slot);
+    for (const job of [...this.queue, ...this.slots.flatMap((slot) => slot.job ?? [])]) {
+      job.signal?.removeEventListener("abort", job.stop);
+      job.reject(aborted());
     }
+    this.queue = [];
+    for (const slot of [...this.slots]) this.discard(slot);
   }
 
   private next(): void {

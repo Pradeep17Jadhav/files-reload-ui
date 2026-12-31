@@ -1,6 +1,6 @@
 import modelUrl from "./models/blaze_face_short_range.tflite?url";
-import { AppError } from "../../lib/errors";
 import type { Area } from "../../lib/geometry";
+import { loadFile, once } from "../load";
 import { readModel, runModel, type Model } from "./tflite";
 
 /** The model looks at pictures of this size. */
@@ -19,7 +19,7 @@ export interface Face extends Area {
 }
 
 /** Faces in one square of RGB values from -1 to 1. */
-export function facesIn(model: Model, rgb: Float32Array, atLeast: number): Face[] {
+function facesIn(model: Model, rgb: Float32Array, atLeast: number): Face[] {
   const [boxes, scores] = runModel(model, rgb) as [Float32Array, Float32Array];
   const found: Face[] = [];
   PLACES.forEach(([middleX, middleY], i) => {
@@ -59,12 +59,7 @@ export function squares(width: number, height: number): { x: number; y: number; 
   return out;
 }
 
-let model: Promise<Model> | undefined;
-async function load(): Promise<Model> {
-  const response = await fetch(modelUrl);
-  if (!response.ok) throw new AppError("internal");
-  return readModel(await response.arrayBuffer());
-}
+const model = once(async () => readModel(await loadFile(modelUrl)));
 
 /** Room around a face, since the model only marks it from the eyebrows to the chin. */
 function roomy({ x, y, width, height }: Area): Area {
@@ -77,7 +72,7 @@ function roomy({ x, y, width, height }: Area): Area {
 
 /** Faces as parts of the picture, from 0 to 1. Runs in the worker, on this device. */
 export async function findFaces(picture: OffscreenCanvas, progress: (value: number) => void = () => {}): Promise<Area[]> {
-  const network = await (model ??= load());
+  const network = await model();
   const { width, height } = picture;
   const canvas = new OffscreenCanvas(SIDE, SIDE);
   const ctx = canvas.getContext("2d", { willReadFrequently: true })!;

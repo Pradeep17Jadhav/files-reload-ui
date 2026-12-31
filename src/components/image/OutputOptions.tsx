@@ -2,6 +2,7 @@ import { CheckboxGroup } from "uireload/components/checkbox-group";
 import { Switch } from "uireload/components/switch";
 import { ALPHA_FORMATS, LOSSY_FORMATS, WRITE_FORMATS, type WriteFormat } from "../../engines/image/types";
 import type { ImageKind } from "../../lib/fileType";
+import { cameAs } from "../../lib/workFiles";
 import { T } from "../../text/en";
 import { ChoiceList, ChoiceRadios, ColorField, SliderField } from "../fields";
 import type { Update } from "../hooks";
@@ -23,7 +24,7 @@ interface Props {
 /** How the pictures are written: format, quality, background and photo details. See `ImageTool` for the props. */
 export function OutputOptions({ entries, settings, onChange, makesClear, mustChoose, hide }: Props) {
   const clear = makesClear && settings.background === "transparent";
-  const results = entries.map(({ work, image }) => resolveFormat(work.kind as ImageKind, image.alpha, settings, makesClear));
+  const results = entries.map(({ work, image }) => resolveFormat(cameAs(work).kind as ImageKind, image.alpha, settings, makesClear));
   const needsColor = makesClear ? !clear : entries.some(({ image }, i) => image.alpha && !ALPHA_FORMATS.includes(results[i]!));
   const formats = (clear ? ALPHA_FORMATS : WRITE_FORMATS).map((format) => ({ value: format, label: t.formats[format] }));
   const helperText = results.includes("avif") ? t.avifSlow : undefined;

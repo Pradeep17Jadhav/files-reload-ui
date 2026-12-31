@@ -3,46 +3,55 @@ import { TOOLS, toolPath } from "../tools/registry";
 import { T } from "../text/en";
 import { Home } from "./Home";
 
-export interface PageInfo {
+interface PageInfo {
   path: string;
   title: string;
   description: string;
+  /** The file of the page, so that the build knows which scripts it needs. */
+  source: string;
+  load(): Promise<ComponentType>;
 }
-export interface LoadedPage extends PageInfo {
+export interface LoadedPage extends Pick<PageInfo, "path" | "title" | "description"> {
   Page: ComponentType;
 }
 
 const normalize = (path: string) => (path.endsWith("/") ? path : `${path}/`);
 
 export const PAGES: readonly PageInfo[] = [
-  { path: "/", title: `${T.brand}: ${T.tagline}`, description: T.home.description },
-  ...TOOLS.map((tool) => ({
+  { path: "/", title: `${T.brand}: ${T.tagline}`, description: T.home.description, source: "src/app/Home.tsx", load: async () => Home },
+  ...TOOLS.map((tool): PageInfo => ({
     path: toolPath(tool),
     title: `${tool.name} in your browser, without uploading | ${T.brand}`,
     description: `${tool.description} Free, and your files never leave your device.`,
+    source: `src/tools/${tool.id}/index.tsx`,
+    load: async () => {
+      const { default: Tool } = await tool.load();
+      return () => <Tool tool={tool} />;
+    },
   })),
-  { path: "/privacy/", title: `Privacy | ${T.brand}`, description: "Your files are never uploaded. Here is how that works and how to check it yourself." },
-  { path: "/terms/", title: `Terms of use | ${T.brand}`, description: "The simple terms for using FilesReload." },
-  { path: "/licenses/", title: `Third-party licenses | ${T.brand}`, description: "The open source software that FilesReload is built with." },
+  {
+    path: "/privacy/", title: `Privacy | ${T.brand}`, description: "Your files are never uploaded. Here is how that works and how to check it yourself.",
+    source: "src/app/Privacy.tsx", load: async () => (await import("./Privacy")).Privacy,
+  },
+  {
+    path: "/terms/", title: `Terms of use | ${T.brand}`, description: "The simple terms for using FilesReload.",
+    source: "src/app/Terms.tsx", load: async () => (await import("./Terms")).Terms,
+  },
+  {
+    path: "/licenses/", title: `Third-party licenses | ${T.brand}`, description: "The open source software that FilesReload is built with.",
+    source: "src/app/Licenses.tsx", load: async () => (await import("./Licenses")).Licenses,
+  },
 ];
+/** Stands in for every address without a page. */
+export const NOT_FOUND: PageInfo = {
+  path: "/404/", title: `${T.notFound.title} | ${T.brand}`, description: T.home.description,
+  source: "src/app/NotFound.tsx", load: async () => (await import("./NotFound")).NotFound,
+};
 
 export async function loadPage(path: string): Promise<LoadedPage> {
-  const info = PAGES.find((page) => page.path === normalize(path));
-  if (!info) {
-    const { NotFound } = await import("./NotFound");
-    return { path, title: `${T.notFound.title} | ${T.brand}`, description: T.home.description, Page: NotFound };
-  }
-  const tool = TOOLS.find((candidate) => toolPath(candidate) === info.path);
-  if (tool) {
-    const { default: Tool } = await tool.load();
-    return { ...info, Page: () => <Tool tool={tool} /> };
-  }
-  switch (info.path) {
-    case "/privacy/": return { ...info, Page: (await import("./Privacy")).Privacy };
-    case "/terms/": return { ...info, Page: (await import("./Terms")).Terms };
-    case "/licenses/": return { ...info, Page: (await import("./Licenses")).Licenses };
-    default: return { ...info, Page: Home };
-  }
+  const page = PAGES.find((candidate) => candidate.path === normalize(path));
+  const { title, description, load } = page ?? NOT_FOUND;
+  return { path: page?.path ?? path, title, description, Page: await load() };
 }
 
 type Go = (path: string) => void;

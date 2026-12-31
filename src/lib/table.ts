@@ -1,5 +1,4 @@
 import type { Area } from "./geometry";
-import { sum } from "./numbers";
 
 /** Words of a page, with places in any unit that is the same across and down. */
 export type PlacedWord = Area & { text: string };
@@ -79,11 +78,11 @@ export function numberIn(text: string): number | null {
   return digits.replace(/\D/g, "").length > 15 ? null : Number(digits);
 }
 
+/** Whether a spreadsheet would run a text instead of showing it. A sign before a number, an amount or a phone number is fine. */
+const runs = (text: string): boolean => /^[=@\t\r]/.test(text) || (/^[+-]/.test(text) && !/^[+-][\d\s.,()/\p{Sc}-]*[%\p{L}\p{Sc}]*$/u.test(text));
+
 export const csvOf = (rows: readonly string[][]): string =>
   rows.map((row) => row.map((cell) => {
-    // Spreadsheets would run a text that starts like this.
-    const safe = /^[=@\t]/.test(cell) ? `'${cell}` : cell;
-    return /[",\n]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
+    const safe = runs(cell) ? `'${cell}` : cell;
+    return /[",\r\n]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
   }).join(",")).join("\r\n");
-
-export const cellCount = (rows: readonly string[][]): number => sum(rows.map((row) => row.filter(Boolean).length));

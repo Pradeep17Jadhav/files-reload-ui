@@ -1,15 +1,17 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { CopyButton } from "uireload/components/copy-button";
 import { Switch } from "uireload/components/switch";
 import { Text } from "uireload/components/text";
 import { Textbox } from "uireload/components/textbox";
 import { ColorField, SliderField } from "../../components/fields";
-import { useBlobUrl, useDebounced, useRestart } from "../../components/hooks";
+import { useBlobUrl, useMade } from "../../components/hooks";
+import { StageFigure } from "../../components/Stage";
 import type { ImageEntry, OutFile } from "../../components/workspace/entries";
 import { Workspace } from "../../components/workspace/Workspace";
 import { ALPHA_FORMATS } from "../../engines/image/types";
 import { MIME } from "../../lib/fileType";
-import { plainOrigin } from "../../lib/workFiles";
+import { keyOf } from "../../lib/keyOf";
+import { plainOrigin, workKey } from "../../lib/workFiles";
 import { T } from "../../text/en";
 import { runImage } from "../../workers/clients";
 import type { RunOptions } from "../../workers/pool";
@@ -105,22 +107,16 @@ export default function FaviconGenerator({ tool }: ToolProps) {
   );
 }
 
+/** What the scene shows, made like the real ones but no larger than needed: for a tab, for an iPhone and for Android. */
+const SCENE: readonly Icon[] = [{ file: "", size: 64 }, ICONS.find(({ size }) => size === 180)!, { ...ICONS.find(({ safe }) => safe)!, size: 192 }];
+
 /** The icons in the places where people will see them. */
 function IconScene({ entry, look }: { entry: ImageEntry; look: Look }) {
-  const [blobs, setBlobs] = useState<{ tab: Blob; apple: Blob; android: Blob } | null>(null);
-  const settled = useDebounced(look, 200);
-  const restart = useRestart();
-  useEffect(() => {
-    const options = { signal: restart(), preview: true };
-    const [apple, android] = [ICONS.find(({ size }) => size === 180)!, ICONS.find(({ safe }) => safe)!];
-    void Promise.all([draw(entry, { file: "", size: 64 }, settled, options), draw(entry, apple, settled, options), draw(entry, { ...android, size: 192 }, settled, options)])
-      .then(([tab, onApple, onAndroid]) => setBlobs({ tab, apple: onApple, android: onAndroid }), () => {});
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [entry.work.file, settled]);
-  const [tab, apple, android] = [useBlobUrl(blobs?.tab), useBlobUrl(blobs?.apple), useBlobUrl(blobs?.android)];
+  const { made, busy } = useMade((signal) => Promise.all(SCENE.map((icon) => draw(entry, icon, look, { signal, preview: true }))), keyOf([workKey(entry.work), look]));
+  const [tab, apple, android] = [useBlobUrl(made?.[0]), useBlobUrl(made?.[1]), useBlobUrl(made?.[2])];
   const name = look.name || t.yourSite;
   return (
-    <figure className="preview">
+    <StageFigure busy={busy}>
       <div className="preview-box icon-scene">
         <div className="icon-tab">{tab && <img src={tab} alt={t.inTab} width={16} height={16} />}<span>{name}</span></div>
         <ul className="icon-homes">
@@ -128,6 +124,6 @@ function IconScene({ entry, look }: { entry: ImageEntry; look: Look }) {
           <li>{android && <img className="android" src={android} alt="" />}{t.onAndroid}</li>
         </ul>
       </div>
-    </figure>
+    </StageFigure>
   );
 }

@@ -2,19 +2,17 @@ import wasmUrl from "@embedpdf/pdfium/pdfium.wasm?url";
 import type { WrappedPdfiumModule } from "@embedpdf/pdfium";
 import { bytesOf } from "../../lib/blobs";
 import { AppError } from "../../lib/errors";
-import { scaledSize } from "../../lib/geometry";
+import { areaBetween, scaledSize, type Spot } from "../../lib/geometry";
 import { countTo } from "../../lib/lists";
+import { loadFile, once } from "../load";
 import type { PageArea, PageSize, PageWord } from "./types";
 
-let engine: Promise<WrappedPdfiumModule> | undefined;
-
-async function load(): Promise<WrappedPdfiumModule> {
-  const [{ init }, wasm] = await Promise.all([import("@embedpdf/pdfium"), fetch(wasmUrl)]);
-  if (!wasm.ok) throw new AppError("internal");
-  const module = await init({ wasmBinary: await wasm.arrayBuffer() });
+const engine = once(async (): Promise<WrappedPdfiumModule> => {
+  const [{ init }, wasmBinary] = await Promise.all([import("@embedpdf/pdfium"), loadFile(wasmUrl)]);
+  const module = await init({ wasmBinary });
   module.PDFiumExt_Init();
   return module;
-}
+});
 
 /** The memory moves when it grows, so it is asked for each time. The types leave it out. */
 const heap = (m: WrappedPdfiumModule): Uint8Array<ArrayBuffer> => (m.pdfium as unknown as { HEAPU8: Uint8Array<ArrayBuffer> }).HEAPU8;
@@ -56,11 +54,7 @@ export class PdfiumDocument {
 
   static async open(file: Blob | Uint8Array): Promise<PdfiumDocument> {
     const bytes = file instanceof Blob ? await bytesOf(file) : file;
-    // One that could not be loaded, such as without a connection, is asked for again the next time.
-    const m = await (engine ??= load().catch((error: unknown) => {
-      engine = undefined;
-      throw error;
-    }));
+    const m = await engine();
     const data = m.pdfium.wasmExports.malloc(bytes.length);
     if (!data) throw new AppError("memory");
     heap(m).set(bytes, data);
@@ -126,8 +120,8 @@ export class PdfiumDocument {
       }
       m.FPDFText_GetCharBox(content, i, numbers, numbers + 8, numbers + 16, numbers + 24);
       const v = new DataView(heap(m).buffer, numbers, 32);
-      const [a, b] = [place(v.getFloat64(0, true), v.getFloat64(24, true)), place(v.getFloat64(8, true), v.getFloat64(16, true))];
-      const [x1, y1, x2, y2] = [Math.min(a.x, b.x), Math.min(a.y, b.y), Math.max(a.x, b.x), Math.max(a.y, b.y)];
+      const box = areaBetween(place(v.getFloat64(0, true), v.getFloat64(24, true)), place(v.getFloat64(8, true), v.getFloat64(16, true)));
+      const [x1, y1, x2, y2] = [box.x, box.y, box.x + box.width, box.y + box.height];
       // These scripts have no spaces, so each letter stands for itself.
       if (ALONE.test(letter)) finish();
       word = word
@@ -143,7 +137,7 @@ export class PdfiumDocument {
   }
 
   /** From a point in the file to its place on the page as it is seen, as parts of it. */
-  private placeOn(page: number, room: number): (x: number, y: number) => { x: number; y: number } {
+  private placeOn(page: number, room: number): (x: number, y: number) => Spot {
     const { m } = this;
     return (x, y) => {
       m.FPDF_PageToDevice(page, 0, 0, GRID, GRID, 0, x, y, room, room + 4);
@@ -172,8 +166,7 @@ export class PdfiumDocument {
           m.FPDFText_GetRect(content, i, numbers, numbers + 8, numbers + 16, numbers + 24);
           const v = new DataView(heap(m).buffer, numbers, 40);
           const [left, top, right, bottom] = [0, 8, 16, 24].map((at) => v.getFloat64(at, true)) as [number, number, number, number];
-          const [a, b] = [place(left, top), place(right, bottom)];
-          found.push({ page: index, x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), width: Math.abs(a.x - b.x), height: Math.abs(a.y - b.y) });
+          found.push({ page: index, ...areaBetween(place(left, top), place(right, bottom)) });
         }
       }
       m.FPDFText_FindClose(search);

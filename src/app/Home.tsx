@@ -12,6 +12,7 @@ import { ACCEPT, groupOf } from "../lib/fileType";
 import { makeWorkFiles, type WorkFile } from "../lib/workFiles";
 import { T } from "../text/en";
 import { searchTools, toolPath, toolsFor, type ToolMeta } from "../tools/registry";
+import { PrivacyPromise } from "./PrivacyPromise";
 import { RouterLink } from "./router";
 import { handOver } from "./session";
 
@@ -58,7 +59,7 @@ export function Home() {
   return (
     <div className="page home">
       <header className="hero" data-chosen={chosen || undefined}>
-        <SectionHeader titleAs="h1" size={chosen ? "sm" : "lg"} title={T.home.title} description={T.home.lead} />
+        <SectionHeader titleAs="h1" size={chosen ? "sm" : "lg"} title={<>{T.home.title} <span className="hero-mark">{T.home.titleMark}</span></>} description={T.home.lead} />
         <FileUpload
           className="hero-drop"
           size={chosen ? "sm" : "md"}
@@ -73,6 +74,7 @@ export function Home() {
           onRemove={({ id }) => setFiles((now) => now.filter((file) => file.id !== id))}
         />
       </header>
+      {!chosen && <PrivacyPromise columns={4} check />}
       {chosen ? (
         <section aria-labelledby="supported" className="tool-section">
           {suggestions.length ? (

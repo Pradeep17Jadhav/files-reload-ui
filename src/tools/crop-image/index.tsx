@@ -1,51 +1,51 @@
 import { useState } from "react";
 import { Callout } from "uireload/components/callout";
 import { NumberField } from "uireload/components/number-field";
-import { Cropper } from "../../components/Cropper";
+import { Switch } from "uireload/components/switch";
 import { ChoiceList } from "../../components/fields";
-import { useBlobUrl } from "../../components/hooks";
-import { ImageTool } from "../../components/image/ImageTool";
+import { ImageTool, type Version } from "../../components/image/ImageTool";
+import { PictureCropper } from "../../components/image/PictureCropper";
 import { Pair } from "../../components/layout";
+import { ShapePicker } from "../../components/ShapePicker";
+import { SizePicker } from "../../components/SizePicker";
 import type { ImageEntry } from "../../components/workspace/entries";
+import { sizeAfter } from "../../engines/image/size";
+import type { Op } from "../../engines/image/types";
 import { formatBytes } from "../../lib/format";
-import { fitRatio, FULL, type Area, type Size } from "../../lib/geometry";
+import { areaInPixels, fitRatio, FULL, type Area, type Size } from "../../lib/geometry";
 import { clamp } from "../../lib/numbers";
 import { findPreset, presetChoices, type PicturePreset } from "../../lib/presets";
+import { ratioOf } from "../../lib/shapes";
+import { sizeName, sizeNamed } from "../../lib/sizes";
 import { T } from "../../text/en";
 import type { ToolProps } from "../registry";
 
 const t = T.crop;
 const START: Area = { x: 0.1, y: 0.1, width: 0.8, height: 0.8 };
-/** A shape, or the id of a preset, which also has a size in pixels. */
-const SHAPES = [
-  { value: "free", label: t.free }, { value: "original", label: t.original },
-  ...["1:1", "4:3", "3:2", "16:9", "3:4", "2:3", "9:16"].map((ratio) => ({ value: ratio, label: ratio })),
-  { value: "circle", label: t.circle },
-  ...presetChoices("photo", "social"),
-];
+const PRESETS = [{ value: "", label: t.noPreset }, ...presetChoices("photo", "social")];
 
-/** Width by height, or `null` for any shape. */
-const ratioOf = (shape: string, { width, height }: Size): number | null => {
-  if (shape === "free") return null;
-  if (shape === "circle") return 1;
-  if (shape === "original") return width / height;
+/** Width by height, or `null` for any shape. `shape` can also be the id of a preset, which has a size in pixels too. */
+const ratioFor = (shape: string, image: Size): number | null => {
   const preset = findPreset(shape);
-  if (preset) return preset.width / preset.height;
-  const [w, h] = shape.split(":").map(Number);
-  return w! / h!;
-};
-
-const inPixels = (area: Area, { width, height }: Size): Area => {
-  const x = Math.round(area.x * width);
-  const y = Math.round(area.y * height);
-  return { x, y, width: clamp(Math.round(area.width * width), 1, width - x), height: clamp(Math.round(area.height * height), 1, height - y) };
+  return preset ? preset.width / preset.height : ratioOf(shape, image);
 };
 
 export default function CropImage({ tool }: ToolProps) {
   const [shape, setShape] = useState("free");
   const [area, setArea] = useState(START);
   const circle = shape === "circle";
+  const [several, setSeveral] = useState(false);
+  const [sizes, setSizes] = useState(["32x32", "128x128", "512x512"]);
   const preset = findPreset(shape);
+  const versions = ({ image }: ImageEntry): Version[] => sizes.map((name) => {
+    const op: Op = { type: "resize", unit: "px", ...sizeNamed(name), fit: "inside", enlarge: true };
+    return { suffix: sizeName(sizeAfter(areaInPixels(area, image), [op])), ops: [op] };
+  });
+  const pick = (next: string, image: Size) => {
+    setShape(next);
+    const ratio = ratioFor(next, image);
+    if (ratio) setArea(fitRatio(area.width < 0.05 ? FULL : area, ratio, image.width / image.height));
+  };
   return (
     <ImageTool
       tool={tool}
@@ -53,9 +53,11 @@ export default function CropImage({ tool }: ToolProps) {
       suffix="cropped"
       preview="edit"
       makesClear={circle}
-      settings={[shape, area]}
+      settings={[shape, area, several && sizes]}
+      versions={several && !preset ? versions : undefined}
+      blocked={() => (several && !preset && !sizes.length ? T.tool.sizes.none : null)}
       ops={({ image }) => [
-        { type: "crop", ...inPixels(area, image), circle },
+        { type: "crop", ...areaInPixels(area, image), circle },
         ...(preset ? [{ type: "resize", unit: "px", width: preset.width, height: preset.height, fit: "exact", enlarge: true } as const] : []),
       ]}
       adjust={(output) => ({
@@ -63,19 +65,17 @@ export default function CropImage({ tool }: ToolProps) {
         ...(preset?.jpg ? { format: "jpg", background: output.background ?? "#ffffff" } : {}),
         ...(preset?.limit ? { targetBytes: preset.limit, allowSmaller: false } : {}),
       })}
-      stage={({ active }) => <ImageCropper entry={active} area={area} onChange={setArea} ratio={ratioOf(shape, active.image)} circle={circle} />}
+      stage={({ active }) => <PictureCropper entry={active} area={area} onChange={setArea} ratio={ratioFor(shape, active.image)} circle={circle} />}
       options={({ active: { image } }) => {
-        const now = inPixels(area, image);
+        const now = areaInPixels(area, image);
         return (
           <>
-            <ChoiceList label={t.ratio} value={shape} options={SHAPES}
-              onChange={(next) => {
-                setShape(next);
-                const ratio = ratioOf(next, image);
-                if (ratio) setArea(fitRatio(area.width < 0.05 ? FULL : area, ratio, image.width / image.height));
-              }} />
+            <ShapePicker value={shape} first={["free", "original"]} last={["circle"]} onChange={(next) => pick(next, image)} />
+            <ChoiceList label={t.preset} value={preset ? shape : ""} options={PRESETS} onChange={(next) => pick(next || "free", image)} />
             {preset && <PresetNote preset={preset} tooSmall={now.width < preset.width} />}
-            <PixelFields now={now} image={image} ratio={ratioOf(shape, image)} onChange={setArea} />
+            <PixelFields now={now} image={image} ratio={ratioFor(shape, image)} onChange={setArea} />
+            {!preset && <Switch label={t.several} helperText={t.severalHelp} checked={several} onCheckedChange={setSeveral} />}
+            {several && !preset && <SizePicker value={sizes} onChange={setSizes} />}
           </>
         );
       }}
@@ -99,8 +99,10 @@ function PixelFields({ now, image, ratio, onChange }: { now: Area; image: Size; 
     const next = { ...now, [side]: value };
     if (ratio && side === "width") next.height = value / ratio;
     if (ratio && side === "height") next.width = value * ratio;
-    const width = clamp(Math.round(next.width), 1, image.width);
-    const height = clamp(Math.round(next.height), 1, image.height);
+    // With a shape to keep, both sides stop growing where the first of them reaches the edge.
+    const scale = ratio ? Math.min(1, image.width / next.width, image.height / next.height) : 1;
+    const width = clamp(Math.round(next.width * scale), 1, image.width);
+    const height = clamp(Math.round(next.height * scale), 1, image.height);
     onChange({
       x: Math.min(next.x, image.width - width) / image.width, y: Math.min(next.y, image.height - height) / image.height,
       width: width / image.width, height: height / image.height,
@@ -115,8 +117,4 @@ function PixelFields({ now, image, ratio, onChange }: { now: Area; image: Size; 
       <Pair>{field("x", 0, image.width - 1)}{field("y", 0, image.height - 1)}</Pair>
     </>
   );
-}
-
-function ImageCropper({ entry: { image }, ...cropper }: { entry: ImageEntry; area: Area; onChange(area: Area): void; ratio: number | null; circle: boolean }) {
-  return <Cropper src={useBlobUrl(image.preview)} imageRatio={image.width / image.height} {...cropper} />;
 }

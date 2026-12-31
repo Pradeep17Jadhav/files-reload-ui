@@ -9,6 +9,7 @@ export type ErrorCode =
   | "too-large"
   | "memory"
   | "no-pages"
+  | "no-text"
   | "no-pictures"
   | "only-small-pictures"
   | "no-raw-preview"

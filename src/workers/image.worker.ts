@@ -1,26 +1,40 @@
-import { inspectImage, processImage } from "../engines/image/pipeline";
+import { autoLook } from "../engines/image/adjust";
+import { release, type Surface } from "../engines/image/canvas";
+import { openEdited, type Composition } from "../engines/image/compose";
+import { decode } from "../engines/image/decode";
+import {
+  inspectImage, previewImage, processImage, writeAnimation, writeComposition, writeVersions, type AnimationJob,
+} from "../engines/image/pipeline";
 import type { TraceOptions } from "../engines/image/trace";
-import type { ImageJob, ImageSource } from "../engines/image/types";
+import type { EditedSource, ImageJob, ImageOutput, ImageSource, Op, PreviewJob } from "../engines/image/types";
 import { serve } from "./serve";
+
+/** Hands the picture to an engine that is only loaded for this job, and gives its memory back afterwards. */
+async function withPicture<Engine, Result>(source: ImageSource, loading: Promise<Engine>, work: (engine: Engine, image: Surface) => Result | Promise<Result>): Promise<Result> {
+  const [engine, { image }] = await Promise.all([loading, decode(source)]);
+  try {
+    return await work(engine, image);
+  } finally {
+    release(image);
+  }
+}
 
 const jobs = serve({
   inspect: (source: ImageSource) => inspectImage(source),
   process: (job: ImageJob, { progress }) => processImage(job, progress),
-  sheet: async (source: ImageSource) => {
-    const [{ findSheet }, { decode }] = await Promise.all([import("../engines/image/corners"), import("../engines/image/decode")]);
-    return findSheet((await decode(source)).image);
+  preview: (job: PreviewJob) => previewImage(job),
+  versions: (job: ImageJob & { versions: Op[][] }, { progress }) => writeVersions(job, progress),
+  compose: (job: { sources: EditedSource[]; composition: Composition; output: ImageOutput }, { progress }) => writeComposition(job, progress),
+  animate: (job: AnimationJob, { progress }) => writeAnimation(job, progress),
+  look: async (job: EditedSource) => {
+    const image = await openEdited(job);
+    const look = autoLook(image);
+    release(image);
+    return look;
   },
-  cutout: async (source: ImageSource) => {
-    const [{ findCutout }, { decode }] = await Promise.all([import("../engines/image/cutout"), import("../engines/image/decode")]);
-    return findCutout((await decode(source)).image);
-  },
-  trace: async ({ source, options }: { source: ImageSource; options: TraceOptions }) => {
-    const [{ trace }, { decode }] = await Promise.all([import("../engines/image/trace"), import("../engines/image/decode")]);
-    return trace((await decode(source)).image, options);
-  },
-  faces: async (source: ImageSource, { progress }) => {
-    const [{ findFaces }, { decode }] = await Promise.all([import("../engines/image/face"), import("../engines/image/decode")]);
-    return findFaces((await decode(source)).image.canvas, progress);
-  },
+  sheet: (source: ImageSource) => withPicture(source, import("../engines/image/corners"), ({ findSheet }, image) => findSheet(image)),
+  cutout: (source: ImageSource) => withPicture(source, import("../engines/image/cutout"), ({ findCutout }, image) => findCutout(image)),
+  trace: ({ source, options }: { source: ImageSource; options: TraceOptions }) => withPicture(source, import("../engines/image/trace"), ({ trace }, image) => trace(image, options)),
+  faces: (source: ImageSource, { progress }) => withPicture(source, import("../engines/image/face"), ({ findFaces }, { canvas }) => findFaces(canvas, progress)),
 });
 export type ImageJobs = typeof jobs;

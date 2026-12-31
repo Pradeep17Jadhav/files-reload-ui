@@ -2,6 +2,7 @@ import { useEffect, useRef, type KeyboardEvent, type MouseEvent, type PointerEve
 import { announce } from "uireload";
 import { moveItem, moveItems } from "../lib/lists";
 import { T } from "../text/en";
+import { isMainPress } from "./pointer";
 
 interface Props<Item> {
   items: readonly Item[];
@@ -134,7 +135,7 @@ export function Sortable<Item>({ items, keyOf, nameOf, onOrder, together, childr
   const down = (event: PointerEvent<HTMLUListElement>) => {
     const list = event.currentTarget;
     const item = (event.target as HTMLElement).closest("li");
-    if (!onOrder || items.length < 2 || event.button !== 0 || !event.isPrimary || !item || item.parentElement !== list) return;
+    if (!onOrder || items.length < 2 || !isMainPress(event) || !item || item.parentElement !== list) return;
     if ((event.target as HTMLElement).closest("[data-no-drag]")) return;
     end(list, false);
     swallow.current = false;

@@ -20,6 +20,30 @@ export function drawing(width: number, height: number): Drawing {
 export const pngOf = (canvas: HTMLCanvasElement): Promise<Blob> =>
   new Promise((resolve, reject) => canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new AppError("cant-write"))), MIME.png));
 
+/** A small picture turned to the right by quarters, after it was flipped. */
+export async function turnedPicture(picture: Blob, { quarters, flipX, flipY }: { quarters: number; flipX: boolean; flipY: boolean }): Promise<Blob> {
+  if (!quarters && !flipX && !flipY) return picture;
+  const bitmap = await createImageBitmap(picture);
+  const { width, height } = bitmap;
+  const { canvas, ctx } = quarters % 2 ? drawing(height, width) : drawing(width, height);
+  ctx.translate(canvas.width / 2, canvas.height / 2);
+  ctx.rotate((quarters * Math.PI) / 2);
+  ctx.scale(flipX ? -1 : 1, flipY ? -1 : 1);
+  ctx.drawImage(bitmap, -width / 2, -height / 2);
+  bitmap.close();
+  return pngOf(canvas);
+}
+
+/** Every pixel of a small picture. */
+export async function pixelsOf(picture: Blob): Promise<ImageData> {
+  const bitmap = await createImageBitmap(picture);
+  const { width, height } = bitmap;
+  const { ctx } = drawing(width, height);
+  ctx.drawImage(bitmap, 0, 0);
+  bitmap.close();
+  return ctx.getImageData(0, 0, width, height);
+}
+
 const SVG_WIDTH = 1500;
 
 /** A chosen picture in a form that a worker can read: an SVG is drawn first. */

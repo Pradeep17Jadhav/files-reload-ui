@@ -17,8 +17,8 @@ import { usePictures } from "../../components/pdf/usePagePicture";
 import { Sortable } from "../../components/Sortable";
 import type { Entry, PdfEntry } from "../../components/workspace/entries";
 import type { PageResize, PageSize, PlannedPage } from "../../engines/pdf/types";
-import { swapSides } from "../../lib/geometry";
-import { moveItem } from "../../lib/lists";
+import { swapSides, wholeTurn } from "../../lib/geometry";
+import { moveItem, placeItems } from "../../lib/lists";
 import { PAPER } from "../../lib/pageSize";
 import { T } from "../../text/en";
 import { runPdf } from "../../workers/clients";
@@ -98,7 +98,7 @@ function PagePlan({ entry, items, chosen, onChoose, onItems }: PlanProps) {
   const none = !chosen.size;
   const clear = () => onChoose(new Set());
 
-  const turn = (by: number) => onItems(items.map((item) => (isChosen(item) ? { ...item, turn: (item.turn + by + 360) % 360 } : item)));
+  const turn = (by: number) => onItems(items.map((item) => (isChosen(item) ? { ...item, turn: wholeTurn(item.turn + by) } : item)));
   const remove = () => {
     onItems(items.filter((item) => !isChosen(item)));
     clear();
@@ -114,12 +114,6 @@ function PagePlan({ entry, items, chosen, onChoose, onItems }: PlanProps) {
     const near = items[Math.max(0, at - 1)];
     const size = near ? turned(near.size, near.turn) : PAPER.a4;
     onItems([...items.slice(0, at), { key: `blank-${nextBlank++}`, page: null, turn: 0, size }, ...items.slice(at)]);
-  };
-  /** The first chosen page ends up at this number. */
-  const moveTo = (place: number) => {
-    const rest = items.filter((item) => !isChosen(item));
-    const at = Math.min(place - 1, rest.length);
-    onItems([...rest.slice(0, at), ...items.filter(isChosen), ...rest.slice(at)]);
   };
   const toggle = ({ key }: Item) => {
     const next = new Set(chosen);
@@ -147,7 +141,7 @@ function PagePlan({ entry, items, chosen, onChoose, onItems }: PlanProps) {
       />
       <Stack direction="row" spacing={1} alignItems="center" wrap className="grid-bar">
         <Text as="span" size="sm" tone="muted" tabularNums role="status">{T.pages.selected(chosen.size, items.length)}</Text>
-        {!none && <MoveTo max={items.length} onMove={moveTo} />}
+        {!none && <MoveTo max={items.length} onMove={(place) => onItems(placeItems(items, isChosen, place - 1))} />}
       </Stack>
       <Sortable className="page-grid" items={items} keyOf={({ key }) => key} nameOf={nameOf} together={isChosen} onOrder={onItems}>
         {(item, index) => (

@@ -1,7 +1,7 @@
 import { bytesOf } from "../../lib/blobs";
 import { AppError } from "../../lib/errors";
 import { MIME } from "../../lib/fileType";
-import { checkSize, fromPixels, surface, type Surface } from "./canvas";
+import { checkSize, fromPixels, release, surface, type Surface } from "./canvas";
 import { readSize } from "./metadata";
 import type { ImageSource } from "./types";
 
@@ -67,6 +67,7 @@ function orient(source: Surface, orientation: number): Surface {
   out.ctx.setTransform(...matrices[orientation]!);
   out.ctx.drawImage(source.canvas, 0, 0);
   out.ctx.resetTransform();
+  release(source);
   return out;
 }
 

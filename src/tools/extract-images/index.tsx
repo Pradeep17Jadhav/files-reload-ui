@@ -2,7 +2,8 @@ import { useState } from "react";
 import { Callout } from "uireload/components/callout";
 import { Switch } from "uireload/components/switch";
 import { PdfTool } from "../../components/pdf/PdfTool";
-import { outName, padNumber } from "../../lib/names";
+import { noteOnFirst } from "../../components/workspace/entries";
+import { outName, pageSuffix } from "../../lib/names";
 import { T } from "../../text/en";
 import { runPdf } from "../../workers/clients";
 import type { ToolProps } from "../registry";
@@ -25,14 +26,12 @@ export default function ExtractImages({ tool }: ToolProps) {
       each={async ({ work, pdf }, run) => {
         const { pictures, skipped } = await runPdf("pictures", { file: work.file, small }, run);
         const onPage = new Map<number, number>();
-        return pictures.map(({ page, blob, kind }, i) => {
+        const files = pictures.map(({ page, blob, kind }) => {
           const number = (onPage.get(page) ?? 0) + 1;
           onPage.set(page, number);
-          return {
-            name: outName(work.name, `page-${padNumber(page + 1, pdf.pages)}-image-${number}`, kind), blob, kind,
-            notes: i === 0 && skipped ? [T.notes["pictures-skipped"]] : [],
-          };
+          return { name: outName(work.name, `${pageSuffix(page, pdf.pages)}-image-${number}`, kind), blob, kind };
         });
+        return noteOnFirst(files, skipped ? [T.notes["pictures-skipped"]] : []);
       }}
     />
   );

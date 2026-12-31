@@ -15,7 +15,7 @@ interface Props extends Pick<BoxEditorProps, "look" | "draw" | "ratio" | "onTap"
   onBoxes(boxes: PageBox[]): void;
 }
 
-/** The pages of a file, with boxes on them. */
+/** The pages of a file, with boxes on them. `usePageBoxes` keeps them. */
 export function PageBoxes({ entry, page, onPage, boxes, onBoxes, ...editor }: Props) {
   const { sizes } = entry.pdf;
   return (
