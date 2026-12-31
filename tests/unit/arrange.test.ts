@@ -3,7 +3,7 @@ import { autoSliders } from "../../src/engines/image/adjust";
 import { fillHole } from "../../src/engines/image/erase";
 import { PLAIN_SLIDERS } from "../../src/engines/image/look";
 import { boxOps, framed, NO_FRAME, sizeAfter } from "../../src/engines/image/size";
-import { collage, containPlace, coverPart, fitCanvas, frameOrder, joinPictures, layoutsFor, MIDDLE, MOST_CELLS } from "../../src/lib/arrange";
+import { collage, containPlace, coverPart, fillZoom, fitCanvas, frameOrder, frameOver, joinPictures, layoutsFor, MIDDLE, MOST_CELLS, pixelsIn, zoomView } from "../../src/lib/arrange";
 import { dragHandle, FULL, turnArea } from "../../src/lib/geometry";
 import { mainColors, writeColor } from "../../src/lib/palette";
 import { sheetGrid, sheetPlan } from "../../src/lib/sheets";
@@ -125,4 +125,33 @@ test("automatic light helps dull photos, and leaves good ones mostly alone", () 
   const grass = autoSliders({ data: paint(64, 64, (x, y) => [20 + x, 90 + ((x + y) % 100), 20]) });
   expect([grass.warmth, grass.tint]).toEqual([0, 0]);
   expect(autoSliders({ data: paint(8, 8, () => [90, 90, 90]) })).toEqual(PLAIN_SLIDERS);
+});
+
+test("a picture is zoomed and moved in a frame of another shape", () => {
+  const size = { width: 400, height: 300 };
+  // All of it, with room above and below, then as close as it takes to fill the frame.
+  expect(pixelsIn(size, 1, MIDDLE)).toEqual({ x: 0, y: 0, width: 400, height: 300 });
+  const fill = { ...MIDDLE, zoom: fillZoom(size, 1) };
+  expect(pixelsIn(size, 1, fill)).toEqual({ x: 50, y: 0, width: 300, height: 300 });
+  // It never leaves the frame.
+  expect(pixelsIn(size, 1, { ...fill, x: 5 })).toEqual({ x: 100, y: 0, width: 300, height: 300 });
+  // The spot under the pointer stays there.
+  const at = { x: 0.25, y: 0.6 };
+  const [before, after] = [frameOver(size, 1, fill), frameOver(size, 1, zoomView(size, 1, fill, 3, at))];
+  expect(after.x + after.width * at.x).toBeCloseTo(before.x + before.width * at.x);
+  expect(after.y + after.height * at.y).toBeCloseTo(before.y + before.height * at.y);
+});
+
+test("a picture that fills its frame leaves no line at a side", () => {
+  for (const ratio of [1, 4 / 5, 16 / 9, 9 / 16, 3 / 2, 2 / 3]) {
+    for (const size of [{ width: 401, height: 299 }, { width: 333, height: 1000 }, { width: 97, height: 61 }, { width: 1919, height: 1081 }]) {
+      for (const more of [1, 1.013, 1.37, 3.3]) {
+        const seen = pixelsIn(size, ratio, { x: 0.3, y: 0.8, zoom: fillZoom(size, ratio) * more });
+        expect(Math.min(seen.x, seen.y)).toBeGreaterThanOrEqual(0);
+        expect(seen.x + seen.width).toBeLessThanOrEqual(size.width);
+        expect(seen.y + seen.height).toBeLessThanOrEqual(size.height);
+        expect(framed({ ...NO_FRAME, ratio }, seen).size).toEqual({ width: seen.width, height: seen.height });
+      }
+    }
+  }
 });

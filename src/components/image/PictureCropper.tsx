@@ -1,8 +1,11 @@
 import type { ReactNode } from "react";
 import type { Area } from "../../lib/geometry";
+import { T } from "../../text/en";
 import { Cropper } from "../Cropper";
-import { useBlobUrl } from "../hooks";
+import { StageFigure } from "../Stage";
+import { ZoomHint } from "../Zoom";
 import type { ImageEntry } from "../workspace/entries";
+import { useSharp } from "./Preview";
 
 interface Props {
   entry: ImageEntry;
@@ -14,6 +17,10 @@ interface Props {
 }
 
 /** A cropper on a picture as it came. */
-export function PictureCropper({ entry: { image }, ...cropper }: Props) {
-  return <Cropper src={useBlobUrl(image.preview)} imageRatio={image.width / image.height} {...cropper} />;
+export function PictureCropper({ entry, ...cropper }: Props) {
+  return (
+    <StageFigure caption={<ZoomHint>{T.zoom.crop}</ZoomHint>}>
+      <Cropper src={useSharp(entry)} size={entry.image} {...cropper} />
+    </StageFigure>
+  );
 }

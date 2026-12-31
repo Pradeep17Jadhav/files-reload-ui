@@ -5,8 +5,8 @@ import { Stack } from "uireload/components/stack";
 import { Text } from "uireload/components/text";
 import Redo from "uireload/icons/Redo";
 import { ChoiceButtons, ChoiceList, ChoiceRadios, choicesOf } from "../../components/fields";
-import { useBlobUrl, useFileState, useSettings } from "../../components/hooks";
-import { EditPreview } from "../../components/image/Preview";
+import { useFileState, useSettings } from "../../components/hooks";
+import { EditPreview, useSharp } from "../../components/image/Preview";
 import { SheetEditor } from "../../components/SheetEditor";
 import { StageFigure } from "../../components/Stage";
 import { Task } from "../../components/Task";
@@ -103,10 +103,10 @@ export default function ScanToPdf({ tool }: ToolProps) {
   );
 }
 
-function SheetStage({ entry: { image }, corners, onChange }: { entry: ImageEntry; corners: Quad; onChange(corners: Quad): void }) {
+function SheetStage({ entry, corners, onChange }: { entry: ImageEntry; corners: Quad; onChange(corners: Quad): void }) {
   return (
     <StageFigure>
-      <SheetEditor src={useBlobUrl(image.preview)} imageRatio={image.width / image.height} corners={corners} onChange={onChange} />
+      <SheetEditor src={useSharp(entry)} size={entry.image} corners={corners} onChange={onChange} />
     </StageFigure>
   );
 }

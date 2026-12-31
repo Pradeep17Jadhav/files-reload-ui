@@ -5,6 +5,7 @@ import { Spinner } from "uireload/components/spinner";
 import { Stack } from "uireload/components/stack";
 import { Text } from "uireload/components/text";
 import { T } from "../text/en";
+import { useCanZoom, ZoomBar } from "./Zoom";
 
 interface StageFigureProps {
   children: ReactNode;
@@ -12,15 +13,18 @@ interface StageFigureProps {
   busy?: boolean;
   /** Below it, such as a `Pager`. */
   caption?: ReactNode;
+  /** Buttons that zoom the view. Not where zooming always does something else. */
+  zoom?: boolean;
 }
 
 /** What a tool shows large: a picture, a page or something to work on. */
-export function StageFigure({ children, busy = false, caption }: StageFigureProps) {
+export function StageFigure({ children, busy = false, caption, zoom = true }: StageFigureProps) {
+  const zooms = useCanZoom() && zoom;
   return (
     <figure className="preview" aria-busy={busy}>
       {children}
       {busy && <Spinner className="preview-spinner" size="sm" />}
-      {caption && <Stack as="figcaption" direction="row" wrap spacing={1.5} alignItems="center" justifyContent="center">{caption}</Stack>}
+      {(caption || zooms) && <Stack as="figcaption" direction="row" wrap spacing={1.5} alignItems="center" justifyContent="center">{caption}{zooms && <ZoomBar />}</Stack>}
     </figure>
   );
 }

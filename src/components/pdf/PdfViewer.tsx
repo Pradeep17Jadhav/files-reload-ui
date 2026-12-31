@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Button } from "uireload/components/button";
+import { IconButton } from "uireload/components/icon-button";
 import { Spinner } from "uireload/components/spinner";
 import { Stack } from "uireload/components/stack";
 import { Text } from "uireload/components/text";
@@ -13,7 +13,8 @@ import { LargePicture } from "../LargePicture";
 import { MoveButtons } from "../MoveButtons";
 import { Sortable } from "../Sortable";
 import { Pager } from "../Stage";
-import { PagePicture, PageTile } from "./PageGrid";
+import { ZoomBar } from "../Zoom";
+import { PageTile, PageView } from "./PageGrid";
 import { usePictures } from "./usePagePicture";
 
 interface Props {
@@ -70,11 +71,9 @@ export function PdfViewer({ file, sizes, page, onPage, order, onOrder, work, bus
         </Sortable>
       )}
       {work ? work(pictures, inFile[now]!) : (
-        <div className="preview-box paper">
-          <PagePicture pictures={pictures} page={inFile[now]!} size={size} width={900} label={T.pages.page(now + 1)} />
-          {busy && <Spinner className="preview-spinner" size="sm" />}
-        </div>
+        <PageView pictures={pictures} page={inFile[now]!} size={size} label={T.pages.page(now + 1)} />
       )}
+      {busy && !work && <Spinner className="preview-spinner" size="sm" />}
       <Stack as="figcaption" direction="row" wrap spacing={1.5} alignItems="center" justifyContent="center">
         {note}
         {sizes.length > 1 && <Pager count={sizes.length} page={now} onPage={go} />}
@@ -84,7 +83,8 @@ export function PdfViewer({ file, sizes, page, onPage, order, onOrder, work, bus
           </span>
         )}
         <Text as="span" size="sm" tone="muted" tabularNums>{T.pages.size(toUnit(size.width, "mm"), toUnit(size.height, "mm"))}</Text>
-        <Button size="sm" variant="ghost" startIcon={<OpenFull />} disabled={!pictures} onClick={() => void pictures?.get(inFile[now]!, 1800, size).then(setLarge, () => {})}>{T.preview.large}</Button>
+        <ZoomBar />
+        <IconButton size="sm" variant="ghost" aria-label={T.preview.large} title={T.preview.large} disabled={!pictures} onClick={() => void pictures?.get(inFile[now]!, 1800, size).then(setLarge, () => {})}><OpenFull /></IconButton>
       </Stack>
       {large && <LargePicture blob={large} name={T.pages.page(now + 1)} onClose={() => setLarge(null)} />}
     </figure>

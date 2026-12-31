@@ -33,7 +33,7 @@ function sourceNotes(b: Uint8Array | null, source: ImageSource): ImageNote[] {
 }
 
 /** Small copies to try edits on. With them, a large photo is only opened once while its options change. */
-const copies = new Cache<{ image: Surface; scale: number }>(6, 32_000_000, ({ image }) => release(image));
+const copies = new Cache<{ image: Surface; scale: number }>(6, 64_000_000, ({ image }) => release(image));
 /** Edits that take so long that what they made is kept too. */
 const SLOW: readonly Op["type"][] = ["erase"];
 

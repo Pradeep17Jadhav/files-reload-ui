@@ -107,21 +107,21 @@ export const runImage = (request: ImageRequest, { preview, ...options }: RunOpti
 /** What has to be behind a picture with clear parts. */
 export const flatColor = ({ background, format }: ImageOutput): string | null => background ?? (ALPHA_FORMATS.includes(format) ? null : "#ffffff");
 
-/** Longest side of a preview that is made while options change. */
-const PREVIEW_SIDE = 1000;
-const previewKey = ({ origin, ops, output }: ImageRequest) => keyOf(["preview", origin, ops, flatColor(output)]);
+/** Longest side of a preview that is made while options change. Zoomed in, it can be more. */
+export const PREVIEW_SIDE = 1000;
+const previewKey = ({ origin, ops, output }: ImageRequest, side: number) => keyOf(["preview", origin, ops, flatColor(output), side]);
 
 /** The picture after its edits, made small and fast. */
-export const previewImage = (request: ImageRequest, options: RunOptions): Promise<Blob> => once(previewKey(request), async () => {
+export const previewImage = (request: ImageRequest, options: RunOptions, side = PREVIEW_SIDE): Promise<Blob> => once(previewKey(request, side), async () => {
   const { origin, ops, output } = request;
   const { source, transfer } = await toSource(origin);
   const flat = flatColor(output);
   return previewPool.run("preview", {
-    source, before: origin.ops, side: PREVIEW_SIDE, key: keyOf(origin), ops: flat ? [...ops, { type: "flatten", color: flat }] : ops,
+    source, before: origin.ops, side, key: keyOf([origin, side]), ops: flat ? [...ops, { type: "flatten", color: flat }] : ops,
   }, { ...options, transfer, lenient: true });
 });
 /** Such a preview, if it was made a moment ago. */
-export const knownPreview = (request: ImageRequest): Blob | null => (made.get(previewKey(request)) as Blob | undefined) ?? null;
+export const knownPreview = (request: ImageRequest, side = PREVIEW_SIDE): Blob | null => (made.get(previewKey(request, side)) as Blob | undefined) ?? null;
 
 /** Writes a picture after a quick edit, for tools that need a file. */
 export async function writeEdited(work: WorkFile): Promise<WorkFile> {

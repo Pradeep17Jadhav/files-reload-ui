@@ -1,3 +1,4 @@
+import "@fontsource-variable/gabarito";
 import "uireload/styles.css";
 import "uireload/baseline.css";
 import "uireload/tones.css";

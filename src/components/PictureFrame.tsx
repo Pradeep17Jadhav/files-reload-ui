@@ -1,31 +1,32 @@
 import { useRef, type CSSProperties, type HTMLAttributes, type KeyboardEvent, type PointerEvent, type ReactNode, type Ref } from "react";
-import { CORNERS, growArea, HANDLES, moveArea, type Area } from "../lib/geometry";
+import { CORNERS, growArea, HANDLES, moveArea, type Area, type Size } from "../lib/geometry";
 import { T } from "../text/en";
 import { arrowStep } from "./pointer";
+import { ZoomBox, type ZoomBoxProps } from "./Zoom";
 
 /** Puts something over its part of the picture. */
 export const areaStyle = ({ x, y, width, height }: Area): CSSProperties =>
   ({ left: `${x * 100}%`, top: `${y * 100}%`, width: `${width * 100}%`, height: `${height * 100}%` });
 
-interface Props extends HTMLAttributes<HTMLDivElement> {
+interface Props extends HTMLAttributes<HTMLDivElement>, Pick<ZoomBoxProps, "actual" | "onPinch"> {
   src: string | undefined;
   alt?: string;
-  /** Width by height of the picture. */
-  ratio: number;
+  /** The picture at 100%, in pixels of the page. */
+  size: Size;
   frameRef?: Ref<HTMLDivElement>;
   /** What lies over the picture, placed by `areaStyle`. */
   children?: ReactNode;
 }
 
 /** A picture or a page to work on, as large as its place allows. */
-export function PictureFrame({ src, alt = "", ratio, frameRef, className = "", style, children, ...rest }: Props) {
+export function PictureFrame({ src, alt = "", size, frameRef, className = "", actual = false, onPinch, children, ...rest }: Props) {
   return (
-    <div className="cropper checker">
-      <div ref={frameRef} className={`crop-box ${className}`} style={{ aspectRatio: ratio, "--ratio": ratio, ...style } as CSSProperties} {...rest}>
+    <ZoomBox className="cropper checker" real={size} actual={actual} onPinch={onPinch}>
+      <div ref={frameRef} className={`crop-box ${className}`} {...rest}>
         {src && <img src={src} alt={alt} draggable={false} />}
         {children}
       </div>
-    </div>
+    </ZoomBox>
   );
 }
 

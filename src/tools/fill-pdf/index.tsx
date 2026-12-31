@@ -16,6 +16,7 @@ import type { PdfEntry } from "../../components/workspace/entries";
 import type { FormAnswers, FormField, PageSize } from "../../engines/pdf/types";
 import { keyOf } from "../../lib/keyOf";
 import { formatPages } from "../../lib/pageRanges";
+import { pageOnScreen } from "../../lib/pageSize";
 import { T } from "../../text/en";
 import { runPdf, type PdfPictures } from "../../workers/clients";
 import type { RunOptions } from "../../workers/pool";
@@ -116,7 +117,7 @@ interface FormPageProps {
 
 function FormPage({ pictures, page, size, fields, onPress }: FormPageProps) {
   return (
-    <PictureFrame src={usePagePicture(pictures, page, size)} alt={T.pages.page(page + 1)} ratio={size.width / size.height}>
+    <PictureFrame src={usePagePicture(pictures, page, size)} alt={T.pages.page(page + 1)} size={pageOnScreen(size)}>
       {/* A shortcut for the mouse. The same fields are in the panel, with their names. */}
       {fields.flatMap((field) => field.places.filter((place) => place.page === page).map((place, i) => (
         <button key={`${field.name}/${i}`} type="button" className="field-spot" tabIndex={-1} aria-hidden="true" title={field.label} disabled={field.readOnly}

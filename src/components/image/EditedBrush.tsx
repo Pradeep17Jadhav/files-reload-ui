@@ -1,10 +1,9 @@
 import type { Line } from "../../engines/image/stroke";
 import type { Op } from "../../engines/image/types";
-import { useBlobUrl } from "../hooks";
 import { StageFigure } from "../Stage";
 import type { ImageEntry } from "../workspace/entries";
 import { Brush } from "./Brush";
-import { useEditedPicture } from "./Preview";
+import { useEditedPicture, useSharp } from "./Preview";
 
 interface Props {
   entry: ImageEntry;
@@ -20,10 +19,10 @@ interface Props {
 /** The picture after some edits, to paint on. */
 export function EditedBrush({ entry, ops, size, back = false, onLine }: Props) {
   const { src, busy } = useEditedPicture(entry, ops);
-  const whole = useBlobUrl(entry.image.preview);
+  const whole = useSharp(entry);
   return (
     <StageFigure busy={busy}>
-      <Brush src={src} ghost={back ? whole : undefined} ratio={entry.image.width / entry.image.height} size={size / 100} tint={back ? "back" : "away"} onLine={onLine} />
+      <Brush src={src} ghost={back ? whole : undefined} picture={entry.image} size={size / 100} tint={back ? "back" : "away"} onLine={onLine} />
     </StageFigure>
   );
 }

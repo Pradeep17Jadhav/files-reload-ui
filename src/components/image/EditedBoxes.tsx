@@ -17,7 +17,7 @@ export function EditedBoxes({ entry, ops, onBoxes, ...editor }: Props) {
   const { src, busy } = useEditedPicture(entry, ops);
   return (
     <StageFigure busy={busy}>
-      <BoxEditor src={src} imageRatio={entry.image.width / entry.image.height} onChange={onBoxes} {...editor} />
+      <BoxEditor src={src} size={entry.image} onChange={onBoxes} {...editor} />
     </StageFigure>
   );
 }

@@ -1,4 +1,5 @@
 import type { PageArea, PageSize } from "../../engines/pdf/types";
+import { pageOnScreen } from "../../lib/pageSize";
 import type { PdfPictures } from "../../workers/clients";
 import { BoxEditor, type Box, type BoxEditorProps } from "../BoxEditor";
 import type { PdfEntry } from "../workspace/entries";
@@ -28,12 +29,12 @@ export function PageBoxes({ entry, page, onPage, boxes, onBoxes, ...editor }: Pr
   );
 }
 
-interface OnePageProps extends Omit<BoxEditorProps, "src" | "imageRatio"> {
+interface OnePageProps extends Omit<BoxEditorProps, "src" | "size"> {
   pictures: PdfPictures | null;
   page: number;
   size: PageSize;
 }
 
 function OnePage({ pictures, page, size, ...editor }: OnePageProps) {
-  return <BoxEditor src={usePagePicture(pictures, page, size)} imageRatio={size.width / size.height} {...editor} />;
+  return <BoxEditor src={usePagePicture(pictures, page, size)} size={pageOnScreen(size)} {...editor} />;
 }

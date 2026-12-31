@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { colorSchemeScript } from "uireload/color-scheme-script";
 import { describe, expect, test } from "vitest";
-import { anchorPoint, areaBetween, CORNERS, dragCorner, fitRatio, FULL, growArea, moveArea, scaleToSide, wholeTurn } from "../../src/lib/geometry";
+import { anchorPoint, areaBetween, CORNERS, dragCorner, fitRatio, FULL, growArea, moveArea, scaleArea, scaleToSide, wholeTurn } from "../../src/lib/geometry";
 import { encodeBmp, packIco } from "../../src/engines/image/encode";
 import { p3ToSrgb } from "../../src/engines/image/heic";
 import { addExif, hasMetadata, readExif, readOrientation, readSize, stripMetadata, uprightExif } from "../../src/engines/image/metadata";
@@ -9,6 +9,7 @@ import { sniff } from "../../src/lib/fileType";
 import { formatBytes, percentChange } from "../../src/lib/format";
 import { outName, pageSuffix, uniqueNames } from "../../src/lib/names";
 import { chunkPages, formatPages, parseAnyPages, parsePages, parseRanges } from "../../src/lib/pageRanges";
+import { enoughOf, nextLevel } from "../../src/lib/zoom";
 import { keyOf } from "../../src/lib/keyOf";
 import { countTo, moveItem, moveItems, placeItems } from "../../src/lib/lists";
 import { makeWorkFile, originOf, pictureKey, workKey } from "../../src/lib/workFiles";
@@ -196,4 +197,24 @@ test("Display P3 becomes sRGB, and grays stay the same", () => {
   const data = Uint8ClampedArray.of(234, 51, 35, 255, 128, 128, 128, 9, 0, 0, 0, 255, 255, 255, 255, 255);
   p3ToSrgb(data);
   [255, 0, 0, 255, 128, 128, 128, 9, 0, 0, 0, 255, 255, 255, 255, 255].forEach((value, i) => expect(Math.abs(data[i]! - value), `${i}`).toBeLessThanOrEqual(3));
+});
+
+test("an area gets larger and smaller around its middle, in its own shape", () => {
+  const area = { x: 0.25, y: 0.25, width: 0.5, height: 0.25 };
+  expect(scaleArea(area, 0.5)).toEqual({ x: 0.375, y: 0.3125, width: 0.25, height: 0.125 });
+  // It stops at the edge, still in the same shape.
+  expect(scaleArea(area, 10)).toEqual({ x: 0, y: 0.125, width: 1, height: 0.5 });
+  const corner = scaleArea({ x: 0.75, y: 0.75, width: 0.25, height: 0.25 }, 2);
+  expect(corner).toEqual({ x: 0.5, y: 0.5, width: 0.5, height: 0.5 });
+  const tiny = scaleArea(area, 0.00001);
+  expect(tiny.width / tiny.height).toBeCloseTo(2);
+});
+
+test("zooming goes from one level to the next", () => {
+  expect(nextLevel(1, 1)).toBe(1.5);
+  expect(nextLevel(1, -1)).toBe(0.75);
+  expect(nextLevel(0.31, 1)).toBe(0.5);
+  expect(nextLevel(0.31, -1)).toBe(0.25);
+  expect(nextLevel(0.01, -1)).toBeLessThan(0.01);
+  expect([enoughOf([10, 20, 40], 0), enoughOf([10, 20, 40], 11), enoughOf([10, 20, 40], 99)]).toEqual([10, 20, 40]);
 });

@@ -1,6 +1,6 @@
 # Decisions
 
-Written for versions 1.0.0 to 1.3.0 (52 tools), December 2026. The numbers were measured on one Windows 11 laptop.
+Written for versions 1.0.0 to 1.4.0 (52 tools), December 2026. The numbers were measured on one Windows 11 laptop.
 
 ## Engines
 
@@ -82,7 +82,7 @@ These are judgments from reading and small trials, not from building each one.
 
 - **Edits in a row** (resize, then rotate) are done on the original pixels and saved once, so quality is lost only once. This holds for the quick edit
   in the file list too. A joined picture or a collage goes to the next tool as a PNG.
-- **What is remembered.** Finished pictures (at most 16, 48 MB), small previews and opened copies in the worker (6, 32 MB), PDFs that a preview made (6, 64 MB)
+- **What is remembered.** Finished pictures (at most 16, 48 MB), small previews and opened copies in the worker (6, 64 MB), PDFs that a preview made (6, 64 MB)
   and page pictures (40, 24 MB). The oldest go first, one file may take a quarter at most, and all is forgotten when the tool is left. So a picture that is
   turned four times is there at once the second time around. Steps in between are not kept, except for erasing, which is slow.
 - **Photo details** are cut out of JPG, PNG and WebP without saving the picture again. Which way is up stays.
@@ -106,7 +106,23 @@ These are judgments from reading and small trials, not from building each one.
 - **Page sizes.** Pictures in Merge PDF get the page size of the first PDF, or A4. Any page can get another width and height in Merge,
   Images to PDF and Rearrange PDF pages. The content is fitted in, in the middle, and pictures keep all their pixels.
 
+## Zooming
+
+- **One place for all of it** (`src/components/Zoom.tsx`). A stage has one zoom level, with buttons and a list. 100% is the real size: one pixel of a
+  picture is one pixel of the page, and paper has 96 dots to the inch. Two pages beside each other are zoomed and scrolled together.
+- **Every pointer** (`src/components/usePinch.ts`): two fingers on a screen or a touchpad, a wheel with Ctrl or Cmd, and the keys + - 0. A plain wheel
+  scrolls, as everywhere else. Zoomed in, the mouse drags the view where a drag does nothing else, and its wheel button does so everywhere.
+- **Where a gesture means something better, it does that.** It changes the crop area, the size in Resize image and Resize PDF pages, a picture in a collage, a
+  signature or text under the pointer, the picture in Make image square (its buttons too), and the size of the tiles where pages are chosen. Elsewhere the buttons always change the view.
+- **Sharpness.** Zoomed in, pages are drawn again in steps, up to 16 megapixels, and pictures up to 4000 pixels.
+- **Resize image** starts with the size the picture has, for each new set of files. Small pictures are shown in their real size, large ones are zoomed out to fit.
+
 ## Look
+
+- The site has its own look since 1.4.0: berry (`#b80f6e`) is the primary color, marigold (`#ffb31a`) the marker pen and the color of image tools,
+  plum the dark panel, and Gabarito (OFL, served by the site itself) the font of titles. The sign of the site is a sheet of paper with a folded corner: in the logo, the drop area and every tool card.
+- UIReload is changed through its CSS variables at the top of `src/styles.css`. It sets them again wherever a `data-uir-scheme` is, so ours are set there too.
+- The home page shows tools by task. A new tool names its section with `topic` in `src/tools/registry.tsx`; the sections are `TOPICS`, their words `T.topics`.
 
 - **The privacy promise** comes first: in the title of the home page, in a colored panel there and on the privacy page, and as a badge on every tool. All
   its words are in `T.promise`. Working without a connection is not promised, since parts of a tool are downloaded when they are first needed.

@@ -35,7 +35,7 @@ export function OutputOptions({ entries, settings, onChange, makesClear, mustCho
           options={[{ value: "transparent", label: t.transparent }, { value: "solid", label: t.solid }]} />
       )}
       {needsColor && (
-        <ColorField label={t.color} value={settings.color} swatches={["#ffffff", "#000000", "#f3f4f6", "#0d7a5f"]}
+        <ColorField label={t.color} value={settings.color} swatches={["#ffffff", "#000000", "#f3f4f6", "#b80f6e"]}
           helperText={makesClear ? undefined : t.fillHelp} onChange={(color) => onChange({ color })} />
       )}
       {clear

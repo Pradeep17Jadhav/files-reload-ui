@@ -1,5 +1,5 @@
 import { useRef, type KeyboardEvent, type PointerEvent } from "react";
-import { isConvex, type Quad, type Spot } from "../lib/geometry";
+import { isConvex, type Quad, type Size, type Spot } from "../lib/geometry";
 import { clamp } from "../lib/numbers";
 import { T } from "../text/en";
 import { PictureFrame, useFramePoint } from "./PictureFrame";
@@ -7,8 +7,8 @@ import { arrowStep, isMainPress } from "./pointer";
 
 interface Props {
   src: string | undefined;
-  /** Width by height of the picture. */
-  imageRatio: number;
+  /** The picture at 100%, in pixels of the page. */
+  size: Size;
   corners: Quad;
   onChange(corners: Quad): void;
 }
@@ -16,7 +16,7 @@ interface Props {
 const pointsOf = (corners: Quad) => corners.map(({ x, y }) => `${x * 100},${y * 100}`);
 
 /** The four corners of a sheet in a photo, each to drag on its own. */
-export function SheetEditor({ src, imageRatio, corners, onChange }: Props) {
+export function SheetEditor({ src, size, corners, onChange }: Props) {
   const { frameRef, pointAt } = useFramePoint();
   const drag = useRef<{ corner: number; dx: number; dy: number } | null>(null);
   const move = (corner: number, { x, y }: Spot) => {
@@ -36,7 +36,7 @@ export function SheetEditor({ src, imageRatio, corners, onChange }: Props) {
   };
   const points = pointsOf(corners);
   return (
-    <PictureFrame src={src} ratio={imageRatio} frameRef={frameRef} className="open">
+    <PictureFrame src={src} size={size} frameRef={frameRef} className="open">
       <svg className="sheet-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
         <path d={`M0 0H100V100H0Z M${points.join("L")}Z`} />
         <polygon points={points.join(" ")} />

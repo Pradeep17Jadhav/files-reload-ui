@@ -163,3 +163,16 @@ export function usePastedFiles(onFiles: (files: File[]) => void): void {
     return () => document.removeEventListener("paste", paste);
   }, []);
 }
+
+/** For the `background` of a tool: calls `run` when all files made way for others, so that it can forget what was only meant for those before. */
+export function OnNewFiles({ entries, run }: { entries: readonly Entry[]; run(): void }): null {
+  const before = useRef<readonly string[]>([]);
+  const ids = entries.map(({ work }) => work.id);
+  useEffect(() => {
+    // Also with the first ones, since nothing is there between the last file that is removed and the next.
+    if (!ids.some((id) => before.current.includes(id))) run();
+    before.current = ids;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ids.join()]);
+  return null;
+}

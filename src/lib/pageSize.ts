@@ -13,6 +13,9 @@ const POINTS_PER_PIXEL = 72 / 96;
 export const MIN_PAGE = 3;
 export const MAX_PAGE = 14_400;
 
+/** How large a page is on a screen when it is shown in its real size. */
+export const pageOnScreen = ({ width, height }: PageSize): PageSize => ({ width: width / POINTS_PER_PIXEL, height: height / POINTS_PER_PIXEL });
+
 /** The page that a picture of some pixels gets. */
 export function picturePage(width: number, height: number, layout: PageLayout): PageSize {
   const paper = layout.custom ?? (layout.paper === "image" ? null : PAPER[layout.paper]);

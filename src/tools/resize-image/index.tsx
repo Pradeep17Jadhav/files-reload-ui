@@ -1,11 +1,15 @@
+import { useState } from "react";
 import { NumberField } from "uireload/components/number-field";
 import { Switch } from "uireload/components/switch";
 import { ChoiceButtons, ChoiceList, choicesOf, SliderField } from "../../components/fields";
-import { useBlobUrl, useSettings, type Update } from "../../components/hooks";
+import { OnNewFiles, useSettings, type Update } from "../../components/hooks";
 import { ImageTool } from "../../components/image/ImageTool";
+import { useSharp } from "../../components/image/Preview";
 import { Pair } from "../../components/layout";
 import { Shortcuts } from "../../components/Shortcuts";
 import { SizeFrame } from "../../components/SizeFrame";
+import { StageFigure } from "../../components/Stage";
+import { ZoomHint } from "../../components/Zoom";
 import type { ImageEntry } from "../../components/workspace/entries";
 import { boxOps, sizeAfter, type BoxFit } from "../../engines/image/size";
 import type { Op } from "../../engines/image/types";
@@ -33,7 +37,9 @@ interface Settings {
   fit: BoxFit;
   enlarge: boolean;
 }
-const DEFAULTS: Settings = { mode: "px", width: null, height: null, percent: 50, preset: "1920x1080", lock: true, fit: "inside", enlarge: false };
+/** Every picture begins with the size it has. Only how it is resized is remembered, and not the size. */
+const SAME: Pick<Settings, "mode" | "width" | "height" | "percent"> = { mode: "px", width: null, height: null, percent: 100 };
+const DEFAULTS = { preset: "1920x1080", lock: true, fit: "inside" as BoxFit, enlarge: false };
 
 function resizeOps({ mode, width, height, percent, preset, lock, fit, enlarge }: Settings, size: Size): Op[] {
   if (mode === "percent") return [{ type: "resize", unit: "percent", width: percent, height: percent, fit: "inside", enlarge: true }];
@@ -44,7 +50,13 @@ function resizeOps({ mode, width, height, percent, preset, lock, fit, enlarge }:
 }
 
 export default function ResizeImage({ tool }: ToolProps) {
-  const [settings, set] = useSettings(tool.id, DEFAULTS);
+  const [saved, save] = useSettings(tool.id, DEFAULTS);
+  const [chosen, choose] = useState(SAME);
+  const settings: Settings = { ...saved, ...chosen };
+  const set: Update<Settings> = ({ preset = saved.preset, lock = saved.lock, fit = saved.fit, enlarge = saved.enlarge, ...size }) => {
+    save({ preset, lock, fit, enlarge });
+    choose((now) => ({ ...now, ...size }));
+  };
   const { mode, width, height, percent, preset, fit } = settings;
   const missing = mode === "px" && !width && !height;
   const shaped = mode === "preset" && (fit === "cover" || fit === "pad");
@@ -64,7 +76,8 @@ export default function ResizeImage({ tool }: ToolProps) {
       makesClear={shaped && fit === "pad"}
       ops={({ image }) => resizeOps(settings, image)}
       settings={settings}
-      blocked={() => (missing ? t.missing : null)}
+      background={({ ready }) => <OnNewFiles entries={ready} run={() => choose(SAME)} />}
+      blocked={() => (missing ? t.missing : mode === "percent" && percent === 100 ? t.same : null)}
       stage={({ active }) => (shaped ? null : (
         <ResizeStage entry={active} size={sizeAfter(active.image, resizeOps(settings, active.image))} lock={mode !== "px" || settings.lock} onChange={(size) => drag(active, size)} />
       ))}
@@ -93,8 +106,13 @@ export default function ResizeImage({ tool }: ToolProps) {
 }
 
 /** Shows the new size at once, since a browser can draw it without making the file. */
-function ResizeStage({ entry: { image }, size, ...frame }: { entry: ImageEntry; size: Size; lock: boolean; onChange(size: Size): void }) {
-  return <SizeFrame src={useBlobUrl(image.preview)} original={image} size={size} label={T.quick.result(image.width, image.height, size.width, size.height)} {...frame} />;
+function ResizeStage({ entry, size, ...frame }: { entry: ImageEntry; size: Size; lock: boolean; onChange(size: Size): void }) {
+  const { image } = entry;
+  return (
+    <StageFigure caption={<ZoomHint>{T.zoom.size}</ZoomHint>}>
+      <SizeFrame actual src={useSharp(entry)} original={image} size={size} label={T.quick.result(image.width, image.height, size.width, size.height)} {...frame} />
+    </StageFigure>
+  );
 }
 
 /** Both sides can be shown for the only picture. Several pictures each keep their own proportions inside the box. */

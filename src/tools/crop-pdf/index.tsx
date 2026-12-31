@@ -7,8 +7,10 @@ import { ALL_PAGES, AnyPages, anyPagesProblem, pagesOf } from "../../components/
 import { PdfTool } from "../../components/pdf/PdfTool";
 import { usePagePicture, usePictures } from "../../components/pdf/usePagePicture";
 import { Pager, StageFigure } from "../../components/Stage";
+import { ZoomHint } from "../../components/Zoom";
 import type { PdfEntry } from "../../components/workspace/entries";
 import type { Area } from "../../lib/geometry";
+import { pageOnScreen } from "../../lib/pageSize";
 import { T } from "../../text/en";
 import { runPdf } from "../../workers/clients";
 import type { ToolProps } from "../registry";
@@ -66,8 +68,8 @@ function PageCropper({ entry, area, onChange }: { entry: PdfEntry; area: Area; o
   const size = sizes[page]!;
   const src = usePagePicture(usePictures(entry.work.file), page, size);
   return (
-    <StageFigure caption={sizes.length > 1 && <Pager label={t.page} count={sizes.length} page={page} onPage={setPage} />}>
-      <Cropper src={src} imageRatio={size.width / size.height} area={area} onChange={onChange} />
+    <StageFigure caption={<>{sizes.length > 1 && <Pager label={t.page} count={sizes.length} page={page} onPage={setPage} />}<ZoomHint>{T.zoom.crop}</ZoomHint></>}>
+      <Cropper src={src} size={pageOnScreen(size)} area={area} onChange={onChange} />
     </StageFigure>
   );
 }

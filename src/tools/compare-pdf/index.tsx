@@ -4,7 +4,7 @@ import { Button } from "uireload/components/button";
 import { Loader } from "uireload/components/loader";
 import { Switch } from "uireload/components/switch";
 import { Text } from "uireload/components/text";
-import { PagePicture } from "../../components/pdf/PageGrid";
+import { PageView } from "../../components/pdf/PageGrid";
 import { usePictures } from "../../components/pdf/usePagePicture";
 import { areaStyle } from "../../components/PictureFrame";
 import { useSettings } from "../../components/hooks";
@@ -136,13 +136,11 @@ function Pair({ older, newer, pairs, shown, onShow }: PairProps) {
         {sides.map(({ entry, page, title, missing, marks }, side) => (
           <section key={title} aria-label={title}>
             <Text size="sm" weight="semibold">{title}{page !== null && `, ${T.pages.page(page + 1)}`}</Text>
-            <div className="preview-box paper">
-              {page === null ? <Text size="sm" tone="muted">{missing}</Text> : (
-                <PagePicture key={page} pictures={pictures[side]!} page={page} size={entry.pdf.sizes[page]!} width={900} label={`${title}, ${T.pages.page(page + 1)}`}>
+              {page === null ? <div className="preview-box paper"><Text size="sm" tone="muted">{missing}</Text></div> : (
+                <PageView key={page} pictures={pictures[side]!} page={page} size={entry.pdf.sizes[page]!} label={`${title}, ${T.pages.page(page + 1)}`}>
                   {(Object.entries(marks) as [Kind, Area[]][]).flatMap(([kind, areas]) => areas.map((area, i) => <span key={`${kind}${i}`} className="change" data-kind={kind} style={areaStyle(area)} />))}
-                </PagePicture>
+                </PageView>
               )}
-            </div>
           </section>
         ))}
       </div>

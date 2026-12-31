@@ -4,10 +4,14 @@ import { Text } from "uireload/components/text";
 import { Tile } from "uireload/components/tile";
 import type { PageSize } from "../../engines/pdf/types";
 import { countTo } from "../../lib/lists";
+import { clamp } from "../../lib/numbers";
+import { pageOnScreen } from "../../lib/pageSize";
 import { T } from "../../text/en";
 import type { PdfPictures } from "../../workers/clients";
 import { Sortable } from "../Sortable";
-import { usePictures } from "./usePagePicture";
+import { usePinch } from "../usePinch";
+import { ZoomBox, ZoomButtons } from "../Zoom";
+import { useDrawnWidth, usePictures } from "./usePagePicture";
 
 const WIDTH = 320;
 
@@ -72,6 +76,15 @@ export function PagePicture({ pictures, page, size, paper = size, turn = 0, widt
   );
 }
 
+/** One page to look at, which can be zoomed. */
+export function PageView({ size, ...picture }: Omit<PagePictureProps, "width" | "paper" | "turn">) {
+  return (
+    <ZoomBox className="preview-box paper" real={pageOnScreen(size)} pan>
+      <PagePicture size={size} width={useDrawnWidth(900, size)} {...picture} />
+    </ZoomBox>
+  );
+}
+
 interface PageTileProps extends PagePictureProps {
   name: string;
   selected: boolean;
@@ -105,10 +118,17 @@ interface SelectGridProps {
   onOrder?: ((order: number[]) => void) | undefined;
 }
 
+const TILE = 8.5;
+
 /** All pages of a file, to choose from. Shift and a click choose everything in between. */
 export function SelectGrid({ file, sizes, selected, onSelect, removing = false, turn = 0, toolbar, order, onOrder }: SelectGridProps) {
   const pictures = usePictures(file);
   const pages = order ?? countTo(sizes.length);
+  /** How large the pages are, in rem. */
+  const [tile, setTile] = useState(TILE);
+  const section = useRef<HTMLElement>(null);
+  const zoom = (factor: number) => setTile((now) => clamp(now * factor, 5, 32));
+  usePinch(section, zoom);
   const last = useRef(0);
   const toggle = (page: number, range: boolean) => {
     const next = new Set(selected);
@@ -123,15 +143,16 @@ export function SelectGrid({ file, sizes, selected, onSelect, removing = false, 
     onSelect(next);
   };
   return (
-    <section className="page-stage" aria-label={T.pages.grid}>
+    <section ref={section} className="page-stage zoom-box" aria-label={T.pages.grid} style={{ "--tile": `${tile}rem` } as CSSProperties}>
       <Stack direction="row" spacing={1} alignItems="center" wrap className="grid-bar">
         <Text as="span" size="sm" tone="muted" tabularNums role="status">{T.pages.selected(selected.size, sizes.length)}</Text>
         {toolbar}
+        <ZoomButtons inLabel={T.zoom.larger} outLabel={T.zoom.smaller} onOut={() => zoom(1 / 1.3)} onIn={() => zoom(1.3)} />
       </Stack>
       <Sortable className="page-grid" items={pages} keyOf={(page) => page} nameOf={(page) => T.pages.page(page + 1)} onOrder={onOrder}
         together={(page) => selected.has(page)}>
         {(page) => (
-          <PageTile name={T.pages.page(page + 1)} pictures={pictures} page={page} size={sizes[page]!} selected={selected.has(page)} removing={removing}
+          <PageTile name={T.pages.page(page + 1)} pictures={pictures} page={page} size={sizes[page]!} width={tile > TILE * 1.5 ? 900 : WIDTH} selected={selected.has(page)} removing={removing}
             turn={selected.has(page) ? turn : 0} onPress={(event) => toggle(page, event.shiftKey)} />
         )}
       </Sortable>

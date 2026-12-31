@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import { drawLine, type Line } from "../../engines/image/stroke";
+import type { Size } from "../../lib/geometry";
 import { clamp } from "../../lib/numbers";
 import { T } from "../../text/en";
 import { PictureFrame, useFramePoint } from "../PictureFrame";
@@ -13,8 +14,8 @@ interface Props {
   src: string | undefined;
   /** Shown faintly over it, such as what could be brought back. */
   ghost?: string | undefined;
-  /** Width by height of the picture. */
-  ratio: number;
+  /** The picture at 100%, in pixels of the page. */
+  picture: Size;
   /** Width of the brush, as a part of the width of the picture. */
   size: number;
   tint?: keyof typeof TINTS;
@@ -22,7 +23,7 @@ interface Props {
 }
 
 /** A picture to paint on, by pointer or by keyboard. What a line does is up to the tool. */
-export function Brush({ src, ghost, ratio, size, tint = "away", onLine }: Props) {
+export function Brush({ src, ghost, picture, size, tint = "away", onLine }: Props) {
   const { frameRef, pointAt } = useFramePoint();
   const canvas = useRef<HTMLCanvasElement>(null);
   const points = useRef<[number, number][] | null>(null);
@@ -40,7 +41,9 @@ export function Brush({ src, ghost, ratio, size, tint = "away", onLine }: Props)
     if (!points.current) return;
     points.current.push([at.x, at.y]);
     const element = canvas.current!;
-    if (element.width !== element.clientWidth) [element.width, element.height] = [element.clientWidth, element.clientHeight];
+    // Zoomed far in, a line of fewer pixels is as good, and does not need a huge canvas.
+    const width = Math.min(element.clientWidth, 2000);
+    if (element.width !== width) [element.width, element.height] = [width, Math.round((width * element.clientHeight) / element.clientWidth)];
     else if (points.current.length === 1) clear();
     const ctx = element.getContext("2d")!;
     ctx.strokeStyle = TINTS[tint];
@@ -59,7 +62,7 @@ export function Brush({ src, ghost, ratio, size, tint = "away", onLine }: Props)
     onLine({ points: [[now.x, now.y]], size });
   };
   return (
-    <PictureFrame src={src} ratio={ratio} frameRef={frameRef} className="brush clear" tabIndex={0} role="application" aria-label={T.brush.area}
+    <PictureFrame src={src} size={picture} frameRef={frameRef} className="brush clear" tabIndex={0} role="application" aria-label={T.brush.area}
       onPointerDown={(event) => {
         if (!isMainPress(event)) return;
         event.currentTarget.setPointerCapture(event.pointerId);

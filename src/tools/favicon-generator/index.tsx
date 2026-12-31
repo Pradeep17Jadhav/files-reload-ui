@@ -84,7 +84,7 @@ export default function FaviconGenerator({ tool }: ToolProps) {
         <>
           {work.kind !== "svg" && Math.max(image.width, image.height) < 512 && <Text size="sm" tone="muted">{t.small}</Text>}
           <SliderField label={t.margin} min={0} max={30} unit="%" value={look.margin} onChange={(margin) => set({ margin })} />
-          <ColorField label={t.color} value={look.color} swatches={["#ffffff", "#000000", "#0d7a5f", "#1d4ed8"]} helperText={t.colorHelp} onChange={(color) => set({ color })} />
+          <ColorField label={t.color} value={look.color} swatches={["#ffffff", "#000000", "#b80f6e", "#1d4ed8"]} helperText={t.colorHelp} onChange={(color) => set({ color })} />
           <Switch label={t.filled} checked={look.filled} onCheckedChange={(filled) => set({ filled })} />
           <Textbox fullWidth label={t.name} autoComplete="off" maxLength={45} value={look.name} onValueChange={(name) => set({ name })} />
           <Text size="sm" tone="muted">{t.snippet}</Text>

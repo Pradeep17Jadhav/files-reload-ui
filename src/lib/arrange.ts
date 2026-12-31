@@ -72,6 +72,41 @@ export function coverPart(size: Size, box: Size, { x, y, zoom }: View = MIDDLE):
   return { x: clamp(x - width / 2, 0, 1 - width), y: clamp(y - height / 2, 0, 1 - height), width, height };
 }
 
+/** How close a picture has to be to fill a shape, where 1 shows all of it. */
+export const fillZoom = ({ width, height }: Size, ratio: number): number => Math.max((ratio * height) / width, width / height / ratio);
+
+/** What a frame of some shape shows, in parts of the picture. It reaches over the edges where the picture does not fill it. */
+export function frameOver(size: Size, ratio: number, { x, y, zoom }: View): Area {
+  const relative = (ratio * size.height) / size.width;
+  const [width, height] = [Math.max(1, relative) / zoom, Math.max(1, 1 / relative) / zoom];
+  const middle = (at: number, length: number) => (length >= 1 ? 0.5 : clamp(at, length / 2, 1 - length / 2));
+  return { x: middle(x, width) - width / 2, y: middle(y, height) - height / 2, width, height };
+}
+
+/** Closer or further away, while the spot at `at` (in parts of the frame) stays where it is. */
+export function zoomView(size: Size, ratio: number, view: View, zoom: number, at: { x: number; y: number } = { x: 0.5, y: 0.5 }): View {
+  const now = frameOver(size, ratio, view);
+  const scale = view.zoom / zoom;
+  return { x: now.x + now.width * (at.x + (0.5 - at.x) * scale), y: now.y + now.height * (at.y + (0.5 - at.y) * scale), zoom };
+}
+
+/** The pixels of the picture that such a frame shows. Where they fill it, they have its shape exactly, so that no thin line is left at a side. */
+export function pixelsIn(size: Size, ratio: number, view: View): Area {
+  const over = frameOver(size, ratio, view);
+  const filled = over.width < 1 + 1e-6 && over.height < 1 + 1e-6;
+  let width = clamp(Math.round(Math.min(1, over.width) * size.width), 1, size.width);
+  let height = clamp(Math.round(Math.min(1, over.height) * size.height), 1, size.height);
+  if (filled && ratio >= 1) {
+    height = Math.min(height, Math.max(1, Math.floor((size.width + 0.499) / ratio)));
+    width = Math.max(1, Math.round(height * ratio));
+  } else if (filled) {
+    width = Math.min(width, Math.max(1, Math.floor((size.height + 0.499) * ratio)));
+    height = Math.max(1, Math.round(width / ratio));
+  }
+  const place = (start: number, length: number, all: number, part: number) => clamp(Math.round((start + length / 2) * all - part / 2), 0, all - part);
+  return { x: place(over.x, over.width, size.width, width), y: place(over.y, over.height, size.height, height), width, height };
+}
+
 /** The place of a whole picture in the middle of a box. */
 export function containPlace(size: Size, box: Size): Area {
   const scale = Math.min(box.width / size.width, box.height / size.height);

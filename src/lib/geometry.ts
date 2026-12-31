@@ -107,6 +107,13 @@ export function growArea(area: Area, dx: number, dy: number, relative: number | 
   return dragCorner(area, "se", area.x + width, area.y + height, relative);
 }
 
+/** Makes an area larger or smaller around its middle. It keeps its shape, and stays inside of the whole. */
+export function scaleArea(area: Area, factor: number): Area {
+  const scale = clamp(factor, SMALLEST / Math.min(area.width, area.height), Math.min(1 / area.width, 1 / area.height));
+  const [width, height] = [area.width * scale, area.height * scale];
+  return moveArea({ x: area.x + (area.width - width) / 2, y: area.y + (area.height - height) / 2, width, height }, 0, 0);
+}
+
 /** The upright box around a box that leans by an angle in degrees. */
 export function leaningBox({ width, height }: Size, angle: number): Size {
   const rad = radians(angle);

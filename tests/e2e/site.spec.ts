@@ -19,6 +19,15 @@ test("home page: search, and tools that fit the dropped files", async ({ page })
   await expect(page.locator(".file-item")).toHaveCount(2);
 });
 
+test("home page: every tool is in one section, and the sections can be only for PDFs or images", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator(".tool-grid li")).toHaveCount(TOOLS.length);
+  await expect(page.locator(".topic")).toHaveCount(8);
+  await page.getByText("Images 24", { exact: true }).click();
+  await expect(page.locator(".tool-grid li")).toHaveCount(24);
+  await expect(page.getByRole("heading", { name: "Arrange PDF pages" })).toHaveCount(0);
+});
+
 test("no engine is downloaded before a file is added", async ({ page }) => {
   const asked: string[] = [];
   page.on("request", (request) => asked.push(request.url()));

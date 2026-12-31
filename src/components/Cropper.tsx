@@ -1,13 +1,13 @@
 import { useRef, type PointerEvent, type ReactNode } from "react";
-import { dragHandle, moveArea, type Area, type Handle } from "../lib/geometry";
+import { dragHandle, moveArea, scaleArea, type Area, type Handle, type Size } from "../lib/geometry";
 import { T } from "../text/en";
 import { areaByKey, areaStyle, Handles, PictureFrame, useFramePoint } from "./PictureFrame";
 import { isMainPress } from "./pointer";
 
 interface CropperProps {
   src: string | undefined;
-  /** Width by height of the picture. */
-  imageRatio: number;
+  /** The picture at 100%, in pixels of the page. */
+  size: Size;
   area: Area;
   onChange(area: Area): void;
   /** Width by height to keep, in pixels, or `null` for any shape. */
@@ -18,10 +18,10 @@ interface CropperProps {
 }
 
 /** One area of a picture that stays, while the rest is dimmed. */
-export function Cropper({ src, imageRatio, area, onChange, ratio = null, circle = false, children }: CropperProps) {
+export function Cropper({ src, size, area, onChange, ratio = null, circle = false, children }: CropperProps) {
   const { frameRef, pointAt } = useFramePoint();
   const drag = useRef<{ handle: Handle | undefined; x: number; y: number; area: Area } | null>(null);
-  const relative = ratio ? ratio / imageRatio : null;
+  const relative = ratio ? ratio / (size.width / size.height) : null;
 
   const down = (event: PointerEvent<HTMLElement>) => {
     if (!isMainPress(event)) return;
@@ -37,7 +37,7 @@ export function Cropper({ src, imageRatio, area, onChange, ratio = null, circle 
   const up = () => { drag.current = null; };
 
   return (
-    <PictureFrame src={src} ratio={imageRatio} frameRef={frameRef}>
+    <PictureFrame src={src} size={size} frameRef={frameRef} onPinch={(factor) => { onChange(scaleArea(area, factor)); return true; }}>
       <div className="crop-area" data-circle={circle || undefined} role="group" tabIndex={0} aria-label={T.crop.area} style={areaStyle(area)}
         onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
         onKeyDown={(event) => { const next = areaByKey(event, area, relative); if (next) onChange(next); }}>

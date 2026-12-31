@@ -12,6 +12,7 @@ import type { ToolMeta } from "../../tools/registry";
 import { forgetMade } from "../../workers/clients";
 import { ChoiceButtons } from "../fields";
 import { usePastedFiles } from "../hooks";
+import { ZoomScope } from "../Zoom";
 import { PrivacyBadge } from "../PrivacyBadge";
 import type { Entry } from "./entries";
 import { FileList } from "./FileList";
@@ -109,7 +110,7 @@ export function Workspace<E extends Entry = Entry>(props: WorkspaceProps<E>) {
       <PageHeader
         className="tool-head"
         size="sm"
-        media={<Avatar shape="rounded" size="sm" tone={tool.group === "pdf" ? "primary" : "secondary"} aria-hidden="true">{tool.icon}</Avatar>}
+        media={<Avatar className="tool-icon" shape="rounded" size="sm" tone={tool.group === "pdf" ? "primary" : "secondary"} aria-hidden="true">{tool.icon}</Avatar>}
         title={tool.name}
         description={tool.description}
         actions={<PrivacyBadge />}
@@ -139,8 +140,8 @@ export function Workspace<E extends Entry = Entry>(props: WorkspaceProps<E>) {
             {run.failures[TOGETHER] && <Alert size="sm" tone="danger" title={T.run.failed}>{T.errors[run.failures[TOGETHER]]}</Alert>}
             {ready.some((entry) => entry.pdf?.signed) && <Alert size="sm" tone="warning">{T.files.signed}</Alert>}
             {result
-              ? <ResultPreview key={picked} file={result.files[picked]!} />
-              : context && props.stage(context)}
+              ? <ZoomScope key={`result ${picked}`}><ResultPreview file={result.files[picked]!} /></ZoomScope>
+              : context && <ZoomScope key="edit">{props.stage(context)}</ZoomScope>}
           </div>
           {result
             ? <Results sectionRef={resultsRef} tabs={tabs} tool={tool} files={result.files} failed={result.failed} stale={result.key !== settingsKey} picked={picked} onPick={setPicked} />

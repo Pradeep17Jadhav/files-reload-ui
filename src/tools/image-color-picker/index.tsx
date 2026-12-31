@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { Button } from "uireload/components/button";
 import { CopyButton } from "uireload/components/copy-button";
 import { Text } from "uireload/components/text";
 import { ChoiceButtons, ChoiceList, choicesOf, SliderField } from "../../components/fields";
-import { useBlobUrl, useFileState, useSettings } from "../../components/hooks";
+import { useFileState, useSettings } from "../../components/hooks";
+import { useSharp } from "../../components/image/Preview";
 import { OptionGroup } from "../../components/layout";
 import { PictureFrame, useFramePoint } from "../../components/PictureFrame";
 import { arrowStep, isMainPress } from "../../components/pointer";
@@ -120,7 +121,8 @@ interface PickerProps {
 function Picker({ entry, image, onImage, onPick }: PickerProps) {
   const { image: info } = entry;
   const { frameRef, pointAt } = useFramePoint();
-  const src = useBlobUrl(info.preview);
+  const src = useSharp(entry);
+  const pressed = useRef(false);
   const [at, setAt] = useState<{ x: number; y: number } | null>(null);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { let gone = false; if (!image) void truePixels(entry).then((data) => { if (!gone) onImage(data); }); return () => { gone = true; }; }, []);
@@ -142,9 +144,11 @@ function Picker({ entry, image, onImage, onPick }: PickerProps) {
   const color = at && colorAt(at);
   return (
     <StageFigure busy={!image}>
-      <PictureFrame src={src} ratio={info.width / info.height} frameRef={frameRef} className="picker" role="application" tabIndex={0} aria-label={t.area}
+      <PictureFrame src={src} size={info} frameRef={frameRef} className="picker" role="application" tabIndex={0} aria-label={t.area}
         onPointerMove={(event: PointerEvent) => setAt(pointAt(event))} onPointerLeave={() => setAt(null)}
-        onPointerDown={(event) => { if (isMainPress(event)) { const spot = pointAt(event); setAt(spot); pick(spot); } }}
+        onPointerDown={(event) => { pressed.current = isMainPress(event); if (pressed.current) setAt(pointAt(event)); }}
+        // Not before the finger is lifted, since a second one may follow to zoom.
+        onPointerUp={(event) => { if (pressed.current) pick(pointAt(event)); pressed.current = false; }} onPointerCancel={() => { pressed.current = false; }}
         onFocus={() => setAt((now) => now ?? { x: 0.5, y: 0.5 })} onBlur={() => setAt(null)} onKeyDown={key}>
         {at && color && (
           <span className="marker" style={{ left: `${at.x * 100}%`, top: `${at.y * 100}%` }}>

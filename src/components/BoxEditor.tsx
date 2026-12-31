@@ -1,9 +1,10 @@
 import { useRef, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
-import { dragCorner, moveArea, type Area, type Corner } from "../lib/geometry";
+import { dragCorner, moveArea, scaleArea, type Area, type Corner, type Size } from "../lib/geometry";
 import { clamp } from "../lib/numbers";
 import { T } from "../text/en";
 import { areaByKey, areaStyle, Corners, PictureFrame, useFramePoint } from "./PictureFrame";
 import { isMainPress } from "./pointer";
+import type { ZoomBoxProps } from "./Zoom";
 
 export interface Box extends Area {
   id: number;
@@ -17,8 +18,8 @@ export const areasOf = <B extends Box>(boxes: readonly B[]): Omit<B, "id">[] => 
 
 export interface BoxEditorProps {
   src: string | undefined;
-  /** Width by height of the picture. */
-  imageRatio: number;
+  /** The picture at 100%, in pixels of the page. */
+  size: Size;
   boxes: readonly Box[];
   onChange(boxes: Box[]): void;
   selected: number | null;
@@ -43,17 +44,20 @@ interface Drag {
   moved: boolean;
   x: number;
   y: number;
+  /** Where it began on the screen. */
+  clientX: number;
+  clientY: number;
   area: Area;
 }
 
-/** Less than this, as a part of the height, is a click. */
-const STILL = 0.008;
+/** Less than this, in pixels of the screen, is a click. */
+const STILL = 4;
 
 /** Boxes on a picture, to draw, move, resize and delete. */
-export function BoxEditor({ src, imageRatio, boxes, onChange, selected, onSelect, draw = false, onTap, ratio = null, look, children }: BoxEditorProps) {
+export function BoxEditor({ src, size, boxes, onChange, selected, onSelect, draw = false, onTap, ratio = null, look, children }: BoxEditorProps) {
   const { frameRef, pointAt } = useFramePoint();
   const drag = useRef<Drag | null>(null);
-  const relative = ratio ? ratio / imageRatio : null;
+  const relative = ratio ? ratio / (size.width / size.height) : null;
   const put = (id: number, area: Area) => onChange(boxes.map((box) => (box.id === id ? { ...box, ...area } : box)));
   const at = (event: PointerEvent) => {
     const { x, y } = pointAt(event);
@@ -66,17 +70,18 @@ export function BoxEditor({ src, imageRatio, boxes, onChange, selected, onSelect
     const id = Number(target.closest<HTMLElement>("[data-box]")?.dataset["box"]);
     const box = boxes.find((candidate) => candidate.id === id);
     const point = at(event);
+    const { clientX, clientY } = event;
     onSelect(box?.id ?? null);
     drag.current = box
-      ? { id: box.id, corner: target.dataset["corner"] as Corner | undefined, fresh: false, moved: false, ...point, area: box }
-      : { id: newBoxId(), corner: "se", fresh: true, moved: false, ...point, area: { ...point, width: 0, height: 0 } };
+      ? { id: box.id, corner: target.dataset["corner"] as Corner | undefined, fresh: false, moved: false, clientX, clientY, ...point, area: box }
+      : { id: newBoxId(), corner: "se", fresh: true, moved: false, clientX, clientY, ...point, area: { ...point, width: 0, height: 0 } };
     event.currentTarget.setPointerCapture(event.pointerId);
   };
   const move = (event: PointerEvent) => {
     const now = drag.current;
     if (!now) return;
     const { x, y } = at(event);
-    if (!now.moved && Math.hypot((x - now.x) * imageRatio, y - now.y) < STILL) return;
+    if (!now.moved && Math.hypot(event.clientX - now.clientX, event.clientY - now.clientY) < STILL) return;
     const first = !now.moved;
     now.moved = true;
     if (now.fresh) {
@@ -105,8 +110,15 @@ export function BoxEditor({ src, imageRatio, boxes, onChange, selected, onSelect
     if (area) put(box.id, area);
   };
 
+  /** Signatures and words get larger themselves. Around them, the page does. */
+  const pinch: ZoomBoxProps["onPinch"] = (factor, { target }) => {
+    const box = look === "picture" || look === "text" ? boxes.find(({ id }) => id === Number(target.closest<HTMLElement>("[data-box]")?.dataset["box"])) : undefined;
+    if (box) put(box.id, scaleArea(box, factor));
+    return !!box;
+  };
+
   return (
-    <PictureFrame src={src} ratio={imageRatio} frameRef={frameRef} className="boxes" data-draw={draw || undefined} data-tap={!!onTap || undefined}
+    <PictureFrame src={src} size={size} frameRef={frameRef} onPinch={pinch} className="boxes" data-draw={draw || undefined} data-tap={!!onTap || undefined}
       onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => { drag.current = null; }}>
       {boxes.map((box, i) => (
         <div key={box.id} className="box" data-box={box.id} data-look={look} data-selected={box.id === selected || undefined}

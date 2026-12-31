@@ -101,7 +101,7 @@ export default function QuickEdit({ entry, all, onApply, onReset, onClose }: Pro
       <DialogTitle>{t.title(work.name)}</DialogTitle>
       <DialogContent>
         <div className="quick-body">
-          <Cropper src={src} imageRatio={seen.width / seen.height} area={area} onChange={setArea} ratio={ratio} />
+          <Cropper src={src} size={seen} area={area} onChange={setArea} ratio={ratio} />
           <div className="options">
             <Toolbar label={t.turn} frame="outline" collapse={false} onAction={act} items={[
               { id: "left", label: t.left, icon: <Undo /> }, { id: "right", label: t.right, icon: <Redo /> },

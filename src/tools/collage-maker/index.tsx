@@ -120,7 +120,14 @@ function Cells({ context: { ready, active, activate, arrange }, composition, vie
     arrange(ids);
   };
   return (
-    <Composed entries={ready} composition={composition} place={({ index, children, ...props }) => {
+    <Composed entries={ready} composition={composition} onPinch={(factor, { target }) => {
+      const cell = target.closest<HTMLElement>("[data-cell]");
+      const entry = cell && ready[Number(cell.dataset["cell"])];
+      if (!entry) return false;
+      const view = viewOf(entry);
+      onView(entry, { ...view, zoom: clamp(view.zoom * factor, 1, 4) });
+      return true;
+    }} place={({ index, children, ...props }) => {
       const entry = ready[index]!;
       const { from } = composition.items[index]!;
       return (

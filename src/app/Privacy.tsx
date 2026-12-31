@@ -6,7 +6,7 @@ import { Heading, TextPage } from "./TextPage";
 export function Privacy() {
   return (
     <TextPage title={T.footer.privacy}>
-      <PrivacyPromise columns={2} />
+      <PrivacyPromise />
       <p>This works because the tools themselves are downloaded to your browser. They run there like a program on your computer, so your files have no reason to go anywhere.</p>
       <Heading>What happens to your files</Heading>
       <ul>
