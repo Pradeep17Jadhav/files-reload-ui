@@ -33,7 +33,7 @@ src/
   text/         all the text, for a later translation: en.ts for every page, tools.ts for the tools
 scripts/        the security headers, and the step that writes the pages and checks the build
 tests/          unit/ for the building blocks, e2e/ for every tool in a browser
-docs/           how to add a tool, decisions, and what is not tested yet
+docs/           how to add a tool, SEO rules, decisions, and what is not tested yet
 ```
 
 - The home page, search, menus and "Go on with this result" come from `src/tools/registry.tsx`.
@@ -42,7 +42,7 @@ docs/           how to add a tool, decisions, and what is not tested yet
 - `docs/decisions.md` says why things are the way they are, and `docs/pending-tests.md` what has not been tested.
 - `AGENTS.md` has the rules of the code in short, for coding agents and for people.
 
-**Adding a tool:** see `docs/adding-a-tool.md`.
+**Adding a tool:** see `docs/adding-a-tool.md`. **Search engines (SEO),** for every new tool, page or address: see `docs/seo.md`.
 
 ## Hosting
 

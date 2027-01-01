@@ -57,6 +57,9 @@ parts. What is typed there is never remembered, and is only ever shown as text. 
 - **Text** that people see goes in `src/text/en.ts` or, for a single tool, `src/text/tools.ts`, in short and plain words.
 - **Code** is compact, strict TypeScript. Comments are short, in plain words, and say why. They do not tell the history of the code.
 - **Guides** (`guide.ts`) must stay true. Change the one of a tool when you change what it opens, saves or can do.
+- **Search engines (SEO):** before you add, rename or remove a tool, a page or an address, or change a title, a description or a guide, read `docs/seo.md`. In short:
+  all text is in the built HTML, each page has a title and a description of its own, a published address is never changed without a redirect, and text for search
+  engines never gets in the way of a tool in use.
 - **Legal and privacy pages** must stay true. Change them, and their date in `T.footer.changed`, when you change what is stored, sent or promised.
 - **Slow work** runs in a worker, reports progress, and stops when its `signal` says so.
 - **Errors** are an `AppError` with a code that has a text in `T.errors`.
@@ -70,6 +73,7 @@ parts. What is typed there is never remembered, and is only ever shown as text. 
 ## Documents to read, and to keep true
 
 - `docs/adding-a-tool.md`: the steps, frames and shared parts. Update it when you add a shared part.
+- `docs/seo.md`: how search engines find the pages, and what each new tool, page or address has to bring. Update it when that changes.
 - `docs/decisions.md`: why things are the way they are, and what was left out. Read it before you change a library or a default, and update it with them.
 - `docs/pending-tests.md`: what nobody has tested yet. Add what you could not test, and tick what you did.
 - `README.md`: for people who are new here. Update it when a command or a folder changes.

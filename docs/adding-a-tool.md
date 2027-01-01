@@ -12,9 +12,10 @@ A new tool is a folder and an entry in a list. Nothing in the existing tools cha
    Videos have `src/engines/video` and `src/workers/video.worker.ts`, called through `src/workers/video.ts`.
    A picture edit is an `Op` in `src/engines/image/types.ts` with its case in `ops.ts`, so it also works in a row with other edits.
 3. **Page.** Make `src/tools/<id>/index.tsx` from one of the frames below.
-4. **List.** Add it to `src/tools/registry.tsx`. The id is its address, so use the words that people search for.
+4. **List.** Add it to `src/tools/registry.tsx`. The id is its address, so use the words that people search for. It should stay forever.
 5. **Guide.** Write `src/tools/<id>/guide.ts`, with the steps, formats, questions and related tools that stand below the tool. The type in
    `src/tools/guide.ts` says what goes where, and `merge-pdf` is an example. Every answer has to be true for the code. Correct it when the tool changes.
+   `docs/seo.md` has the rules for its words, its title and its description, and says how other guides should lead to the new tool.
 6. **Tests.** Add it to `tests/e2e/tool-names.ts`, and a test that opens the result and looks inside it.
 
 ## Frames

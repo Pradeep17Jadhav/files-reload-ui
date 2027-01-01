@@ -17,7 +17,7 @@ export interface InfoPage {
 
 const t = T.footer;
 
-/** Every page to read, in the order of the footer. A new one only needs an entry here. */
+/** Every page to read, in the order of the footer. A new one only needs an entry here. Its name and description are what search engines show, see `docs/seo.md`. */
 export const INFO_PAGES: readonly InfoPage[] = [
   {
     path: "/about/", name: t.about, description: "What FilesReload is, how it works, and why it never needs your files.",
