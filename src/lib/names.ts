@@ -27,3 +27,6 @@ export const padNumber = (n: number, total: number): string => String(n).padStar
 
 /** For a file that is made from one page, counted from 0: `page-007`. */
 export const pageSuffix = (page: number, total: number): string => `page-${padNumber(page + 1, total)}`;
+
+/** MKV files are opened as WebM, but keep their own ending. */
+export const videoEnding = (name: string, kind: string): string => (kind === "webm" && /\.mkv$/i.test(name) ? "mkv" : /\.m4v$/i.test(name) ? "m4v" : kind);

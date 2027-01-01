@@ -13,11 +13,11 @@ import { useSearch } from "../../components/useSearch";
 import { pdfOut, type PdfEntry } from "../../components/workspace/entries";
 import type { PageArea } from "../../engines/pdf/types";
 import { formatPages } from "../../lib/pageRanges";
-import { T } from "../../text/en";
+import { TOOL } from "../../text/tools";
 import { runPdf } from "../../workers/clients";
 import type { ToolProps } from "../registry";
 
-const t = T.tool.redact;
+const t = TOOL.redact;
 
 /** A little larger than the letters, since some reach over their line. */
 function around({ page, x, y, width, height }: PageArea, { pdf }: PdfEntry): PageBox {

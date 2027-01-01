@@ -1,4 +1,5 @@
 import type { TraceOptions } from "../engines/image/trace";
+import type { FoundCode } from "../engines/image/codes";
 import type { Composition } from "../engines/image/compose";
 import type { Sliders } from "../engines/image/look";
 import { ALPHA_FORMATS, type EditedSource, type ImageInfo, type ImageOutput, type ImageResult, type ImageSource, type Op } from "../engines/image/types";
@@ -54,7 +55,7 @@ async function toSource(origin: ImageOrigin): Promise<{ source: ImageSource; tra
 }
 
 /** A job that only looks at the picture in a file, as it is there. */
-const lookAt = <Name extends "inspect" | "faces" | "sheet" | "cutout">(name: Name) =>
+const lookAt = <Name extends "inspect" | "faces" | "sheet" | "cutout" | "codes">(name: Name) =>
   async (work: WorkFile, run: RunOptions = {}): Promise<Awaited<ReturnType<ImageJobs[Name]>>> => {
     const { source, ...more } = await toSource(plainOrigin(work));
     return imagePool.run<Name>(name, source as Parameters<ImageJobs[Name]>[0], { ...run, ...more });
@@ -68,6 +69,8 @@ export const findFaces: LookAt<Area[]> = lookAt("faces");
 export const findSheet: LookAt<Quad | null> = lookAt("sheet");
 /** What stands out in a picture, as white with an opacity. */
 export const findCutout: LookAt<Blob> = lookAt("cutout");
+/** The QR codes in a picture, with what they say. */
+export const findCodes: LookAt<FoundCode[]> = lookAt("codes");
 
 /** A picture as a drawing made of shapes (SVG). */
 export async function traceImage(work: WorkFile, options: TraceOptions, run: RunOptions): Promise<Blob> {

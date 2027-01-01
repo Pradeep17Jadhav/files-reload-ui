@@ -12,10 +12,10 @@ import type { Op } from "../../engines/image/types";
 import { fillZoom, MIDDLE, pixelsIn, zoomView, type View } from "../../lib/arrange";
 import { scaledSize, type Size } from "../../lib/geometry";
 import { ratioOf } from "../../lib/shapes";
-import { T } from "../../text/en";
+import { TOOL } from "../../text/tools";
 import type { ToolProps } from "../registry";
 
-const t = T.tool.square;
+const t = TOOL.square;
 /** `SAME` is the size without any zoom. `REAL` gets smaller with a closer look, so that no pixel is made up. */
 const [SAME, REAL] = [0, -1];
 const SIDES = [{ value: SAME, label: t.same }, { value: REAL, label: t.real }, ...[400, 800, 1080, 2048, 4096].map((side) => ({ value: side, label: `${side} px` }))];

@@ -22,10 +22,11 @@ import { sum } from "../../lib/numbers";
 import { pictureKey } from "../../lib/workFiles";
 import { Pair } from "../../components/layout";
 import { T } from "../../text/en";
+import { TOOL } from "../../text/tools";
 import { findFaces } from "../../workers/clients";
 import type { ToolProps } from "../registry";
 
-const t = T.tool.blur;
+const t = TOOL.blur;
 
 interface Settings extends Omit<Hiding, "areas" | "lines"> {
   /** Looks for faces as soon as a picture comes. */

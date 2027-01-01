@@ -1,9 +1,8 @@
 import { ActionCard } from "uireload/components/action-card";
 import { Grid } from "uireload/components/grid";
 import { SectionHeader } from "uireload/components/section-header";
-import type { FileGroup } from "../lib/fileType";
 import { T } from "../text/en";
-import { TOOLS, TOPICS, toolPath, type ToolMeta } from "../tools/registry";
+import { TONES, TOOLS, TOPICS, toolPath, type ToolGroup, type ToolMeta } from "../tools/registry";
 import { RouterLink } from "./RouterLink";
 
 /** Tools to open, as cards. */
@@ -21,7 +20,7 @@ export function Cards({ tools, onOpen }: { tools: readonly ToolMeta[]; onOpen?: 
             href={toolPath(tool)}
             linkComponent={RouterLink}
             arrow={false}
-            tone={tool.group === "pdf" ? "primary" : "secondary"}
+            tone={TONES[tool.group]}
             {...(onOpen ? { onClick: onOpen } : {})}
           />
         </Grid>
@@ -31,7 +30,7 @@ export function Cards({ tools, onOpen }: { tools: readonly ToolMeta[]; onOpen?: 
 }
 
 /** All tools of a group, in sections by what people come to do. */
-export function Topics({ group }: { group: FileGroup }) {
+export function Topics({ group }: { group: ToolGroup }) {
   return TOPICS[group].map((topic) => (
     <section key={topic} aria-labelledby={topic} className="topic" data-group={group}>
       <SectionHeader className="topic-head" titleId={topic} title={T.topics[topic].title} description={T.topics[topic].text} />

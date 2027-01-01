@@ -17,9 +17,10 @@ import type { Size } from "../../lib/geometry";
 import { clamp } from "../../lib/numbers";
 import { findPreset, presetChoices } from "../../lib/presets";
 import { T } from "../../text/en";
+import { TOOL } from "../../text/tools";
 import type { ToolProps } from "../registry";
 
-const t = T.tool.resize;
+const t = TOOL.resize;
 const PRESETS = presetChoices("screen", "social");
 const WIDTHS = [320, 640, 800, 1080, 1280, 1920, 3840].map((width) => ({ value: width, label: String(width) }));
 const PERCENTS = [25, 50, 75, 150, 200].map((percent) => ({ value: percent, label: `${percent}%` }));

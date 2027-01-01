@@ -8,8 +8,10 @@ import { fixture } from "./fixtures";
 const require = createRequire(import.meta.url);
 
 /** Every test watches the network: only GETs to our own address, and nothing may break the security policy. */
-export const test = base.extend<{ watched: void }>({
-  watched: [async ({ page, baseURL }, use) => {
+export const test = base.extend<{ watched: void; provoked: { text: string; file: RegExp }[] }>({
+  /** Errors that a test causes on purpose: exactly these words, about exactly this file. */
+  provoked: async ({}, use) => use([]),
+  watched: [async ({ page, baseURL, provoked }, use) => {
     const problems: string[] = [];
     page.context().on("request", (request) => {
       const url = request.url();
@@ -19,7 +21,8 @@ export const test = base.extend<{ watched: void }>({
     });
     // Firefox: a request that was stopped because the test moved on.
     const stopped = (text: string) => text.includes("NS_BINDING_ABORTED");
-    page.on("console", (message) => { if (message.type() === "error" && !stopped(message.text())) problems.push(message.text()); });
+    const expected = (text: string, url: string) => provoked.some((one) => one.text === text && one.file.test(url));
+    page.on("console", (message) => { if (message.type() === "error" && !stopped(message.text()) && !expected(message.text(), message.location().url)) problems.push(message.text()); });
     page.on("pageerror", (error) => {
       if (!stopped(error.message)) problems.push(`page error: ${error.message}`);
     });

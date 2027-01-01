@@ -186,6 +186,7 @@ test("a result goes on to the next tool", async ({ page }) => {
 });
 
 test("every tool page opens with its own title", async ({ page }) => {
+  test.slow(); // There are many, and each waits until nothing loads any more.
   for (const { id, name } of TOOLS) {
     // Leaving while code still loads is an error of its own in WebKit.
     await page.goto(`/${id}/`, { waitUntil: "networkidle" });

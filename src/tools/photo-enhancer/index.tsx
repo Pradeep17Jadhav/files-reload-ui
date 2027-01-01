@@ -10,10 +10,11 @@ import { addSliders, isPlain, PLAIN_LOOK, PLAIN_SLIDERS, type Adjustments, type 
 import type { Op } from "../../engines/image/types";
 import { originOf, pictureKey } from "../../lib/workFiles";
 import { T } from "../../text/en";
+import { TOOL } from "../../text/tools";
 import { findLook } from "../../workers/clients";
 import type { ToolProps } from "../registry";
 
-const t = T.tool.enhance;
+const t = TOOL.enhance;
 
 /** Finds what each photo needs by itself, so that a whole batch gets better at once. Everything can be changed after that. */
 export default function PhotoEnhancer({ tool }: ToolProps) {

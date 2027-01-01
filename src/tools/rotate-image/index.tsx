@@ -6,10 +6,10 @@ import Undo from "uireload/icons/Undo";
 import { SliderField } from "../../components/fields";
 import { ImageTool } from "../../components/image/ImageTool";
 import { Pair } from "../../components/layout";
-import { T } from "../../text/en";
+import { TOOL } from "../../text/tools";
 import type { ToolProps } from "../registry";
 
-const t = T.tool.rotateImage;
+const t = TOOL.rotateImage;
 
 export default function RotateImage({ tool }: ToolProps) {
   const [turn, setTurn] = useState({ quarters: 0, angle: 0, flipX: false, flipY: false });

@@ -1,11 +1,11 @@
 import { Text } from "uireload/components/text";
 import { PdfTool } from "../../components/pdf/PdfTool";
 import { usePageSelection } from "../../components/pdf/usePageSelection";
-import { T } from "../../text/en";
+import { TOOL } from "../../text/tools";
 import { runPdf } from "../../workers/clients";
 import type { ToolProps } from "../registry";
 
-const t = T.tool.remove;
+const t = TOOL.remove;
 
 export default function RemovePages({ tool }: ToolProps) {
   const selection = usePageSelection({ removing: true });

@@ -3,11 +3,11 @@ import { Callout } from "uireload/components/callout";
 import { PasswordField } from "uireload/components/password-field";
 import { useSecret } from "../../components/hooks";
 import { PdfTool } from "../../components/pdf/PdfTool";
-import { T } from "../../text/en";
+import { TOOL } from "../../text/tools";
 import { runPdf } from "../../workers/clients";
 import type { ToolProps } from "../registry";
 
-const t = T.tool.protect;
+const t = TOOL.protect;
 
 export default function ProtectPdf({ tool }: ToolProps) {
   const password = useSecret();

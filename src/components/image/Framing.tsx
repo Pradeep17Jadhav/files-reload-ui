@@ -6,6 +6,7 @@ import { frameOver, pixelsIn, zoomView, type View } from "../../lib/arrange";
 import type { Area } from "../../lib/geometry";
 import { clamp } from "../../lib/numbers";
 import { T } from "../../text/en";
+import { TOOL } from "../../text/tools";
 import { areaStyle, PictureFrame } from "../PictureFrame";
 import { arrowStep, isMainPress } from "../pointer";
 import { StageFigure } from "../Stage";
@@ -66,7 +67,7 @@ export function Framing({ entry, view, frame, most, ops, onView }: Props) {
       </>
     )}>
       <PictureFrame src={undefined} size={size} frameRef={box} className="clear framing" style={frame.fill === "color" ? { background: frame.color } : {}}
-        role="group" tabIndex={0} aria-label={T.tool.square.area}
+        role="group" tabIndex={0} aria-label={TOOL.square.area}
         onPinch={(factor, spot) => { zoom(factor, spot); return true; }}
         onPointerDown={(event: PointerEvent<HTMLElement>) => {
           if (!isMainPress(event)) return;

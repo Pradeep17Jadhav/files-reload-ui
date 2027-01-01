@@ -9,12 +9,12 @@ import { LANGUAGES, type Language } from "../../engines/ocr/languages";
 import { MIME } from "../../lib/fileType";
 import { outName } from "../../lib/names";
 import { formatPages } from "../../lib/pageRanges";
-import { T } from "../../text/en";
+import { TOOL } from "../../text/tools";
 import { runPdf } from "../../workers/clients";
 import type { ToolProps } from "../registry";
 import { readFile } from "./read";
 
-const t = T.tool.ocr;
+const t = TOOL.ocr;
 const NONE = "none";
 const DEFAULTS: { language: Language; second: Language | typeof NONE; output: "pdf" | "txt" } = { language: "eng", second: NONE, output: "pdf" };
 const languages = choicesOf(LANGUAGES);

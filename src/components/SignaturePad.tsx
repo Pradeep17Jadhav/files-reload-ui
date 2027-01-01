@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { Stack } from "uireload/components/stack";
 import { drawnInk, paintStrokes, type Ink, type Point } from "../lib/ink";
-import { T } from "../text/en";
+import { TOOL } from "../text/tools";
 import { isMainPress } from "./pointer";
 import { UndoButtons } from "./UndoButtons";
 
-const t = T.tool.sign;
+const t = TOOL.sign;
 
 /** A place to sign with a mouse, a pen or a finger. */
 export function SignaturePad({ color, onInk }: { color: string; onInk(ink: Ink | null): void }) {

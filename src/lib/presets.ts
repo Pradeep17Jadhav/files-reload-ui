@@ -57,6 +57,9 @@ const OUTLOOK: LimitPreset = { name: "Outlook.com email, 14 MB", size: 14, unit:
 export const PDF_LIMITS: readonly LimitPreset[] = [
   plain(100, "KB"), plain(200, "KB"), plain(500, "KB"), plain(1, "MB"), plain(2, "MB"), plain(5, "MB"), plain(10, "MB"), OUTLOOK,
 ];
+export const AUDIO_LIMITS: readonly LimitPreset[] = [
+  plain(500, "KB"), plain(1, "MB"), plain(2, "MB"), plain(5, "MB"), plain(8, "MB"), plain(10, "MB"), plain(16, "MB"), plain(25, "MB"), OUTLOOK,
+];
 export const IMAGE_LIMITS: readonly LimitPreset[] = [
   plain(20, "KB"), plain(50, "KB"), plain(100, "KB"), plain(200, "KB"),
   { name: "US visa photo, 240 KB", size: 240, unit: "KB" }, plain(500, "KB"), plain(1, "MB"),

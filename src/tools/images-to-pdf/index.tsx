@@ -10,11 +10,12 @@ import { Workspace } from "../../components/workspace/Workspace";
 import { keyOf } from "../../lib/keyOf";
 import { picturePage, PLAIN_LAYOUT } from "../../lib/pageSize";
 import { T } from "../../text/en";
+import { TOOL } from "../../text/tools";
 import { picturesToPdf } from "../../workers/clients";
 import type { RunOptions } from "../../workers/pool";
 import type { ToolProps } from "../registry";
 
-const t = T.tool.fromImages;
+const t = TOOL.fromImages;
 const pageOf = ({ work }: ImageEntry): PageOf => ({ id: work.id, page: 0 });
 
 export default function ImagesToPdf({ tool }: ToolProps) {

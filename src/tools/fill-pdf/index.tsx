@@ -18,11 +18,12 @@ import { keyOf } from "../../lib/keyOf";
 import { formatPages } from "../../lib/pageRanges";
 import { pageOnScreen } from "../../lib/pageSize";
 import { T } from "../../text/en";
+import { TOOL } from "../../text/tools";
 import { runPdf, type PdfPictures } from "../../workers/clients";
 import type { RunOptions } from "../../workers/pool";
 import type { ToolProps } from "../registry";
 
-const t = T.tool.fill;
+const t = TOOL.fill;
 
 export default function FillPdf({ tool }: ToolProps) {
   const form = useFileData("form");

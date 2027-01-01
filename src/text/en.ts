@@ -1,13 +1,14 @@
 import type { SliderName } from "../engines/image/look";
 import type { Paper } from "../lib/pageSize";
 import type { ErrorCode } from "../lib/errors";
+import type { FadeShape, SoundFormat } from "../engines/audio/types";
+import type { FileGroup } from "../lib/fileType";
+import { MOST_MEDIA, MOST_MEDIA_PHONE, MOST_MINUTES, MOST_MINUTES_PHONE } from "../lib/limits";
 import type { ImageNote, WriteFormat } from "../engines/image/types";
 import type { PdfNote } from "../engines/pdf/types";
-
 /** `1 box`, `3 boxes`. */
-const counted = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`;
+export const counted = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`;
 /** `page 3`, `pages 1-3, 5`, from numbers as `formatPages` writes them. */
-const pagesBy = (numbers: string): string => `${/[,-]/.test(numbers) ? "pages" : "page"} ${numbers}`;
 
 /** Every word on the site, in one place, so that another language is one more file like this. */
 export const T = {
@@ -18,60 +19,84 @@ export const T = {
   papers: { a4: "A4", a3: "A3", a5: "A5", letter: "US Letter", legal: "US Legal", tabloid: "US Tabloid" } satisfies Record<Paper, string>,
   paper: { a4: "A4", letter: "US Letter", image: "Same as the picture" },
   picture: { choose: "Choose a picture" },
-  tagline: "Private PDF and image tools. Your files are never uploaded",
+  tagline: "Free PDF, image, audio and video tools",
   home: {
-    title: "PDF and image tools that", titleMark: "never upload your files",
-    lead: "Merge, compress, convert and edit. All the work happens in your browser, on your own device. We never see your files, and we store nothing.",
-    description: "Free PDF and image tools: merge, split, compress, convert, crop and more. 100% private: all work happens in your browser, and your files are never uploaded or stored on a server.",
+    title: "PDF, image, audio and video tools that", titleMark: "never upload your files",
+    lead: "Merge, compress, convert and edit. All the work happens in your browser, on your own device. We never see your files.",
+    description: "Free PDF, image, audio, video and developer tools: merge, compress, convert, trim and more. Your files never leave your device: all work happens in your browser.",
+    shareAlt: "FilesReload: free tools for your files. They never leave your device",
     drop: "Drop your files here", choose: "Choose files",
     dropHint: "See every tool that fits them. They stay on your device.",
-    kinds: ["PDF", "JPG", "PNG", "WebP", "HEIC", "SVG", "PSD", "RAW"],
+    kinds: ["PDF", "JPG", "PNG", "WebP", "HEIC", "SVG", "PSD", "RAW", "MP3", "WAV", "MP4"],
     show: "Tools to show", all: (n: number) => `All ${n}`,
     search: "Search tools",
     searchPlaceholder: "Try “compress” or “jpg”",
     noResults: "No tool matches that",
     noResultsHint: "Try a shorter word, such as “crop” or “pdf”.",
-    supported: { pdf: "Supported tools for PDF files", image: "Supported tools for images", both: "Supported tools for PDFs and images together" },
+    supported: { pdf: "Supported tools for PDF files", image: "Supported tools for images", audio: "Supported tools for sound and video", both: "Supported tools for PDFs and images together" },
     supportedHelp: (n: number, tools: number) =>
       `${tools === 1 ? "This is the tool that supports" : `These are the ${tools} tools that support`} the ${n === 1 ? "file" : `${n} files`} you selected.`,
     addMore: "Drop more files here, or choose",
-    more: { pdf: "More tools are available for other file types, such as images.", image: "More tools are available for other file types, such as PDF.", both: "More tools are available when you select only PDFs or only images." },
+    more: { pdf: "More tools are available for other file types, such as images.", image: "More tools are available for other file types, such as PDF.", audio: "More tools are available for other file types, such as PDF and images.", both: "More tools are available when you select only PDFs or only images." },
     oneOnly: "Some tools take one file at a time. Select a single file to see them too.",
     clear: "Clear files and show all tools",
     nothing: "No tool can open this",
-    mixed: "No single tool takes all of these together. Try only PDFs or only images.",
+    mixed: "No single tool takes all of these together. Try only PDFs, only images, or only sound and videos.",
   },
   /** Each line has to stay true. A change that breaks one has to change the words too. */
   promise: {
     title: "Your files never leave your device",
     text: "Most file websites send your files to their servers. We never do, and we have no server that could receive them.",
     check: "See how to check it yourself",
-    badge: "100% private: nothing is uploaded",
-    badgeName: "100% private: nothing is uploaded. Read how it works, in a new tab",
+    badge: "Your files never leave your device",
+    badgeName: "Your files never leave your device. Read how it works, in a new tab",
     points: {
       local: { title: "Works in your browser", description: "Your files are opened, changed and saved on your own device." },
       upload: { title: "Nothing is uploaded", description: "The tools come to you. Your files go nowhere, not even for a moment." },
-      store: { title: "Nothing on a server", description: "We keep no files, no file names and no passwords, so nothing can leak from us." },
-      watch: { title: "No one is watching", description: "No account, no ads, no tracking and no code from other companies." },
+      store: { title: "No files on a server", description: "We never get your files, their names or your passwords, so they cannot leak from us." },
+      watch: { title: "No ads, no trackers", description: "No account, no statistics, and no code that reports to other companies." },
     },
   },
-  groups: { pdf: "PDF tools", image: "Image tools" },
-  /** The pages with all tools for one kind of file. */
+  groups: { pdf: "PDF tools", image: "Image tools", audio: "Audio tools", video: "Video tools", code: "Text and code tools" },
+  /** The pages with all tools of one kind. */
   group: {
     mark: "right in your browser",
+    /** In place of it for the browser tab and search results, where there is less room. */
+    promise: "no upload",
     pdf: {
       title: (n: number) => `${n} free PDF tools,`, door: (n: number) => `All ${n} PDF tools`,
       text: "Merge, split, convert, sign, compress and protect PDF files.",
       lead: "Merge, split, convert, sign, compress and protect your documents. They stay on your device the whole time.",
-      description: "All PDF tools in one place: merge, split, convert, sign, compress, protect and more. Free and private, since your files are never uploaded.",
-      search: "Search PDF tools",
+      description: "All PDF tools in one place: merge, split, convert, sign, compress, protect and more. Free, and your files never leave your device.",
+      search: "Search PDF tools", example: "Try “compress” or “jpg”",
     },
     image: {
       title: (n: number) => `${n} free image tools,`, door: (n: number) => `All ${n} image tools`,
       text: "Resize, crop, convert, improve and combine pictures.",
       lead: "Resize, crop, convert, improve and combine your pictures. They stay on your device the whole time.",
-      description: "All image tools in one place: resize, crop, compress, convert, remove backgrounds, make collages and more. Free and private, since your files are never uploaded.",
-      search: "Search image tools",
+      description: "All image tools in one place: resize, crop, compress, convert, remove backgrounds, make collages and more. Free, and your files never leave your device.",
+      search: "Search image tools", example: "Try “compress” or “jpg”",
+    },
+    audio: {
+      title: (n: number) => `${n} free audio tools,`, door: (n: number) => `All ${n} audio tools`,
+      text: "Trim, join, convert, record and improve sound.",
+      lead: "Trim, join, convert, record and improve your music and recordings. They stay on your device the whole time.",
+      description: "All audio tools in one place: trim, join, convert, compress, change speed and pitch, record your voice and more. Free, and your files never leave your device.",
+      search: "Search audio tools", example: "Try “ringtone” or “mp3”",
+    },
+    video: {
+      title: (n: number) => `${n} free video tools,`, door: (n: number) => `All ${n} video tools`,
+      text: "Record the screen, trim and mute videos, and take out their sound.",
+      lead: "Record the screen, trim and mute videos, and take out their sound. They stay on your device the whole time.",
+      description: "Video tools in one place: record your screen, trim a video, remove its sound or save it as audio. Free, without quality loss, and nothing is uploaded.",
+      search: "Search video tools", example: "Try “trim” or “screen”",
+    },
+    code: {
+      title: (n: number) => `${n} free text and code tools,`, door: (n: number) => `All ${n} text and code tools`,
+      text: "Format JSON, compare code, and make passwords and QR codes.",
+      lead: "Format JSON, decode tokens, compare code, and make passwords and QR codes. What you type stays on your device the whole time.",
+      description: "Text and code tools in one place: JSON formatter, Base64, JWT, regex, hashes, diff checker, passwords and QR codes. Free, and nothing you enter is uploaded.",
+      search: "Search text and code tools", example: "Try “json” or “wifi”",
     },
   },
   /** The sections of the home page. */
@@ -84,16 +109,44 @@ export const T = {
     improve: { title: "Fix and improve photos", short: "Fix and improve", text: "Better light, no background, and nothing in view that should not be." },
     create: { title: "Make something new", short: "Make something new", text: "Collages, memes, moving pictures and frames." },
     export: { title: "Convert images", short: "Convert", text: "Other formats, icons for a website, and exact colors." },
+    cut: { title: "Cut and join audio", short: "Cut and join", text: "Keep the best part, put songs together, and lose the silence." },
+    sound: { title: "Change the sound", short: "Change the sound", text: "Louder, faster, deeper, or with more bass." },
+    files: { title: "Convert and shrink audio", short: "Convert and shrink", text: "Other formats, smaller files, and song details." },
+    studio: { title: "Record, mix and look", short: "Record and mix", text: "Your voice, several tracks at once, and what a song is made of." },
+    record: { title: "Record a video", short: "Record", text: "Your screen, with your voice." },
+    clip: { title: "Change a video", short: "Change", text: "Without writing it again, so it takes seconds and loses nothing." },
+    data: { title: "Tools for developers", short: "For developers", text: "Read, check and convert what programs send each other." },
+    secrets: { title: "Passwords and checksums", short: "Passwords", text: "Strong passwords, and proof that a file is unchanged." },
+    versions: { title: "Compare versions", short: "Compare", text: "See what is different between two texts." },
+    qr: { title: "Make and read QR codes", short: "QR codes", text: "For links, Wi-Fi and payments." },
   },
-  nav: { pdf: "PDF", image: "Images", home: "FilesReload home" },
+  nav: { pdf: "PDF", image: "Images", audio: "Audio", video: "Video", code: "Text and code", home: "FilesReload home" },
   footer: {
     more: "About",
+    legal: "Legal",
+    legalNotice: "Legal notice",
     privacy: "Privacy, and how to check it",
     terms: "Terms of use",
     licenses: "Third-party licenses",
-    rights: "© 2026 FilesReload. All rights reserved.",
+    about: "About FilesReload",
+    faq: "Questions and answers",
+    contact: "Contact",
+    cookies: "Cookies and storage",
+    acceptableUse: "Acceptable use",
+    disclaimer: "Disclaimer",
+    copyright: "Copyright",
+    accessibility: "Accessibility",
+    contents: "On this page",
+    /** Change it together with the words of a legal page. */
+    changed: "Last updated on 1 January 2027",
+    forget: "Clear saved options",
+    forgotten: "Your saved options are cleared.",
+    lead: "PDF, image, audio, video and text tools that work in your browser. Free, without an account, and your files never leave your device.",
+    rights: "© 2027 FilesReload. All rights reserved.",
   },
   skip: "Skip to content",
+  /** Around the words in the `guide.ts` of each tool. */
+  guide: { home: "Home", questions: "Questions and answers", facts: "Formats and limits", related: "Related tools", open: "How to use this tool" },
   notFound: { title: "This page does not exist", text: "The address may be mistyped, or the page has moved.", action: "See all tools" },
   loadFailed: { title: "This tool could not be loaded", text: "Check your connection and reload the page.", action: "Reload" },
   leave: {
@@ -102,9 +155,28 @@ export const T = {
     confirm: "Leave",
     cancel: "Stay here",
   },
+  /** What the audio tools share. */
+  sound: {
+    place: "Place in the sound", play: (name: string) => `Play ${name}`, pause: (name: string) => `Pause ${name}`, back: "Back to the start", loop: "Play again and again (L)",
+    keys: "Space plays and pauses. Arrow keys move by a second.",
+    compare: "Listen to", before: "Original", after: "Result", zoom: "Zoom", zoomIn: "Zoom in", zoomOut: "Zoom out", zoomHelp: "You can also use the wheel, two fingers, or the keys + and -.",
+    listening: "Volume here, not in the saved file", mute: "Mute", unmute: "Sound on",
+    start: "Start", end: "End", timeHelp: "Such as 1:23.5", startHere: "Set start here", endHere: "Set end here", startKey: "Or press I", endKey: "Or press O", zoomToPart: "Zoom to selection",
+    dragHelp: "Drag over the sound to choose a part.", selected: (length: string) => `Selected ${length}`,
+    cutOut: (n: number, length: string, left: string) => (n ? `${counted(n, "part")} deleted, ${length}. Left: ${left}` : ""),
+    mark: "Cut", markHelp: "Drag to move, double-click to remove",
+    fadeIn: "Fade in", fadeOut: "Fade out", shape: "Fade shape", shapes: { smooth: "Smooth", even: "Straight", slow: "Slow start", fast: "Fast start" } satisfies Record<FadeShape, string>,
+    formats: { mp3: "MP3", m4a: "M4A (AAC)", wav: "WAV", flac: "FLAC", ogg: "OGG" } satisfies Record<SoundFormat, string>,
+    kbits: (n: number) => `${n} kbit/s`, inKbits: (format: string, n: number) => `${format}, ${n} kbit/s`, auto: "Automatic", savedAs: (words: string) => `Saved as ${words}.`,
+    reset: "Reset", nothingYet: "Nothing is changed yet, so there is nothing to save.", untouched: "Nothing was changed in this file, so it is exactly the one you chose.",
+    now: "Now", then: "After", noM4a: "This browser cannot write M4A files. Chrome, Edge and Safari can.",
+  },
   files: {
-    prompt: (image: boolean, pdf: boolean, many: boolean) =>
-      `Drop ${many ? "" : "a "}${image && pdf ? "PDF or image files" : pdf ? (many ? "PDF files" : "PDF file") : many ? "images" : "image"} here, paste, or choose`,
+    prompt: (groups: readonly FileGroup[], many: boolean, video = false) => {
+      const one = video ? "a video" : groups.length > 1 ? "a PDF or image file" : { pdf: "a PDF file", image: "an image", audio: "an audio file" }[groups[0]!];
+      const several = video ? "videos" : groups.length > 1 ? "PDF or image files" : { pdf: "PDF files", image: "images", audio: "audio files" }[groups[0]!];
+      return `Drop ${many ? several : one} here, paste, or choose`;
+    },
     add: "Add files",
     camera: "Take a photo",
     another: "Choose another file",
@@ -148,6 +220,13 @@ export const T = {
     change: (percent: number) => (percent < 0 ? `${-percent}% smaller` : percent > 0 ? `${percent}% larger` : "Same size"),
     showMore: (n: number) => `Show ${n} more`,
   },
+  /** A large field for a text, and what comes out of it. */
+  textField: {
+    hint: "Paste code or text here, or drop a file", open: "Open a file", clear: "Clear",
+    long: (letters: string, lines: string) => `${letters} letters in ${lines} lines. This is too long to edit here, but it can be used.`,
+    copy: "Copy", save: "Download", cut: (shown: string, all: string) => `Only the first ${shown} of ${all} letters are shown. Download to get everything.`,
+    skipped: (n: number) => `${n} letters not shown`, file: (size: string) => `File, ${size}`,
+  },
   errors: {
     protected: "This PDF is protected. Remove its password with Unlock PDF first.",
     "wrong-password": "That password does not open this PDF.",
@@ -164,7 +243,19 @@ export const T = {
     "no-raw-preview": "There is no picture inside this RAW file that a browser can show.",
     "odd-psd": "This Photoshop file cannot be read. Save it in RGB with “Maximize compatibility” on, and try again.",
     "cant-write": "Your browser could not write this format. Try another one.",
+    "cant-fit": "This size is too small for a sound of this length. Allow a larger file, or cut it shorter.",
+    "no-sound": "There is no sound in this video that your browser can read.",
+    "no-video": "There is no video in this file.",
+    "odd-video": "This video is put together in a way that this tool cannot work with.",
+    "large-video": `This file is too large to work on in a browser. Up to ${MOST_MEDIA / 1e9} GB works on a computer, and up to ${MOST_MEDIA_PHONE / 1e6} MB on a phone.`,
+    "long-video": `The sound of this video is too long to open in a browser. Up to ${MOST_MINUTES} minutes works on a computer, and up to ${MOST_MINUTES_PHONE} on a phone. Trim the video first.`,
+    "no-sound-start": "The sound did not start, so nothing was recorded. Try again, or record without sound.",
+    "no-microphone": "The microphone could not be used. Allow it for this site in your browser, and check that one is connected.",
     "old-browser": "This browser is too old for this tool. Please update it, or use another one.",
+    "not-text": "This is not a text file, so it cannot be used here.",
+    "long-text": "This text is too long. One text can have up to 5 million letters and 200,000 lines.",
+    "too-slow": "This pattern takes too long on this text, so it was stopped after 2 seconds. Repeats inside repeats, such as (a+)+, are the usual reason.",
+    "large-file": "This file is too large for this tool.",
     internal: "Something went wrong with this file. Try again, or try another file.",
   } satisfies Record<ErrorCode, string>,
   notes: {
@@ -362,196 +453,5 @@ export const T = {
     strong: "Strong",
     strongHelp: "Smallest file, softer pictures.",
     note: "Text always stays sharp. Only the pictures inside the PDF are made smaller.",
-  },
-  tool: {
-    merge: { run: "Merge into one PDF", name: "merged", pictures: "Page size for pictures", match: "Like the PDF pages, or A4" },
-    split: {
-      run: "Split PDF", mode: "How to split", ranges: "By page ranges", rangesHelp: "Each range becomes a file: 1-3, 4-10",
-      every: "Every few pages", everyLabel: "Pages in each file", single: "One file per page",
-    },
-    remove: { run: "Remove pages", all: "At least one page has to stay.", none: "Choose the pages to remove.", order: "You can also drag pages to change the order of those that stay." },
-    extract: { run: "Extract pages", separate: "Save each page as its own file", none: "Choose the pages to extract.", order: "Drag pages to choose the order they are saved in." },
-    rearrange: {
-      run: "Save PDF", empty: "All pages are deleted. Undo, or add a page.",
-      hint: "Drag pages to put them anywhere. Selected pages move together. On a touch screen, hold a page first.",
-    },
-    compress: { run: "Compress PDF" },
-    toImages: { run: "Convert to images", dpi: "Resolution", screen: "Screen, 96 DPI", good: "Good, 150 DPI", print: "Print, 300 DPI", fine: "Fine print, 600 DPI" },
-    fromImages: {
-      run: "Create PDF", name: "images", paper: "Page size",
-      orientation: "Orientation", auto: "Auto", portrait: "Portrait", landscape: "Landscape",
-      margin: "Margin", none: "None", small: "Small", large: "Large",
-      fit: "Picture", contain: "Show all of it", cover: "Fill the page",
-    },
-    rotatePdf: { run: "Rotate PDF", turn: "Turn", right: "Right 90°", half: "180°", left: "Left 90°" },
-    numbers: {
-      run: "Add page numbers", style: "Style", start: "First number", size: "Text size", margin: "Distance from the edge",
-      styles: { n: "1", "page-n": "Page 1", "n-of-total": "1 / 10", "page-n-of-total": "Page 1 of 10" },
-    },
-    watermark: { run: "Add watermark" },
-    cropPdf: { run: "Crop PDF", hidden: "Cropping hides the rest of the page, but does not delete it from the file. Others can bring it back.", page: "Page shown", all: "Make the area smaller than the page." },
-    protect: {
-      run: "Protect PDF", password: "Password", again: "Repeat the password", differ: "The passwords are not the same.",
-      none: "Type a password.", warning: "Write the password down. Nobody can open the file without it, and we cannot recover it.",
-    },
-    unlock: { run: "Unlock PDF", password: "Password of the file", none: "Type the password of the file.", help: "Only the password you type is tried.", locked: "This PDF is locked", lockedHelp: "Type its password to unlock it. You can look at the result before you download it." },
-    repair: {
-      run: "Repair PDF",
-      promise: "This brings back what can still be read. Some damage cannot be undone, and missing parts stay missing, so look through the result.",
-    },
-    fill: {
-      run: "Save the form", fixed: "Make the answers permanent", fixedHelp: "They become part of the page, and nobody can change them in a form reader.",
-      none: "This PDF has no fields to fill in. It may only look like a form, or be a scan.", hint: "Type here, or click a field on the page.",
-      elsewhere: (pages: string) => `No fields on this page. There are some on ${pagesBy(pages)}.`, required: "Required",
-    },
-    sign: {
-      run: "Sign PDF", kind: "Your signature", draw: "Draw", type: "Type", picture: "Picture", pad: "Sign here with a mouse, a pen or a finger. You can also type your name instead.",
-      clear: "Clear", words: "Your name", style: "Style", styles: { flowing: "Flowing", formal: "Formal", plain: "Plain" },
-      clearPaper: "Make the paper clear", none: "Make your signature first.", nowhere: "Put your signature on a page.",
-      placeHint: "Drag it to its place, or click anywhere on a page to add another one.", add: "Add to this page",
-      visual: "This puts a picture of your signature on the page. It is not a digital signature with a certificate. Your signature is not saved.",
-    },
-    redact: {
-      run: "Redact PDF", hint: "Drag over anything you want to remove.", find: "Find words", findPlaceholder: "A name or a number", mark: "Mark",
-      found: (n: number) => (n === 1 ? "1 place was marked." : `${n} places were marked.`),
-      notFound: "Nothing was found. Scanned pages have no text to search, so draw a box there.",
-      count: (n: number, pages: string) => `${counted(n, "box", "boxes")} on ${pagesBy(pages)}`,
-      none: "Mark something to remove.",
-      warning: "This cannot be undone. Pages with a box become pictures, so their text can no longer be selected. Details, bookmarks, attachments and form fields are removed too.",
-      check: "What was under the boxes is gone from this file. Look through all pages, and keep your original somewhere safe.",
-    },
-    details: {
-      run: "Save details", removeAll: "Remove all details", removeAllHelp: "Title, author, dates, programs and hidden copies of them.",
-      names: { title: "Title", author: "Author", subject: "Subject", keywords: "Keywords", creator: "Made with", producer: "PDF written by" },
-      created: "Created", changed: "Last changed", unknown: "not known",
-    },
-    extractImages: {
-      run: "Extract images", small: "Also save tiny pictures", smallHelp: "Icons and lines smaller than 48 pixels.",
-      note: "You get the pictures as they are stored in the PDF, not photos of the pages. JPG pictures come out unchanged, and others as PNG.",
-    },
-    scan: {
-      run: "Create PDF", name: "scan", view: "What to show", cornersView: "Corners", pageView: "Page",
-      hint: "Drag the corners onto the corners of the paper.", looking: "Looking for the paper in your photos.",
-      notFound: "The paper was not found in this photo. Drag the four corners onto it.", whole: "Use the whole photo",
-      corners: ["Top left corner", "Top right corner", "Bottom right corner", "Bottom left corner"].map((name) => `${name}. Arrow keys move it.`),
-      look: "Look", looks: { color: "Clean, in color", gray: "Clean, in gray", ink: "Black and white", photo: "As in the photo" },
-      asScanned: "Like the paper",
-    },
-    ocr: {
-      run: "Read the text", language: "Language of the text", second: "Second language", noSecond: "None",
-      output: "Save as", outputs: { pdf: "PDF you can search and copy from", txt: "Plain text" },
-      hint: "This reads scans and photos on your device. The first time, the files for a language are downloaded, up to 10 MB. Handwriting is not read well.",
-      nothing: "No text was found. Check the language, or try a sharper scan.",
-      allText: "Every page has text already, so nothing had to be read.",
-      skipped: (n: number) => (n === 1 ? "1 page already had text and was left as it was." : `${n} pages already had text and were left as they were.`),
-      unsure: (pages: string) => `The text was hard to read on ${pagesBy(pages)}, so check it for mistakes.`,
-    },
-    comparePdf: {
-      run: "Save report", name: "changes", order: "The first file is the older one. Move the files to swap them.",
-      another: "Add a second PDF", anotherHelp: "Then you see what changed between the two.", two: "Compare two files at a time. Remove the others.",
-      comparing: "Comparing the files…", same: "No differences were found.", next: "Next page with changes",
-      found: (pages: number, removed: number, added: number) =>
-        `${pages === 1 ? "1 page differs" : `${pages} pages differ`}: ${counted(removed, "word")} removed, ${added} added.`,
-      looks: "Also compare how it looks", looksHelp: "Finds changed pictures, lines and colors.",
-      older: "Older file", newer: "Newer file", notInOlder: "This page is new.", notInNewer: "This page was removed.",
-      legend: { removed: "Removed text", added: "New text", looks: "Looks different" },
-    },
-    fit: { run: "Make it fit", name: "documents" },
-    blur: {
-      run: "Blur", find: "Find faces", none: "Find faces, or drag over a part of a picture.",
-      looking: "Looking for faces…", auto: "Find faces by itself", way: "How to choose", boxes: "Boxes", brush: "Brush",
-      brushHint: "Paint over anything you want to hide.", soft: "Soft edge", opacity: "Opacity", opacityHelp: "Below 100%, what is under it can still be seen a little.",
-      found: (n: number) => `${n === 1 ? "1 face was found." : `${n} faces were found.`} Check every picture, since some can be missed.`,
-      notFound: "No faces were found. Drag over them yourself.", hint: "Drag over anything you want to hide.",
-      look: "Look", blur: "Blurred", pixels: "Squares", color: "Solid color", strength: "Strength", round: "Round shape",
-    },
-    compressImage: { run: "Compress" },
-    convert: { run: "Convert" },
-    resize: {
-      run: "Resize", mode: "Resize by", pixels: "Pixels", percent: "Percent", preset: "Common",
-      width: "Width", height: "Height", scale: "Scale", lock: "Keep the proportions", enlarge: "Allow making small pictures larger",
-      common: "Common", widths: "Common widths", fit: "If the shape is different",
-      fits: { inside: "Keep the shape, fit inside", cover: "Fill the size, cut the rest", pad: "Add clear sides", exact: "Stretch" },
-      auto: "Automatic", missing: "Type a width or a height, or drag the handles.", same: "Choose another size first.",
-    },
-    cropImage: { run: "Crop" },
-    rotateImage: { run: "Rotate", left: "Turn left", right: "Turn right", flipX: "Flip sideways", flipY: "Flip upside down", angle: "Straighten" },
-    round: { run: "Round corners", unit: "Measure in", px: "Pixels", percent: "Percent", all: "Radius", each: "Set each corner on its own", tl: "Top left", tr: "Top right", br: "Bottom right", bl: "Bottom left" },
-    meme: { run: "Create meme", none: "Type some text first." },
-    photo: {
-      run: "Save picture", part: "What to change", light: "Light and color", text: "Text",
-    },
-    enhance: {
-      run: "Enhance", looking: "Looking at your photos…", amount: "Strength",
-    },
-    erase: { run: "Save picture", hint: "Paint over what should go. It is filled in with what lies around it. Small things on an even background work best.", none: "Paint over something first." },
-    favicon: {
-      run: "Create icons", margin: "Room around the picture", color: "Icon color", filled: "Color behind every icon",
-      colorHelp: "Phones need a color behind clear parts. The other icons stay clear, unless you turn on the switch.",
-      name: "Name of your site", yourSite: "Your site", snippet: "Put the files in the main folder of your site, and these lines in the head of your pages.", copy: "Copy the lines",
-      small: "This picture is small, so the large icons will look soft. A drawing (SVG) or at least 512 pixels looks best.",
-      inTab: "Icon in a browser tab", onApple: "iPhone home screen", onAndroid: "Android home screen",
-    },
-    cutout: {
-      run: "Save picture", looking: "Looking for what to keep…", first: "The first time, about 10 MB are downloaded. Your picture stays here.",
-      failed: "The background could not be found. You can still erase it yourself.",
-      hint: "Paint over what is wrong: erase what should go, or bring back what is missing.", brush: "Brush", erase: "Erase", keep: "Bring back",
-    },
-    trace: {
-      run: "Convert to SVG", colors: "Colors", colorsHelp: "Fewer colors make a cleaner drawing and a smaller file.",
-      detail: "Detail", details: { simple: "Simple shapes", normal: "Normal", fine: "Fine" },
-      hint: "Works best for logos, icons and drawings. A photo turns into a poster of flat colors.",
-    },
-    createForm: {
-      run: "Save the form", kind: "New field", kinds: { text: "Text", long: "Long text", check: "Checkbox", choice: "List of choices" }, names: { text: "Text", long: "Long text", check: "Checkbox", choice: "Choice" },
-      hint: "Click a page to put a field there, or drag to draw it.", add: "Add a field", name: "What it asks for", nameHelp: "Readers show it as a hint.",
-      choices: "Choices", choicesHelp: "One on each line.", required: "Has to be filled in", none: "Put a field on a page first.", noChoices: "Type the choices for each list.",
-    },
-    toExcel: {
-      run: "Convert to Excel", view: "What to show", table: "Table", page: "Page", xlsx: "Excel (XLSX)", csv: "CSV, for any program", together: "All pages in one table",
-      hint: "Rows and columns are found by the room between the words. This works best for simple tables, such as lists and bank statements.",
-      check: "Compare the table with the PDF before you rely on it.",
-    },
-    sizes: { run: (n: number) => `Make ${counted(n, "size")}`, none: "Choose at least one size.", fit: "If the picture is not square" },
-    square: {
-      run: "Make square", runShape: "Change the shape", side: "Output size", fit: "Show", whole: "Whole picture", fill: "Fill the shape", zoom: "Zoom of the picture",
-      same: "Unchanged", real: "Smaller when zoomed in",
-      area: "Picture in its new shape. Drag it or use the arrow keys to move it, and + and - to zoom.",
-    },
-    border: {
-      run: "Add border", style: "Style", styles: { thin: "Thin", wide: "Wide", dark: "Black", instant: "Instant photo", card: "Soft card" },
-      foot: "More room below", shadow: "Shadow",
-    },
-    splitImage: {
-      run: (n: number) => `Split into ${counted(n, "piece")}`, grids: "Common grids, across × down", columns: "Across", rows: "Down", shape: "Shape of each piece",
-      hint: "The pieces are numbered from the top left, row by row.", tooSmall: "This picture is too small for so many pieces.",
-    },
-    join: {
-      run: "Join pictures", name: "joined", direction: "Direction", down: "In a column", across: "Side by side",
-      size: "Sizes", match: "Line them up", keep: "Keep each size", align: "Alignment", aligns: { start: "Start", center: "Middle", end: "End" },
-      gap: "Gap", edge: "Room around the edge too", radius: "Round corners", hint: "Drag the files to change their order.",
-    },
-    collage: {
-      run: "Save collage", name: "collage", layout: "Layout", layoutName: (n: number, total: number) => `Layout ${n} of ${total}`,
-      gap: "Gap", radius: "Round corners", zoom: "Zoom of this picture", side: "Longest side",
-      cell: (name: string) => `${name}. Arrow keys move the picture inside its place.`,
-      hint: "Drag a picture to move it, or to swap two.", many: (n: number) => `A collage takes up to ${n} pictures. Remove some.`,
-    },
-    gif: {
-      run: "Create GIF", name: "animation", delay: "Seconds for each picture", loop: "Play again and again", order: "Order", forward: "Forward", both: "Forward and back",
-      side: "Longest side", fit: "Pictures of another shape", contain: "Show all of it", cover: "Fill the frame", play: "Play", pause: "Pause", hint: "Drag the files to change their order.",
-    },
-    colors: {
-      run: "Save colors", name: "colors", palette: "Main colors", count: "How many", picked: "Your colors", none: "Click the picture to pick a color.", clear: "Clear",
-      format: "Write colors as", output: "Save as", outputs: { txt: "Text", css: "CSS variables", json: "JSON" }, area: "Picture to pick colors from. Arrow keys move the marker, and Space picks.",
-      copy: (color: string) => `Copy ${color}`,
-    },
-    resizePdf: { run: "Resize PDF", mode: "Resize by", size: "Page size", none: "Choose a new page size, or drag the handles." },
-    sheets: {
-      run: "Create sheets", order: "Order", orders: { normal: "One page after the other", booklet: "Booklet to fold", repeat: "The same page again and again" },
-      booklet: "Print it on both sides, flipped on the short edge, and fold the sheets in the middle.",
-      count: "Pages on each sheet", paper: "Paper", margin: "Margin", lines: "Lines around the pages",
-    },
-    metadata: { run: "Remove details", none: "No photo details were found in this file.", found: "This file has photo details, such as the camera, date or location." },
   },
 } as const;

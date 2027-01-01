@@ -3,6 +3,8 @@ import { errorCode, type ErrorCode } from "../lib/errors";
 export interface JobContext {
   /** From 0 to 1. */
   progress(value: number): void;
+  /** Moves these into the page with the answer instead of copying them. The worker must be done with them. */
+  transfer(items: Transferable[]): void;
 }
 export type Handlers = Record<string, (input: never, context: JobContext) => Promise<unknown>>;
 
@@ -18,7 +20,7 @@ export type Reply =
 
 interface WorkerScope {
   onmessage: ((event: MessageEvent<Request>) => void) | null;
-  postMessage(message: Reply): void;
+  postMessage(message: Reply, transfer?: Transferable[]): void;
 }
 
 /** Answers a `WorkerPool`. Gives the handlers back for their types, which tell the page what it can ask for. */
@@ -28,8 +30,9 @@ export function serve<Jobs extends Handlers>(handlers: Jobs): Jobs {
     const { id, method, input } = data;
     try {
       const handler = handlers[method]!;
-      const value = await handler(input as never, { progress: (portion) => scope.postMessage({ id, progress: portion }) });
-      scope.postMessage({ id, value });
+      let moved: Transferable[] = [];
+      const value = await handler(input as never, { progress: (portion) => scope.postMessage({ id, progress: portion }), transfer: (items) => { moved = items; } });
+      scope.postMessage({ id, value }, moved);
     } catch (error) {
       const code = errorCode(error);
       // The real error helps while developing. A release never logs, since a message can name a file.

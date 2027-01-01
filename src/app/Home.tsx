@@ -7,14 +7,13 @@ import { FileUpload } from "uireload/components/file-upload";
 import { Grid } from "uireload/components/grid";
 import { SearchField } from "uireload/components/search-field";
 import { SectionHeader } from "uireload/components/section-header";
-import FileTextOutlined from "uireload/icons/FileTextOutlined";
-import ImageOutlined from "uireload/icons/ImageOutlined";
 import { ChoiceButtons } from "../components/fields";
 import { usePastedFiles } from "../components/hooks";
-import { ACCEPT, groupOf, type FileGroup } from "../lib/fileType";
+import { ACCEPT, groupOf } from "../lib/fileType";
 import { makeWorkFiles, type WorkFile } from "../lib/workFiles";
 import { T } from "../text/en";
-import { GROUPS, groupPath, searchTools, TOOLS, toolsFor, toolsOf } from "../tools/registry";
+import { canOpen, GROUPS, groupPath, searchTools, TONES, TOOLS, toolsFor, toolsOf, type ToolGroup } from "../tools/registry";
+import { GROUP_ICONS } from "./groupIcons";
 import { PrivacyPromise } from "./PrivacyPromise";
 import { RouterLink } from "./RouterLink";
 import { handOver } from "./session";
@@ -28,7 +27,7 @@ const SHOW = [
 export function Home() {
   const [text, setText] = useState("");
   const [files, setFiles] = useState<WorkFile[]>([]);
-  const [show, setShow] = useState<FileGroup | "all">("all");
+  const [show, setShow] = useState<ToolGroup | "all">("all");
   const query = useDeferredValue(text);
 
   const add = async (added: File[]) => {
@@ -39,8 +38,8 @@ export function Home() {
 
   const usable = files.filter((file) => !file.error);
   const groups = usable.map((file) => groupOf(file.kind));
-  const suggestions = toolsFor(groups);
-  const type = !groups.includes("image") ? "pdf" : !groups.includes("pdf") ? "image" : "both";
+  const suggestions = toolsFor(groups).filter((tool) => usable.every(({ kind }) => canOpen(tool, kind)));
+  const type = new Set(groups).size > 1 ? "both" : groups[0] ?? "pdf";
   const found = searchTools(query);
   const chosen = files.length > 0;
 
@@ -59,7 +58,7 @@ export function Home() {
               value={files.map(({ id, name, size, file, error }) => ({
                 id, name, size, type: file.type, file: file as File, ...(error ? { status: "error" as const, error: T.errors[error] } : {}),
               }))}
-              accept={`${ACCEPT.pdf},${ACCEPT.image}`}
+              accept={Object.values(ACCEPT).join(",")}
               prompt={chosen ? T.home.addMore : <>{T.home.drop} <span className="hero-choose">{T.home.choose}</span></>}
               {...(chosen ? {} : { icon: false as const, hint: <>{T.home.dropHint} <span className="kinds">{T.home.kinds.map((kind) => <span key={kind}>{kind} </span>)}</span></> })}
               onFilesAdd={(added) => void add(added)}
@@ -90,11 +89,11 @@ export function Home() {
           </section>
         ) : (
           <>
-            <Grid as="ul" container minItemWidth="min(100%, 30rem)" spacing={1.5} className="doors">
+            <Grid as="ul" container minItemWidth="min(100%, 17rem)" spacing={1.5} className="doors">
               {GROUPS.map((group) => (
                 <Grid as="li" key={group}>
                   <ActionCard className="door" data-group={group} classNames={{ icon: "tool-icon" }} titleAs="h2" title={T.group[group].door(toolsOf(group).length)} description={T.group[group].text}
-                    icon={group === "pdf" ? <FileTextOutlined /> : <ImageOutlined />} href={groupPath(group)} linkComponent={RouterLink} arrow={false} tone={group === "pdf" ? "primary" : "secondary"} />
+                    icon={GROUP_ICONS[group]} href={groupPath(group)} linkComponent={RouterLink} arrow={false} tone={TONES[group]} />
                 </Grid>
               ))}
             </Grid>

@@ -9,9 +9,10 @@ import type { ImageEntry } from "../../components/workspace/entries";
 import type { Line } from "../../engines/image/stroke";
 import type { Op } from "../../engines/image/types";
 import { T } from "../../text/en";
+import { TOOL } from "../../text/tools";
 import type { ToolProps } from "../registry";
 
-const t = T.tool.erase;
+const t = TOOL.erase;
 
 export default function EraseObjects({ tool }: ToolProps) {
   const lines = useFileState<Line[]>(() => []);

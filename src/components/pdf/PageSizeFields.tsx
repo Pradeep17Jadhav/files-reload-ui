@@ -7,6 +7,7 @@ import { MAX_PAGE, MIN_PAGE, PAPERS, toPoints, toUnit, UNIT_DIGITS, type PageUni
 import { swapSides } from "../../lib/geometry";
 import { clamp } from "../../lib/numbers";
 import { T } from "../../text/en";
+import { TOOL } from "../../text/tools";
 import { ChoiceList, choicesOf } from "../fields";
 import { useSettings } from "../hooks";
 import { OptionGroup, Pair } from "../layout";
@@ -57,7 +58,7 @@ export function PageSizeFields({ title, original, value, onChange, onAll }: Prop
           onChange={(next) => set({ unit: next })} />
       </Pair>
       <Pair>{field("width")}{field("height")}</Pair>
-      <Switch size="sm" label={T.tool.resize.lock} checked={lock} onCheckedChange={(next) => set({ lock: next })} />
+      <Switch size="sm" label={TOOL.resize.lock} checked={lock} onCheckedChange={(next) => set({ lock: next })} />
       {onAll && <Stack direction="row"><Button size="sm" onClick={() => onAll(now)}>{t.all}</Button></Stack>}
     </OptionGroup>
   );

@@ -5,10 +5,10 @@ import { useSettings } from "../../components/hooks";
 import { ComposeTool } from "../../components/image/ComposeTool";
 import { joinPictures, type JoinSettings } from "../../lib/arrange";
 import { Pair } from "../../components/layout";
-import { T } from "../../text/en";
+import { TOOL } from "../../text/tools";
 import type { ToolProps } from "../registry";
 
-const t = T.tool.join;
+const t = TOOL.join;
 const DEFAULTS: JoinSettings = { direction: "down", match: true, align: "center", gap: 0, edge: false, radius: 0 };
 
 export default function JoinImages({ tool }: ToolProps) {

@@ -12,10 +12,11 @@ import type { PdfEntry } from "../../components/workspace/entries";
 import type { Area } from "../../lib/geometry";
 import { pageOnScreen } from "../../lib/pageSize";
 import { T } from "../../text/en";
+import { TOOL } from "../../text/tools";
 import { runPdf } from "../../workers/clients";
 import type { ToolProps } from "../registry";
 
-const t = T.tool.cropPdf;
+const t = TOOL.cropPdf;
 const START: Area = { x: 0.08, y: 0.08, width: 0.84, height: 0.84 };
 
 export default function CropPdf({ tool }: ToolProps) {

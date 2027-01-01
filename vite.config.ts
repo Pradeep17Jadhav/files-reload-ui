@@ -13,7 +13,7 @@ interface Manifest {
   homepage?: string;
 }
 
-/** LGPL packages the owner approved. Each must stay a separate, unchanged file in the build: see src/engines/image/heic.ts. */
+/** LGPL packages the owner approved. LAME (LGPL) is approved too, but it is inside of wasm-media-encoders, whose own license is MIT. Each must stay a separate, unchanged file in the build: see src/engines/image/heic.ts. */
 const APPROVED = ["libheif-js"];
 
 /** `virtual:licenses`: every package that is part of the site, with its license text, read from what is installed. */
@@ -52,13 +52,26 @@ function licenses(): Plugin {
   };
 }
 
+/** Signalsmith Stretch only offers a node for live sound. This also gives out the engine inside, to work on files as fast as the device can. */
+function stretchEngine(): Plugin {
+  return {
+    name: "stretch-engine",
+    transform(code, id) {
+      if (!/signalsmith-stretch[\\/]SignalsmithStretch\.mjs/.test(id)) return;
+      const place = "function registerWorkletProcessor(";
+      if (code.split(place).length !== 2) throw new Error("signalsmith-stretch is not as expected. See vite.config.ts.");
+      return { code: code.replace(place, () => `export const createEngine = SignalsmithStretch;\n${place}`), map: null };
+    },
+  };
+}
+
 export default defineConfig(({ isSsrBuild }) => ({
-  plugins: [react(), licenses()],
-  worker: { format: "es" },
+  plugins: [react(), licenses(), stretchEngine()],
+  worker: { format: "es", plugins: () => [stretchEngine()] },
   optimizeDeps: {
     // These find their WASM next to their own file, which pre-bundling would move.
-    exclude: ["@jsquash/avif", "@jsquash/jpeg", "@jsquash/jxl", "@jsquash/oxipng", "@jsquash/resize", "@jsquash/webp", "@embedpdf/pdfium", "libheif-js"],
-    include: ["@neslinesli93/qpdf-wasm", "utif2", "gifenc", "@cantoo/pdf-lib", "fflate", "client-zip"],
+    exclude: ["@jsquash/avif", "@jsquash/jpeg", "@jsquash/jxl", "@jsquash/oxipng", "@jsquash/resize", "@jsquash/webp", "@embedpdf/pdfium", "libheif-js", "signalsmith-stretch", "zxing-wasm"],
+    include: ["@neslinesli93/qpdf-wasm", "utif2", "gifenc", "@cantoo/pdf-lib", "fflate", "client-zip", "wasm-media-encoders", "mp4-muxer"],
   },
   build: {
     target: "es2022",

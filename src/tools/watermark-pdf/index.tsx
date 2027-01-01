@@ -2,7 +2,7 @@ import { useState } from "react";
 import { ALL_PAGES, AnyPages, anyPagesProblem, pagesOf } from "../../components/pdf/AnyPages";
 import { PdfTool } from "../../components/pdf/PdfTool";
 import { useWatermark } from "../../components/WatermarkOptions";
-import { T } from "../../text/en";
+import { TOOL } from "../../text/tools";
 import { runPdf } from "../../workers/clients";
 import type { ToolProps } from "../registry";
 
@@ -12,7 +12,7 @@ export default function WatermarkPdf({ tool }: ToolProps) {
   return (
     <PdfTool
       tool={tool}
-      runLabel={T.tool.watermark.run}
+      runLabel={TOOL.watermark.run}
       suffix="watermarked"
       preview
       settings={[mark, pages]}

@@ -15,7 +15,19 @@ export type ErrorCode =
   | "no-raw-preview"
   | "odd-psd"
   | "cant-write"
+  | "cant-fit"
+  | "no-sound"
+  | "no-video"
+  | "odd-video"
+  | "large-video"
+  | "long-video"
+  | "no-microphone"
+  | "no-sound-start"
   | "old-browser"
+  | "not-text"
+  | "long-text"
+  | "too-slow"
+  | "large-file"
   | "internal";
 
 export class AppError extends Error {

@@ -43,6 +43,21 @@ function exif(orientation: number): Uint8Array {
   return out;
 }
 
+/** A tone of some seconds as a WAV file, with silence in the middle. In stereo, the right side is quieter. */
+export function wav(seconds: number, channels = 1, rate = 44100): Buffer {
+  const count = seconds * rate;
+  const frame = channels * 2;
+  const file = Buffer.alloc(44 + count * frame);
+  file.write("RIFF", 0); file.writeUInt32LE(36 + count * frame, 4); file.write("WAVEfmt ", 8); file.writeUInt32LE(16, 16); file.writeUInt16LE(1, 20); file.writeUInt16LE(channels, 22);
+  file.writeUInt32LE(rate, 24); file.writeUInt32LE(rate * frame, 28); file.writeUInt16LE(frame, 32); file.writeUInt16LE(16, 34); file.write("data", 36); file.writeUInt32LE(count * frame, 40);
+  for (let i = 0; i < count; i++) {
+    const t = i / rate;
+    const level = t > seconds * 0.4 && t < seconds * 0.6 ? 0 : Math.sin(2 * Math.PI * 440 * t) * 12000;
+    for (let c = 0; c < channels; c++) file.writeInt16LE(Math.round(level / (c + 1)), 44 + i * frame + c * 2);
+  }
+  return file;
+}
+
 export default async function setup(): Promise<void> {
   // The files only depend on this script, so they are made once for each version of it.
   const version = createHash("sha256").update(readFileSync("tests/e2e/fixtures.ts")).digest("hex");
@@ -290,5 +305,6 @@ export default async function setup(): Promise<void> {
   save("locked.pdf", qpdf.FS.readFile("/o.pdf"));
   qpdf.callMain(["--encrypt", "--user-password=", "--owner-password=owner", "--bits=256", "--modify=none", "--", "/i.pdf", "/r.pdf"]);
   save("restricted.pdf", qpdf.FS.readFile("/r.pdf"));
+  save("tone.wav", wav(5));
   writeFileSync(stamp, version);
 }

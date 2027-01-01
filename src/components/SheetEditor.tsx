@@ -1,7 +1,7 @@
 import { useRef, type KeyboardEvent, type PointerEvent } from "react";
 import { isConvex, type Quad, type Size, type Spot } from "../lib/geometry";
 import { clamp } from "../lib/numbers";
-import { T } from "../text/en";
+import { TOOL } from "../text/tools";
 import { PictureFrame, useFramePoint } from "./PictureFrame";
 import { arrowStep, isMainPress } from "./pointer";
 
@@ -42,7 +42,7 @@ export function SheetEditor({ src, size, corners, onChange }: Props) {
         <polygon points={points.join(" ")} />
       </svg>
       {corners.map(({ x, y }, i) => (
-        <button key={i} type="button" className="corner sheet-corner" aria-label={T.tool.scan.corners[i]} style={{ left: `${x * 100}%`, top: `${y * 100}%` }}
+        <button key={i} type="button" className="corner sheet-corner" aria-label={TOOL.scan.corners[i]} style={{ left: `${x * 100}%`, top: `${y * 100}%` }}
           onPointerDown={(event) => down(event, i)} onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }}
           onPointerMove={(event) => {
             if (!drag.current) return;

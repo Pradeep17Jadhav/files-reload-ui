@@ -1,21 +1,25 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { takeHandoff } from "../../app/session";
-import type { Takes } from "../../engines/pdf/types";
 import { AppError, errorCode, isAbort } from "../../lib/errors";
-import { groupOf } from "../../lib/fileType";
+import { isSound } from "../../lib/fileType";
+import { mostMedia } from "../../lib/limits";
 import { svgWidth } from "../../lib/svg";
 import { makeWorkFiles, type WorkFile } from "../../lib/workFiles";
-import type { ToolMeta } from "../../tools/registry";
+import { canOpen, type ToolMeta } from "../../tools/registry";
 import { inspectImage, inspectPdf, writeEdited } from "../../workers/clients";
 import type { Entry } from "./entries";
 
 /** Finds out what is in a file. */
-async function read(work: WorkFile, takes: Takes | null): Promise<Partial<Entry>> {
+async function read(work: WorkFile, { takes, video, copiesLong }: ToolMeta): Promise<Partial<Entry>> {
   if (work.error) throw new AppError(work.error);
   if (work.kind === "pdf") {
-    const pdf = await inspectPdf(work.file, takes);
+    const pdf = await inspectPdf(work.file, takes ?? null);
     return pdf ? { pdf } : {};
   }
+  // Before anything is read, so that even the largest file is turned away at once.
+  if (isSound(work.kind) && work.size > mostMedia()) throw new AppError("large-video");
+  if (video) return { video: await (await import("../../workers/video")).inspectVideo(work.file, work.kind) };
+  if (isSound(work.kind)) return { sound: await (await import("../../workers/sound")).inspectSound(work, !!copiesLong) };
   const drawn = work.unwritten ? await writeEdited(work)
     : work.kind === "svg" && work.svgWidth === null ? { ...work, svgWidth: await svgWidth(work.file) }
     : work;
@@ -36,7 +40,7 @@ export function useFiles(tool: ToolMeta, onChange: () => void) {
     latest.current.set(work.id, work);
     let found: Partial<Entry>;
     try {
-      found = { status: "ready", ...await read(work, tool.takes ?? null) };
+      found = { status: "ready", ...await read(work, tool) };
     } catch (error) {
       if (isAbort(error)) return;
       found = { status: "error", error: errorCode(error) };
@@ -46,7 +50,7 @@ export function useFiles(tool: ToolMeta, onChange: () => void) {
   }, [tool]);
 
   const take = useCallback((added: WorkFile[]) => {
-    const usable = added.filter((work) => work.error || tool.accepts.includes(groupOf(work.kind)));
+    const usable = added.filter((work) => work.error || canOpen(tool, work.kind));
     setRejected(added.length - usable.length);
     if (!usable.length) return;
     const chosen = tool.multiple ? usable : usable.slice(0, 1);

@@ -6,6 +6,7 @@ import { TargetSize, type TargetSettings } from "../../components/TargetSize";
 import type { CompressLevel } from "../../engines/pdf/types";
 import { PDF_LIMITS, toBytes } from "../../lib/presets";
 import { T } from "../../text/en";
+import { TOOL } from "../../text/tools";
 import { runPdf } from "../../workers/clients";
 import type { ToolProps } from "../registry";
 
@@ -18,7 +19,7 @@ export default function CompressPdf({ tool }: ToolProps) {
   return (
     <PdfTool
       tool={tool}
-      runLabel={T.tool.compress.run}
+      runLabel={TOOL.compress.run}
       suffix="compressed"
       compare
       settings={settings}

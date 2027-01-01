@@ -7,12 +7,12 @@ const MAX_STEPS = 1500;
 /** So many in a row have to be the same, and be there only once, to be an anchor. */
 const RUN = 4;
 
-/** The places that are the same in both lists, in order. */
-export function matches(a: readonly string[], b: readonly string[]): Pair[] {
+/** The places that are the same in both lists, in order. `run` is how many in a row make an anchor in long lists. */
+export function matches(a: readonly string[], b: readonly string[], run = RUN): Pair[] {
   const found: Pair[] = [];
   let [fromA, fromB] = [0, 0];
   // Short lists are searched as a whole, which always finds the most.
-  const fixed = a.length + b.length > MAX_STEPS ? anchors(a, b) : [];
+  const fixed = a.length + b.length > MAX_STEPS ? anchors(a, b, run) : [];
   for (const [toA, toB] of [...fixed, [a.length, b.length] as Pair]) {
     between(a, b, fromA, toA, fromB, toB, found);
     if (toA < a.length) found.push([toA, toB]);
@@ -22,11 +22,11 @@ export function matches(a: readonly string[], b: readonly string[]): Pair[] {
 }
 
 /** Short runs that are only once in each list are surely the same place. They cut a long search into short ones. */
-function anchors(a: readonly string[], b: readonly string[]): Pair[] {
+function anchors(a: readonly string[], b: readonly string[], run: number): Pair[] {
   const once = (list: readonly string[]) => {
     const places = new Map<string, number>();
-    for (let i = 0; i + RUN <= list.length; i++) {
-      const key = list.slice(i, i + RUN).join("\u0000");
+    for (let i = 0; i + run <= list.length; i++) {
+      const key = list.slice(i, i + run).join("\u0000");
       places.set(key, places.has(key) ? -1 : i);
     }
     return places;

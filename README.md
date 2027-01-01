@@ -1,14 +1,15 @@
 # FilesReload
 
-**Private PDF and image tools. Your files never leave your device.**
+**PDF, image, audio, video and code tools. Your files never leave your device.**
 
-All work happens in the browser. There is no upload, no account, no tracking, and no server that receives or stores files. The browser tests fail
+There are 84 tools: 29 for PDF, 24 for images, 18 for audio, 4 for video, and 9 for text and code. All work happens in the browser. There is no upload, no account, no tracking, and no server that receives or stores files. The browser tests fail
 on any request that is not a plain GET to the site itself, and a Content Security Policy blocks connections to every other address.
 
 | Command | What it does |
 | --- | --- |
 | `npm install` | Gets everything, once |
 | `npm run dev` | Starts the site for development |
+| `npm run typecheck` | Only checks the types |
 | `npm run build` | Checks the types, builds into `dist/`, writes one HTML file for each page, and stops if a rule is broken (source maps, too much JavaScript, a license that is not allowed) |
 | `npm run preview` | Shows the build on http://localhost:4173, with the security headers |
 | `npm test` | Quick tests of the small building blocks |
@@ -16,19 +17,37 @@ on any request that is not a plain GET to the site itself, and a Content Securit
 
 ## Where things are
 
-- `src/tools/registry.tsx` lists all tools. The home page, search, menus and "Go on with this result" come from it.
-- `src/tools/<name>/` is the page of one tool. It is mostly its options.
-- `src/components/workspace/` is what every tool page shares: files, progress, cancel, results. `ImageTool`, `PdfTool` and
-  `JoinTool` build on it, and a tool is made from one of them.
-- `src/lib/` has the small helpers without any screen: names, sizes, page numbers, lists.
-- `src/engines/` does the real work, inside workers (`src/workers/`), so the page never freezes.
-- `src/text/en.ts` has all the text, for a later translation.
-- `scripts/headers.mjs` has the security headers. The build writes them to `dist/_headers`, which Cloudflare reads.
-- `docs/decisions.md` says why things are the way they are, and what has not been tested.
+```
+src/
+  app/          the site around the tools: router, home page, text pages
+  tools/        registry.tsx lists all tools, and each has a folder with its page
+  components/   shared parts of the pages
+    workspace/  what every tool shares: files, progress, cancel, results
+    pdf/        PdfTool, JoinTool and their parts
+    image/      ImageTool, ComposeTool and their parts
+    audio/      SoundTool, the player and their parts
+    video/      the video player
+  engines/      the real work: pdf/, image/, audio/, video/, text/, ocr/
+  workers/      runs the engines beside the page, so that it never freezes
+  lib/          small helpers without any screen: names, sizes, page numbers, lists
+  text/         all the text, for a later translation: en.ts for every page, tools.ts for the tools
+scripts/        the security headers, and the step that writes the pages and checks the build
+tests/          unit/ for the building blocks, e2e/ for every tool in a browser
+docs/           how to add a tool, decisions, and what is not tested yet
+```
+
+- The home page, search, menus and "Go on with this result" come from `src/tools/registry.tsx`.
+- A tool is made from `ImageTool`, `PdfTool`, `SoundTool` or another frame, and is mostly its options.
+- The build writes the headers of `scripts/headers.mjs` to `dist/_headers`, which Cloudflare reads.
+- `docs/decisions.md` says why things are the way they are, and `docs/pending-tests.md` what has not been tested.
+- `AGENTS.md` has the rules of the code in short, for coding agents and for people.
 
 **Adding a tool:** see `docs/adding-a-tool.md`.
 
 ## Hosting
+
+Set `SITE` in `src/app/owner.ts` to the address of the site first, such as `https://example.com`, or build with `SITE_ADDRESS`. The sitemap, the canonical
+links and the preview of shared links need it, and the build warns when it is missing. After that, give `/sitemap.xml` to Google Search Console and Bing Webmaster Tools.
 
 Upload `dist/` as static files. The headers in `dist/_headers` must be sent with **every** file, because workers get their
 security policy from their own file. A host that ignores `_headers` needs the same headers set in its own way.

@@ -12,12 +12,12 @@ import { ALPHA_FORMATS } from "../../engines/image/types";
 import { MIME } from "../../lib/fileType";
 import { keyOf } from "../../lib/keyOf";
 import { plainOrigin, workKey } from "../../lib/workFiles";
-import { T } from "../../text/en";
+import { TOOL } from "../../text/tools";
 import { runImage } from "../../workers/clients";
 import type { RunOptions } from "../../workers/pool";
 import type { ToolProps } from "../registry";
 
-const t = T.tool.favicon;
+const t = TOOL.favicon;
 
 interface Look {
   /** Room around the picture, in percent of the side. */

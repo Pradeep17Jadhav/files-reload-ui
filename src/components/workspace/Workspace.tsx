@@ -1,19 +1,21 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Alert } from "uireload/components/alert";
-import { Avatar } from "uireload/components/avatar";
 import { Button } from "uireload/components/button";
 import { FileUpload } from "uireload/components/file-upload";
-import { PageHeader } from "uireload/components/page-header";
+import { Link } from "uireload/components/link";
 import CameraOutlined from "uireload/icons/CameraOutlined";
+import { RouterLink } from "../../app/RouterLink";
+import { setInUse } from "../../app/session";
 import { ACCEPT } from "../../lib/fileType";
 import { keyOf } from "../../lib/keyOf";
 import { T } from "../../text/en";
+import { TOOL } from "../../text/tools";
 import type { ToolMeta } from "../../tools/registry";
 import { forgetMade } from "../../workers/clients";
 import { ChoiceButtons } from "../fields";
 import { usePastedFiles } from "../hooks";
 import { ZoomScope } from "../Zoom";
-import { PrivacyBadge } from "../PrivacyBadge";
+import { ToolHead } from "../ToolHead";
 import type { Entry } from "./entries";
 import { FileList } from "./FileList";
 import { ResultPreview } from "./ResultPreview";
@@ -48,6 +50,8 @@ export interface ToolParts<E extends Entry> {
   /** People can put the files in another order. */
   reorder?: boolean;
   minFiles?: number;
+  /** Another way to get files, such as a recording. `first` while there are none. */
+  source?: ((add: (files: File[]) => void, first: boolean, disabled: boolean) => ReactNode) | undefined;
 }
 export type WorkspaceProps<E extends Entry> = ToolParts<E> & Work<E> & {
   /** What is shown large: a preview, a page grid, a cropper. */
@@ -70,6 +74,9 @@ export function Workspace<E extends Entry = Entry>(props: WorkspaceProps<E>) {
   });
   const { entries } = files;
   const running = run.progress !== null;
+  const empty = !entries.length;
+  // Before the first picture of the new layout, so that the page does not jump.
+  useLayoutEffect(() => setInUse(!empty), [empty]);
   const resultsRef = useRef<HTMLElement>(null);
   usePastedFiles((pasted) => { if (!running) void files.add(pasted); });
 
@@ -103,21 +110,17 @@ export function Workspace<E extends Entry = Entry>(props: WorkspaceProps<E>) {
     <ChoiceButtons size="sm" label={T.results.view} value={view} onChange={setView}
       options={[{ value: "edit", label: T.results.edit }, { value: "result", label: T.results.title }]} />
   );
-  const upload = <AddFiles tool={tool} first={!entries.length} disabled={running} onFiles={(added) => void files.add(added)} onReject={files.setRejected} />;
+  const source = props.source?.((added) => void files.add(added), !entries.length, running);
+  const upload = <>{source}<AddFiles tool={tool} first={!entries.length} small={!!source} disabled={running} onFiles={(added) => void files.add(added)} onReject={files.setRejected} /></>;
 
   return (
     <div className="page tool-page">
-      <PageHeader
-        className="tool-head"
-        size="sm"
-        media={<Avatar className="tool-icon" shape="rounded" size="sm" tone={tool.group === "pdf" ? "primary" : "secondary"} aria-hidden="true">{tool.icon}</Avatar>}
-        title={tool.name}
-        description={tool.description}
-        actions={<PrivacyBadge />}
-      />
+      <ToolHead tool={tool} />
       <p className="sr-only" role="status">{run.message}</p>
       {context && props.background?.(context)}
-      {files.rejected > 0 && <Alert tone="warning" size="sm" dismissible onDismiss={() => files.setRejected(0)}>{T.files.rejected(files.rejected)}</Alert>}
+      {files.rejected > 0 && <Alert tone="warning" size="sm" dismissible onDismiss={() => files.setRejected(0)}>
+        {T.files.rejected(files.rejected)}{tool.otherwise && <>{" "}<Link as={RouterLink} href={`/${tool.otherwise}/`}>{TOOL.extractAudio.insteadLink}</Link></>}
+      </Alert>}
 
       {!entries.length ? upload : (
         <div className="workspace" data-view={result ? "result" : "edit"} data-many={tool.multiple || undefined}>
@@ -156,13 +159,15 @@ interface AddFilesProps {
   tool: ToolMeta;
   /** No file is there yet. */
   first: boolean;
+  /** There is another way to begin, which is the usual one. */
+  small: boolean;
   disabled: boolean;
   onFiles(files: File[]): void;
   onReject(count: number): void;
 }
 
 /** A large place to drop files on, or a small button once there are some. */
-function AddFiles({ tool, first, disabled, onFiles, onReject }: AddFilesProps) {
+function AddFiles({ tool, first, small, disabled, onFiles, onReject }: AddFilesProps) {
   const camera = useRef<HTMLInputElement>(null);
   const upload = (
     <FileUpload
@@ -174,7 +179,7 @@ function AddFiles({ tool, first, disabled, onFiles, onReject }: AddFilesProps) {
       onFilesAdd={onFiles}
       onReject={(files) => onReject(files.length)}
       {...(first
-        ? { className: "first-drop", size: "lg", variant: "dropzone", hint: T.files.local, prompt: T.files.prompt(tool.accepts.includes("image"), tool.accepts.includes("pdf"), tool.multiple) }
+        ? { className: small ? "first-drop small" : "first-drop", size: small ? "sm" : "lg", variant: "dropzone", hint: T.files.local, prompt: T.files.prompt(tool.accepts, tool.multiple, tool.only?.includes("mp4")) }
         : { className: "add-more", size: "sm", variant: "button", prompt: tool.multiple ? T.files.add : T.files.another })}
     />
   );

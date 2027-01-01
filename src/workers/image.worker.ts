@@ -36,5 +36,6 @@ const jobs = serve({
   cutout: (source: ImageSource) => withPicture(source, import("../engines/image/cutout"), ({ findCutout }, image) => findCutout(image)),
   trace: ({ source, options }: { source: ImageSource; options: TraceOptions }) => withPicture(source, import("../engines/image/trace"), ({ trace }, image) => trace(image, options)),
   faces: (source: ImageSource, { progress }) => withPicture(source, import("../engines/image/face"), ({ findFaces }, { canvas }) => findFaces(canvas, progress)),
+  codes: (source: ImageSource) => withPicture(source, import("../engines/image/codes"), ({ findCodes }, image) => findCodes(image)),
 });
 export type ImageJobs = typeof jobs;

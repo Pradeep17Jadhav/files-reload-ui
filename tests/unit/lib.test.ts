@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { colorSchemeScript } from "uireload/color-scheme-script";
 import { describe, expect, test } from "vitest";
-import { anchorPoint, areaBetween, CORNERS, dragCorner, fitRatio, FULL, growArea, moveArea, scaleArea, scaleToSide, wholeTurn } from "../../src/lib/geometry";
+import { anchorPoint, areaBetween, CORNERS, dragCorner, fitRatio, FULL, growArea, moveArea, scaleArea, scaleToSide, turnedPoint, wholeTurn } from "../../src/lib/geometry";
 import { encodeBmp, packIco } from "../../src/engines/image/encode";
 import { p3ToSrgb } from "../../src/engines/image/heic";
 import { addExif, hasMetadata, readExif, readOrientation, readSize, stripMetadata, uprightExif } from "../../src/engines/image/metadata";
@@ -217,4 +217,14 @@ test("zooming goes from one level to the next", () => {
   expect(nextLevel(0.31, -1)).toBe(0.25);
   expect(nextLevel(0.01, -1)).toBeLessThan(0.01);
   expect([enoughOf([10, 20, 40], 0), enoughOf([10, 20, 40], 11), enoughOf([10, 20, 40], 99)]).toEqual([10, 20, 40]);
+});
+
+test("a point of a turned picture, and the way back", () => {
+  const [from, to] = [{ width: 200, height: 100 }, { width: 100, height: 200 }];
+  const quarter = turnedPoint({ x: 0, y: 0 }, from, to, Math.PI / 2);
+  expect(quarter.x).toBeCloseTo(100);
+  expect(quarter.y).toBeCloseTo(0);
+  const back = turnedPoint(turnedPoint({ x: 30, y: 80 }, from, to, 0.1), to, from, -0.1);
+  expect(back.x).toBeCloseTo(30);
+  expect(back.y).toBeCloseTo(80);
 });

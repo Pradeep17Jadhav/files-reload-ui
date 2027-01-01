@@ -20,10 +20,11 @@ import { keyOf } from "../../lib/keyOf";
 import { PLAIN_LAYOUT } from "../../lib/pageSize";
 import { makeWorkFile, originOf, pictureKey, type WorkFile } from "../../lib/workFiles";
 import { T } from "../../text/en";
+import { TOOL } from "../../text/tools";
 import { findSheet, picturesToPdf, runImage, type ImageRequest } from "../../workers/clients";
 import type { ToolProps } from "../registry";
 
-const t = T.tool.scan;
+const t = TOOL.scan;
 
 interface Sheet {
   /** `null` until they were looked for. */
@@ -84,7 +85,7 @@ export default function ScanToPdf({ tool }: ToolProps) {
               <Button size="sm" startIcon={<Redo />} onClick={() => { sheets.set(active, (now) => ({ ...now, quarters: (now.quarters + 1) % 4 })); setView("page"); }}>{T.pages.right}</Button>
             </Stack>
             <ChoiceRadios label={t.look} value={look} onChange={(next) => { set({ look: next }); setView("page"); }} options={choicesOf(t.looks)} />
-            <ChoiceList label={T.tool.fromImages.paper} value={paper} options={choicesOf<PaperSize>({ ...T.paper, image: t.asScanned })} onChange={(next) => set({ paper: next })} />
+            <ChoiceList label={TOOL.fromImages.paper} value={paper} options={choicesOf<PaperSize>({ ...T.paper, image: t.asScanned })} onChange={(next) => set({ paper: next })} />
           </>
         );
       }}

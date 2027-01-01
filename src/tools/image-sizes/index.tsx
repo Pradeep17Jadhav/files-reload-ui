@@ -7,10 +7,10 @@ import { StageFigure } from "../../components/Stage";
 import type { ImageEntry } from "../../components/workspace/entries";
 import { boxOps, sizeAfter, type BoxFit } from "../../engines/image/size";
 import { sizeName, sizeNamed } from "../../lib/sizes";
-import { T } from "../../text/en";
+import { TOOL } from "../../text/tools";
 import type { ToolProps } from "../registry";
 
-const t = T.tool.sizes;
+const t = TOOL.sizes;
 interface Settings {
   sizes: string[];
   fit: Exclude<BoxFit, "exact">;
@@ -41,7 +41,7 @@ export default function ImageSizes({ tool }: ToolProps) {
         <>
           <SizePicker value={sizes} onChange={(next) => set({ sizes: next })} />
           <ChoiceRadios label={t.fit} value={fit} onChange={(next) => setFit(next)}
-            options={[{ value: "pad", label: T.tool.resize.fits.pad }, { value: "cover", label: T.tool.resize.fits.cover }, { value: "inside", label: T.tool.resize.fits.inside }]} />
+            options={[{ value: "pad", label: TOOL.resize.fits.pad }, { value: "cover", label: TOOL.resize.fits.cover }, { value: "inside", label: TOOL.resize.fits.inside }]} />
         </>
       )}
     />

@@ -7,10 +7,11 @@ import { Shortcuts } from "../../components/Shortcuts";
 import { PAPERS, type Paper } from "../../lib/pageSize";
 import { PER_SHEET, type SheetLayout } from "../../lib/sheets";
 import { T } from "../../text/en";
+import { TOOL } from "../../text/tools";
 import { runPdf } from "../../workers/clients";
 import type { ToolProps } from "../registry";
 
-const t = T.tool.sheets;
+const t = TOOL.sheets;
 const DEFAULTS: SheetLayout & { paper: Paper } = { paper: "a4", count: 2, order: "normal", margin: 14, gap: 14, lines: false };
 
 export default function PagesPerSheet({ tool }: ToolProps) {
@@ -34,7 +35,7 @@ export default function PagesPerSheet({ tool }: ToolProps) {
             : <Shortcuts label={t.count} options={PER_SHEET.map((count) => ({ value: count, label: String(count) }))} selected={[layout.count]} onPress={(count) => set({ count })} />}
           <ChoiceList label={t.paper} value={paper} options={choicesOf(T.papers)} onChange={(next) => set({ paper: next })} />
           <ChoiceRadios look="row" label={t.margin} value={layout.margin} onChange={(margin) => set({ margin, gap: margin })}
-            options={[{ value: 0, label: T.tool.fromImages.none }, { value: 14, label: T.tool.fromImages.small }, { value: 36, label: T.tool.fromImages.large }]} />
+            options={[{ value: 0, label: TOOL.fromImages.none }, { value: 14, label: TOOL.fromImages.small }, { value: 36, label: TOOL.fromImages.large }]} />
           <Switch label={t.lines} checked={layout.lines} onCheckedChange={(lines) => set({ lines })} />
         </>
       )}

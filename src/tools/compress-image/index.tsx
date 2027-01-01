@@ -4,6 +4,7 @@ import { ImageTool } from "../../components/image/ImageTool";
 import { TargetSize, type TargetSettings } from "../../components/TargetSize";
 import { IMAGE_LIMITS, toBytes } from "../../lib/presets";
 import { T } from "../../text/en";
+import { TOOL } from "../../text/tools";
 import type { ToolProps } from "../registry";
 
 const DEFAULTS: TargetSettings & { allowSmaller: boolean } = { mode: "quality", size: 100, unit: "KB", allowSmaller: true };
@@ -15,7 +16,7 @@ export default function CompressImage({ tool }: ToolProps) {
   return (
     <ImageTool
       tool={tool}
-      runLabel={T.tool.compressImage.run}
+      runLabel={TOOL.compressImage.run}
       suffix="compressed"
       preview="quality"
       recompress

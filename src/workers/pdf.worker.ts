@@ -5,6 +5,8 @@ import type {
 } from "../engines/pdf/types";
 import type { ImageSource } from "../engines/image/types";
 import type { ComparedPair, ReportWords } from "../engines/pdf/compare";
+import type { InvoiceWords } from "../engines/pdf/invoice";
+import type { Invoice } from "../lib/invoice";
 import type { PageWords } from "../engines/pdf/textLayer";
 import type { Area } from "../lib/geometry";
 import { countTo } from "../lib/lists";
@@ -27,6 +29,7 @@ const draw = () => import("../engines/pdf/draw");
 const forms = () => import("../engines/pdf/forms");
 const images = () => import("../engines/pdf/images");
 const inspect = () => import("../engines/pdf/inspect");
+const invoice = () => import("../engines/pdf/invoice");
 const pages = () => import("../engines/pdf/pages");
 const pdfium = () => import("../engines/pdf/pdfium");
 const redact = () => import("../engines/pdf/redact");
@@ -55,6 +58,8 @@ const jobs = serve({
   protect: async ({ file, password }: JobOnFile & { password: string }) => (await pages()).protectFile(file, password),
   unlock: async ({ file, password }: JobOnFile & { password: string }) => (await pages()).unlockFile(file, password),
 
+  invoice: async ({ invoice: data, words, logo }: { invoice: Invoice; words: Omit<InvoiceWords, "page"> & { page: string }; logo: Blob | null }) =>
+    (await invoice()).drawInvoice(data, { ...words, page: (n, total) => words.page.replace("{n}", String(n)).replace("{total}", String(total)) }, logo),
   numbers: async ({ file, options }: JobOnFile & { options: PageNumberOptions }) => (await draw()).addPageNumbers(file, options),
   watermark: async ({ file, options }: JobOnFile & { options: PdfWatermarkOptions }) => (await draw()).addWatermark(file, options),
   crop: async ({ file, area, pages: list }: JobOnFile & { area: Area; pages: number[] | null }) => (await draw()).cropPages(file, area, list),

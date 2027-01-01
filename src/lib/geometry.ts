@@ -121,6 +121,13 @@ export function leaningBox({ width, height }: Size, angle: number): Size {
   return { width: width * cos + height * sin, height: width * sin + height * cos };
 }
 
+/** Where a point of a picture is after the picture was turned around its middle, by an angle in radians. */
+export function turnedPoint({ x, y }: Spot, from: Size, to: Size, angle: number): Spot {
+  const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
+  const [dx, dy] = [x - from.width / 2, y - from.height / 2];
+  return { x: to.width / 2 + dx * cos - dy * sin, y: to.height / 2 + dx * sin + dy * cos };
+}
+
 /** Where the middle of a box goes, so that it sits at one of nine places with a margin. */
 export function anchorPoint(anchor: Anchor, whole: Size, box: Size, margin: number): [x: number, y: number] {
   const at = (index: number, total: number, size: number) =>

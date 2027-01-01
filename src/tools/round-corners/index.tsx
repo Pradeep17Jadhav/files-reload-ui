@@ -4,10 +4,10 @@ import { ChoiceButtons, SliderField } from "../../components/fields";
 import { useSettings } from "../../components/hooks";
 import { ImageTool } from "../../components/image/ImageTool";
 import { Pair } from "../../components/layout";
-import { T } from "../../text/en";
+import { TOOL } from "../../text/tools";
 import type { ToolProps } from "../registry";
 
-const t = T.tool.round;
+const t = TOOL.round;
 type Unit = "px" | "percent";
 /** In the order that CSS and the canvas use: top left, top right, bottom right, bottom left. */
 type Radii = [number, number, number, number];

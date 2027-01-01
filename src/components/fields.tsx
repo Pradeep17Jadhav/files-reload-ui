@@ -14,6 +14,7 @@ export interface Choice<V extends Value> {
   value: V;
   label: string;
   description?: string;
+  disabled?: boolean;
 }
 interface ChoiceProps<V extends Value> {
   label: string;

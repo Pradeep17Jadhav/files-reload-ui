@@ -1,7 +1,8 @@
 import { existsSync, readdirSync } from "node:fs";
 import { expect, test } from "vitest";
 import { findPreset, PICTURE_PRESETS } from "../../src/lib/presets";
-import { searchTools, TOOLS } from "../../src/tools/registry";
+import { COMMON } from "../../src/app/Footer";
+import { searchTools, toolsOf, TOOLS } from "../../src/tools/registry";
 import { TOOLS as EXPECTED } from "../e2e/tool-names";
 
 test("the tools are the ones that the browser tests expect", () => {
@@ -18,11 +19,15 @@ test("every tool has its own folder, and every folder is a tool", () => {
   }
 });
 
+test("the tools in the footer exist, each under its own kind", () => {
+  for (const group of ["pdf", "image", "audio", "video", "code"] as const) expect(toolsOf(group).map(({ id }) => id)).toEqual(expect.arrayContaining([...COMMON[group]]));
+});
+
 test("addresses, names and descriptions are fit for search engines", () => {
   expect(new Set(TOOLS.map(({ id }) => id)).size).toBe(TOOLS.length);
   expect(new Set(TOOLS.map(({ description }) => description)).size).toBe(TOOLS.length);
   for (const { id, name, description } of TOOLS) {
-    expect(id).toMatch(/^[a-z]+(-[a-z]+)*$/);
+    expect(id).toMatch(/^[a-z\d]+(-[a-z]+)*$/);
     expect(name.length, name).toBeLessThanOrEqual(30);
     expect(description.length, name).toBeLessThanOrEqual(120);
     expect(searchTools(name).map((tool) => tool.name)).toContain(name);

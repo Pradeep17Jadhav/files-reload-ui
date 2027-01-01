@@ -12,14 +12,16 @@ import { Tile } from "uireload/components/tile";
 import ArrowRight from "uireload/icons/ArrowRight";
 import Download from "uireload/icons/Download";
 import FileTextOutlined from "uireload/icons/FileTextOutlined";
+import MovieOutlined from "uireload/icons/MovieOutlined";
+import MusicOutlined from "uireload/icons/MusicOutlined";
 import { navigate } from "../../app/RouterLink";
 import { handOver, setUnsaved } from "../../app/session";
 import { download } from "../../lib/download";
-import { groupOf, isInput, shownByBrowsers, type InputKind } from "../../lib/fileType";
+import { groupOf, isInput, isSound, isVideo, shownByBrowsers, type InputKind } from "../../lib/fileType";
 import { formatBytes, percentChange } from "../../lib/format";
 import { uniqueNames } from "../../lib/names";
 import { T } from "../../text/en";
-import { toolPath, toolsFor, type ToolMeta } from "../../tools/registry";
+import { canOpen, toolPath, toolsFor, type ToolMeta } from "../../tools/registry";
 import { makeZip } from "../../workers/clients";
 import { useBlobUrl } from "../hooks";
 import { makeWorkFile, plainOrigin, type WorkFile } from "../../lib/workFiles";
@@ -30,8 +32,10 @@ const saved = new WeakSet<OutFile>();
 
 /** What people often do next, in this order. The first few that fit are one press away, and the others are in a menu. */
 const NEXT = [
+  "trim-video", "mute-video", "extract-audio",
   "crop-image", "resize-image", "compress-image", "round-corners", "convert-image", "images-to-pdf",
   "compress-pdf", "merge-pdf", "rearrange-pdf", "sign-pdf", "protect-pdf",
+  "trim-audio", "fade-audio", "change-volume", "convert-audio", "compress-audio",
 ];
 
 /** How many are listed at first. */
@@ -77,7 +81,7 @@ export function Results({ tool, files, failed, stale, tabs, picked, onPick, sect
 
   // A protected result cannot be opened by the others, and a good file is of no use to a tool for locked or damaged ones.
   const kinds = files.map(({ kind }) => kind);
-  const next = tool.locks || !kinds.every(isInput) ? [] : toolsFor(kinds.map(groupOf)).filter((other) => other !== tool && !other.takes);
+  const next = tool.locks || !kinds.every(isInput) ? [] : toolsFor(kinds.map(groupOf)).filter((other) => other !== tool && !other.takes && kinds.every((kind) => canOpen(other, kind as InputKind)));
   const go = async (id: string) => {
     const target = next.find((other) => other.id === id);
     if (!target || going) return;
@@ -145,6 +149,7 @@ async function workOf({ blob, kind, origin, lossless }: OutFile, name: string): 
   if (origin) return { ...work, origin };
   // Without memory for that, the file as it was saved will do.
   const best = await lossless?.().catch(() => null);
+  if (best && isSound(kind)) return { ...work, best };
   return best ? { ...work, origin: plainOrigin(makeWorkFile(name, best, "png")) } : work;
 }
 
@@ -184,7 +189,7 @@ function Result({ file, name, single, picked, onPick, onDownload }: ResultProps)
   return (
     <ListItem disablePadding secondaryAction={<IconButton size="sm" variant="ghost" aria-label={T.results.downloadName(name)} onClick={onDownload}><Download /></IconButton>}>
       <ListItemButton selected={picked} onClick={onPick}>
-        <ListItemIcon><Avatar shape="rounded" size="sm" fit="contain" {...(url ? { src: url } : {})}><FileTextOutlined /></Avatar></ListItemIcon>
+        <ListItemIcon><Avatar shape="rounded" size="sm" fit="contain" {...(url ? { src: url } : {})}>{isVideo(file.kind) ? <MovieOutlined /> : isSound(file.kind) ? <MusicOutlined /> : <FileTextOutlined />}</Avatar></ListItemIcon>
         {text}
       </ListItemButton>
     </ListItem>

@@ -4,13 +4,18 @@ A new tool is a folder and an entry in a list. Nothing in the existing tools cha
 
 ## Steps
 
-1. **Texts.** Add `T.tool.<name>` in `src/text/en.ts`. Look first whether a shared text fits, such as `T.pages`, `T.output` or `T.paper`.
+1. **Texts.** Add `TOOL.<name>` in `src/text/tools.ts`. Look first whether a shared text fits, such as `T.pages`, `T.output` or `T.paper`.
 2. **Work.** If an engine has it already, go on. Otherwise add a function in `src/engines/pdf` or `src/engines/image`, and a job in
    `src/workers/pdf.worker.ts` that takes one object and returns the result. `runPdf("name", { … })` then knows its types.
+   Sound has `src/engines/audio` and `src/workers/audio.worker.ts`, and pages call it through `src/workers/sound.ts`.
+   Text has `src/engines/text` and `src/workers/text.worker.ts`, called through `src/workers/text.ts`.
+   Videos have `src/engines/video` and `src/workers/video.worker.ts`, called through `src/workers/video.ts`.
    A picture edit is an `Op` in `src/engines/image/types.ts` with its case in `ops.ts`, so it also works in a row with other edits.
 3. **Page.** Make `src/tools/<id>/index.tsx` from one of the frames below.
 4. **List.** Add it to `src/tools/registry.tsx`. The id is its address, so use the words that people search for.
-5. **Tests.** Add it to `tests/e2e/tool-names.ts`, and a test that opens the result and looks inside it.
+5. **Guide.** Write `src/tools/<id>/guide.ts`, with the steps, formats, questions and related tools that stand below the tool. The type in
+   `src/tools/guide.ts` says what goes where, and `merge-pdf` is an example. Every answer has to be true for the code. Correct it when the tool changes.
+6. **Tests.** Add it to `tests/e2e/tool-names.ts`, and a test that opens the result and looks inside it.
 
 ## Frames
 
@@ -19,9 +24,11 @@ A new tool is a folder and an entry in a list. Nothing in the existing tools cha
 | `ImageTool` | One picture out of each picture. Brings format, quality, photo details and the preview | `round-corners` |
 | `PdfTool` with `make` | One PDF out of each PDF. `preview` shows the result while choices change | `page-numbers` |
 | `PdfTool` with `each` | Several files, or other kinds, out of each PDF | `split-pdf` |
+| `SoundTool` | One sound out of each sound. Brings the player, format, quality and song details | `change-volume` |
 | `JoinTool` | PDFs and pictures into one PDF | `merge-pdf` |
 | `ComposeTool` | Several pictures on one, from places worked out in `lib/arrange.ts` | `join-images` |
 | `Workspace` | Anything else. It brings files, progress, cancel, results and "Go on with this result" | `unlock-pdf` |
+| None: `ToolHead` above a `workspace` of your own | A tool that starts without a file | `qr-code-generator` |
 
 Each frame needs `settings`: everything that changes the result. When it changes, a finished result is put away. Passwords stay out of it:
 `useSecret` has a number to use instead.
@@ -56,12 +63,26 @@ cannot be pressed yet) and `background` (what reads each file, which goes on whi
 | A brush | `EditedBrush` or `Brush`, `engines/image/stroke.ts` |
 | Common values to press, shapes, many sizes | `Shortcuts`, `ShapePicker`, `SizePicker` |
 | Handles to change a size, or an area of a picture | `SizeFrame`, `PictureCropper` |
+| A tool for sounds | `SoundTool`, which gets the edits as `ops`. `SoundStage` in a `Workspace` where several sounds become one |
+| Effects, which start at their defaults on every visit | `useEffects` in `components/audio/fields.tsx`, with `NumberSlider`, `SpanFields` and `FadeFields` |
+| The part of each sound that is used | `useSpans`, and `engines/audio/spans.ts` to work with parts |
+| The format and quality of a sound | `useSoundOutput`: `best` for each file, `bestOfAll` where they become one |
+| Another edit of sound | a new kind of `AudioOp`, done in `engines/audio/dsp.ts` |
+| Options that few people need | `MoreOptions` |
 | Light and color, a frame around a picture | `AdjustFields`, `FrameFields` |
 | Several files out of each picture, such as sizes | `versions` of `ImageTool` |
 | A finished PDF that the preview made already | `useKept`, which `PdfTool` uses when it has `preview` |
 | Marks over a page | children of `PagePicture` |
 | Many jobs, a few at a time and in order | `lib/limited.ts` |
 | What changed between two lists | `lib/diff.ts` |
+| Colors or changes in many lines, and the rows of two texts | `engines/text/ranges.ts`, `engines/text/rows.ts` |
+| A text out of a file, with limits | `lib/textFile.ts` |
+| What a QR code says, and the texts for Wi-Fi and UPI | `lib/codes.ts` |
+| A field for a long text or a file, and a result to copy | `TextSide`, `TextOutput` |
+| Money in rupees, in numbers and words | `lib/rupees.ts` |
+| A video to look at | `VideoView` |
+| A text field that is there before its code | `useEarlyText`, so that what was typed is not lost |
+| Something else on a narrow window | `useMedia`, where CSS alone is not enough |
 | Rows and columns, CSV, Excel | `lib/table.ts`, `lib/xlsx.ts` |
 | Sizes and positions | `lib/geometry.ts` |
 | A WASM engine or a file it needs, loaded once | `engines/load.ts` |
@@ -69,6 +90,8 @@ cannot be pressed yet) and `background` (what reads each file, which goes on whi
 
 ## Rules
 
+- The guide is only there until somebody begins, so that a page in use has nothing to scroll to. `Workspace` takes care of it. A tool without files needs the
+  classes `tool-page` and `workspace`: the first click, letter or file in it counts as the beginning.
 - Files only go to our own workers. The tests fail on any request that is not a plain GET to our own address.
 - State that belongs to a file goes through `useFileState`, so that it stays with that file and that page when another one is shown.
 - Picture tools get the quick edit (crop, turn, flip, resize) in the file list by themselves. A tool that must not change the picture sets `asIs`.

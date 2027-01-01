@@ -7,6 +7,7 @@ import { countTo } from "../../lib/lists";
 import { picturePage, PLAIN_LAYOUT } from "../../lib/pageSize";
 import { plainOrigin } from "../../lib/workFiles";
 import { T } from "../../text/en";
+import { TOOL } from "../../text/tools";
 import type { ToolMeta } from "../../tools/registry";
 import { runPdf, toSources } from "../../workers/clients";
 import type { RunOptions } from "../../workers/pool";
@@ -18,7 +19,7 @@ import { PageSizeFields } from "./PageSizeFields";
 import { PdfPreview } from "./PdfPreview";
 import { usePageSizes, type PageOf } from "./usePageSizes";
 
-const t = T.tool.merge;
+const t = TOOL.merge;
 type PicturePaper = "match" | PageLayout["paper"];
 
 /** The pages that a file brings along. A picture is one page. */

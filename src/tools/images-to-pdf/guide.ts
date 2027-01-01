@@ -1,0 +1,23 @@
+import type { Guide } from "../guide";
+
+export default {
+  title: "Images to PDF JPG, PNG, HEIC, free",
+  how: "How to turn JPG and other images into a PDF",
+  steps: [
+    "Drop your pictures on the page, or choose them from your device.",
+    "Drag them into order, and choose the page size, margin and orientation.",
+    "Press “Create PDF” and download it.",
+  ],
+  facts: [
+    ["Opens", "JPG, PNG, HEIC, WebP, AVIF, TIFF, GIF, BMP, SVG, PSD and camera RAW"],
+    ["Saves", "One PDF with a page for each picture"],
+    ["Page size", "A4, US Letter, the size of the picture, or your own"],
+  ],
+  questions: [
+    ["How do I put several JPG files into one PDF?", "Drop them all at once. Each picture becomes a page, in the order that you see."],
+    ["Can I turn iPhone photos (HEIC) into a PDF?", "Yes. HEIC photos are read on your device, so you do not have to convert them first."],
+    ["Will my pictures be cropped?", "Not unless you want that. “Show all of it” keeps the whole picture, and “Fill the page” cuts what does not fit."],
+    ["How do I make the PDF smaller?", "Large photos make a large PDF. Open the result in Compress PDF, or use Make files fit a limit from the start."],
+  ],
+  related: ["scan-to-pdf", "merge-pdf", "compress-pdf", "pdf-to-images"],
+} satisfies Guide;

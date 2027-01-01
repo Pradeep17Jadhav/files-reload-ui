@@ -16,10 +16,11 @@ import { hexOf, mainColors, writeColor, type ColorFormat, type Rgb } from "../..
 import { pixelsOf } from "../../lib/pictures";
 import { originOf, pictureKey } from "../../lib/workFiles";
 import { T } from "../../text/en";
+import { TOOL } from "../../text/tools";
 import { runImage } from "../../workers/clients";
 import type { ToolProps } from "../registry";
 
-const t = T.tool.colors;
+const t = TOOL.colors;
 interface Settings {
   count: number;
   format: ColorFormat;

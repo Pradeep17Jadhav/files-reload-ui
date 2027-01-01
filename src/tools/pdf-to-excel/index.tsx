@@ -16,9 +16,10 @@ import { outName, pageSuffix } from "../../lib/names";
 import { csvOf, numberIn, tableOf } from "../../lib/table";
 import { xlsxOf } from "../../lib/xlsx";
 import { T } from "../../text/en";
+import { TOOL } from "../../text/tools";
 import type { ToolProps } from "../registry";
 
-const t = T.tool.toExcel;
+const t = TOOL.toExcel;
 interface PageTable {
   page: number;
   rows: string[][];

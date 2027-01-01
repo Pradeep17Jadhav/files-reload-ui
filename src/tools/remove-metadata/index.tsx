@@ -1,9 +1,9 @@
 import { Alert } from "uireload/components/alert";
 import { ImageTool } from "../../components/image/ImageTool";
-import { T } from "../../text/en";
+import { TOOL } from "../../text/tools";
 import type { ToolProps } from "../registry";
 
-const t = T.tool.metadata;
+const t = TOOL.metadata;
 
 export default function RemoveMetadata({ tool }: ToolProps) {
   return (

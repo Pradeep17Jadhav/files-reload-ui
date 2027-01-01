@@ -23,7 +23,8 @@ test.describe("OCR", () => {
     await page.getByRole("radio", { name: "Plain text" }).check();
     const [file] = await runTool(page, "Read the text");
     expect(file!.name).toBe("table.txt");
-    expect(file!.data.toString()).toContain("The monthly payment is 850 dollars.");
+    // The paper lies askew on a table, and every word of it has to be right.
+    expect(file!.data.toString().replace(/\s+/g, " ").trim()).toBe("Rental agreement The garden house is rented to the tenant for twelve months, starting in March. The monthly payment is 850 dollars.");
     await expect(page.locator(".text-result")).toContainText("Rental agreement");
     await expect(page.getByRole("button", { name: /Continue with/ })).toHaveCount(0);
   });

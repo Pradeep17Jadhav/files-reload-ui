@@ -5,11 +5,11 @@ import { PdfTool } from "../../components/pdf/PdfTool";
 import { usePageSelection } from "../../components/pdf/usePageSelection";
 import { pdfOut } from "../../components/workspace/entries";
 import { pageSuffix } from "../../lib/names";
-import { T } from "../../text/en";
+import { TOOL } from "../../text/tools";
 import { runPdf } from "../../workers/clients";
 import type { ToolProps } from "../registry";
 
-const t = T.tool.extract;
+const t = TOOL.extract;
 
 export default function ExtractPages({ tool }: ToolProps) {
   const selection = usePageSelection();

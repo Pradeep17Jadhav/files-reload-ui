@@ -20,7 +20,11 @@ export async function resizeTo(source: Surface, { width, height }: Size): Promis
   const { default: resize } = await import("@jsquash/resize");
   const input = pixels(source);
   release(source);
-  return fromPixels(await resize(input, { width, height, method: "lanczos3", premultiply: true, linearRGB: true, fitMethod: "stretch" }));
+  const image = await resize(input, { width, height, method: "lanczos3", premultiply: true, linearRGB: true, fitMethod: "stretch" });
+  // It rounds down, so that even the brightest value comes out one too low. White has to stay white.
+  const { data } = image;
+  for (let i = 0; i < data.length; i++) if (data[i] === 254) data[i] = 255;
+  return fromPixels(image);
 }
 
 function crop(source: Surface, op: OpOf<"crop">): Surface {

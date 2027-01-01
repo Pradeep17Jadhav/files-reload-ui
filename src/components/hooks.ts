@@ -1,8 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { Cache } from "../lib/cache";
-import { isAbort } from "../lib/errors";
+import { errorCode, isAbort, type ErrorCode } from "../lib/errors";
 import { pictureKey } from "../lib/workFiles";
 import type { Entry } from "./workspace/entries";
+
+/** Gives an address back a moment later: a picture that was just put on the page may not have begun to load. */
+export const releaseUrl = (url: string): void => void setTimeout(() => URL.revokeObjectURL(url), 2000);
 
 /** An address for a blob, given back when the blob changes or the component goes. */
 export function useBlobUrl(blob: Blob | null | undefined): string | undefined {
@@ -14,7 +17,7 @@ export function useBlobUrl(blob: Blob | null | undefined): string | undefined {
     }
     const next = URL.createObjectURL(blob);
     setUrl(next);
-    return () => URL.revokeObjectURL(next);
+    return () => releaseUrl(next);
   }, [blob]);
   return url;
 }
@@ -29,9 +32,19 @@ const usable = <T extends object>(saved: Partial<T>, defaults: T): Partial<T> =>
     return usual === null || value === null || (typeof value === typeof usual && Array.isArray(value) === Array.isArray(usual));
   })) as Partial<T>;
 
+const SAVED = "fr-";
+/** Removes what every tool remembers, and the presets that were saved. */
+export function forgetSettings(): void {
+  try {
+    for (const key of Object.keys(localStorage)) if (key.startsWith(SAVED)) localStorage.removeItem(key);
+  } catch {
+    // Nothing can be saved here, so nothing is.
+  }
+}
+
 /** Options of a tool, remembered in this browser. Files, names and passwords must never go in here. */
 export function useSettings<T extends object>(id: string, defaults: T): [T, Update<T>] {
-  const key = `fr-${id}`;
+  const key = SAVED + id;
   const [value, setValue] = useState(defaults);
   const latest = useRef(value);
   const show = (next: T) => {
@@ -63,6 +76,29 @@ export function useSecret() {
   return { value, version, set: (next: string) => setState((now) => ({ value: next, version: now.version + 1 })) };
 }
 
+/** Whether the window is like this, such as `(width < 48rem)`. Never at first, since the page is written without a window. */
+export function useMedia(query: string): boolean {
+  const [fits, setFits] = useState(false);
+  useEffect(() => {
+    const media = window.matchMedia(query);
+    const look = () => setFits(media.matches);
+    look();
+    media.addEventListener("change", look);
+    return () => media.removeEventListener("change", look);
+  }, [query]);
+  return fits;
+}
+
+/** Takes over what was typed in the first text field of `place` while the code of the page was still loading. */
+export function useEarlyText(place: RefObject<HTMLElement | null>, take: (text: string) => void): void {
+  useEffect(() => {
+    const text = place.current?.querySelector<HTMLTextAreaElement | HTMLInputElement>("textarea, input:not([type=file], [type=checkbox], [type=radio])")?.value;
+    if (text) take(text);
+    // Only once: later, the field tells by itself.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+}
+
 export function useDebounced<T>(value: T, ms: number): T {
   const [late, setLate] = useState(value);
   useEffect(() => {
@@ -78,6 +114,10 @@ export interface FileState<T> {
   set(entry: Entry, next: T | ((now: T) => T)): void;
   /** Everything that was set, by file, to compare with. */
   all: Readonly<Record<string, T>>;
+  /** Something was set for at least one file. */
+  touched: boolean;
+  /** Every file begins again. */
+  clear(): void;
 }
 
 /** Something that each file has its own of, such as its chosen pages, and each picture of a TIFF too. It begins with `start`. */
@@ -89,6 +129,8 @@ export function useFileState<T extends object | string | number | null>(start: (
   };
   return {
     all,
+    touched: Object.keys(all).length > 0,
+    clear: () => setAll({}),
     of: (entry) => read(all, entry),
     set: (entry, next) => setAll((now) => ({ ...now, [pictureKey(entry.work)]: typeof next === "function" ? next(read(now, entry)) : next })),
   };
@@ -109,6 +151,8 @@ interface Making<T> {
   made: T | null;
   busy: boolean;
   failed: boolean;
+  /** Why it failed. */
+  error?: ErrorCode;
 }
 interface MakingOptions<T> {
   active?: boolean;
@@ -130,7 +174,7 @@ export function useMade<T>(make: (signal: AbortSignal) => Promise<T>, key: strin
     setState((now) => ({ ...now, busy: true, failed: false }));
     latest.current(controller.signal).then(
       (made) => { if (!controller.signal.aborted) setState({ made, busy: false, failed: false }); },
-      (error: unknown) => { if (!isAbort(error) && !controller.signal.aborted) setState({ made: null, busy: false, failed: true }); },
+      (error: unknown) => { if (!isAbort(error) && !controller.signal.aborted) setState({ made: null, busy: false, failed: true, error: errorCode(error) }); },
     );
     return () => controller.abort();
   }, [settled, active]);

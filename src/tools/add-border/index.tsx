@@ -6,10 +6,10 @@ import { ImageTool } from "../../components/image/ImageTool";
 import { Shortcuts } from "../../components/Shortcuts";
 import { keyOf } from "../../lib/keyOf";
 import { Pair } from "../../components/layout";
-import { T } from "../../text/en";
+import { TOOL } from "../../text/tools";
 import type { ToolProps } from "../registry";
 
-const t = T.tool.border;
+const t = TOOL.border;
 type Style = keyof typeof t.styles;
 
 const THIN: FrameSettings = { margin: 3, foot: 0, fill: "color", color: "#ffffff", radius: 0, shadow: false };

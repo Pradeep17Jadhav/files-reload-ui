@@ -1,23 +1,28 @@
-import { lazy, Suspense, useEffect, useRef, useState, useTransition } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, useTransition, type SyntheticEvent } from "react";
 import { Button } from "uireload/components/button";
 import { ErrorBoundary } from "uireload/components/error-boundary";
-import { Link } from "uireload/components/link";
 import { Navbar } from "uireload/components/navbar";
-import { PageFooter } from "uireload/components/page-footer";
-import { Stack } from "uireload/components/stack";
 import { ThemeSwitch } from "uireload/components/theme-switch";
-import FileTextOutlined from "uireload/icons/FileTextOutlined";
-import ImageOutlined from "uireload/icons/ImageOutlined";
 import { T } from "../text/en";
-import { GROUPS, groupPath, TOOLS, toolPath, toolsOf, TOPICS } from "../tools/registry";
+import { GROUPS, groupPath, toolPath, toolsOf, TOPICS } from "../tools/registry";
+import { FullFooter, ToolFooter } from "./Footer";
 import { Logo } from "./Logo";
+import { GROUP_ICONS } from "./groupIcons";
 import { loadPage, type LoadedPage } from "./router";
 import { RouterLink, setNavigator } from "./RouterLink";
-import { hasHandoff, hasUnsaved, setUnsaved } from "./session";
+import { hasHandoff, hasUnsaved, setInUse, setUnsaved, useInUse } from "./session";
 import { MessagePage } from "./TextPage";
 
 const pageId = (group: string) => `all-${group}`;
 const LeaveDialog = lazy(() => import("./LeaveDialog"));
+const GuideDialog = lazy(() => import("./GuideDialog"));
+
+/** Parts of a tool page where a click does not begin any work: choosing a file can still be cancelled. `Workspace` says itself when there are files. */
+const NOT_YET = "a, .tool-head, .first-drop, .camera";
+/** Work in a tool that starts without a file has begun. After a click and not before, since the page may get shorter, and the click would land elsewhere. */
+const begin = ({ target }: SyntheticEvent) => {
+  if (target instanceof Element && target.closest(".tool-page") && !target.closest(NOT_YET)) setInUse(true);
+};
 
 /** The page with all tools first, then the tools by topic. `data-column` and `data-head` are for the styles. */
 const NAV = GROUPS.map((group) => ({
@@ -25,7 +30,7 @@ const NAV = GROUPS.map((group) => ({
   label: <span data-menu={group}>{T.nav[group]}</span>,
   columns: 2 as const,
   items: [
-    { id: pageId(group), label: <span data-all>{T.group[group].door(toolsOf(group).length)}</span>, href: groupPath(group), icon: group === "pdf" ? <FileTextOutlined /> : <ImageOutlined /> },
+    { id: pageId(group), label: <span data-all>{T.group[group].door(toolsOf(group).length)}</span>, href: groupPath(group), icon: GROUP_ICONS[group] },
     ...TOPICS[group].flatMap((topic, column) => [
       { id: topic, label: <span data-head data-column={column}>{T.topics[topic].short}</span>, href: `${groupPath(group)}#${topic}` },
       ...toolsOf(group).filter((tool) => tool.topic === topic).map((tool) => ({ id: tool.id, label: <span data-column={column}>{tool.name}</span>, href: toolPath(tool), icon: tool.icon })),
@@ -103,10 +108,18 @@ export function App({ first }: { first: LoadedPage }) {
     }
   }, []);
 
-  const { Page } = current;
-  const here = TOOLS.find((tool) => toolPath(tool) === current.path)?.id ?? GROUPS.filter((group) => groupPath(group) === current.path).map(pageId)[0];
+  const { Page, tool, below } = current;
+  const inUse = useInUse();
+  const [asking, setAsking] = useState(false);
+  const guideRef = useRef<HTMLDivElement>(null);
+  const showsGuide = below !== null && !inUse && failed === null;
+  useEffect(() => () => {
+    setInUse(false);
+    setAsking(false);
+  }, [current.path]);
+  const here = tool?.id ?? GROUPS.filter((group) => groupPath(group) === current.path).map(pageId)[0];
   return (
-    <div className="app">
+    <div className="app" data-guide={showsGuide || undefined}>
       <a className="skip" href="#main">{T.skip}</a>
       <Navbar
         className="app-bar"
@@ -118,7 +131,7 @@ export function App({ first }: { first: LoadedPage }) {
         {...(here ? { current: here } : {})}
         actions={<ThemeSwitch appearance="menu" />}
       />
-      <main id="main" ref={main} tabIndex={-1} aria-busy={pending}>
+      <main id="main" ref={main} tabIndex={-1} aria-busy={pending} onClick={begin} onInput={begin} onDrop={begin}>
         {failed !== null ? (
           // A real page load of what the person asked for, since the site may have a new version.
           <MessagePage urgent title={T.loadFailed.title} text={T.loadFailed.text}
@@ -128,18 +141,10 @@ export function App({ first }: { first: LoadedPage }) {
             <Page key={current.path} />
           </ErrorBoundary>
         )}
+        {showsGuide && tool && <div ref={guideRef}><below.View tool={tool} guide={below.guide} /></div>}
       </main>
-      <PageFooter
-        className="app-footer"
-        bottomStart={T.footer.rights}
-        bottomEnd={
-          <Stack as="nav" direction="row" wrap spacing={2} aria-label={T.footer.more}>
-            <Link as={RouterLink} href="/privacy/" underline="hover">{T.footer.privacy}</Link>
-            <Link as={RouterLink} href="/terms/" underline="hover">{T.footer.terms}</Link>
-            <Link as={RouterLink} href="/licenses/" underline="hover">{T.footer.licenses}</Link>
-          </Stack>
-        }
-      />
+      {tool ? <ToolFooter onGuide={below && (() => (showsGuide ? guideRef.current?.scrollIntoView() : setAsking(true)))} /> : <FullFooter />}
+      {asking && tool && below && <Suspense><GuideDialog name={tool.name} guide={below.guide} onClose={() => setAsking(false)} /></Suspense>}
       {leaving !== null && (
         <Suspense>
           <LeaveDialog

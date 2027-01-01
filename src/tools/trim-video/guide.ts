@@ -1,0 +1,23 @@
+import type { Guide } from "../guide";
+
+export default {
+  title: "Trim video without losing quality, free",
+  how: "How to trim a video",
+  steps: [
+    "Choose a video. It is not uploaded, so this takes a moment only.",
+    "Set the start and the end with the line, the times or the buttons.",
+    "Press “Trim video”, and download the result.",
+  ],
+  facts: [
+    ["Opens", "MP4, MOV, WebM and MKV"],
+    ["Largest file", "1 GB on a computer, 500 MB on a phone"],
+    ["Saves", "The same format and quality as before"],
+  ],
+  questions: [
+    ["Does trimming make the video look worse?", "No. Picture and sound are copied as they are. Nothing is compressed again."],
+    ["Why does my cut begin a little earlier?", "Without writing the video again, it can only begin at certain pictures. They are often 1 to 10 seconds apart. The page shows where your cut will really begin."],
+    ["Why is there a limit on the size?", "So that your browser never freezes. A larger file is refused at once, before it is read."],
+    ["Can I cut a part out of the middle?", "Not in one go. Trim the part before it and the part after it, each from the original. They stay two files."],
+  ],
+  related: ["mute-video", "extract-audio", "screen-recorder", "trim-audio"],
+} satisfies Guide;

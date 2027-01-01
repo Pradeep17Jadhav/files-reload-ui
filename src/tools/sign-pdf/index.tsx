@@ -17,11 +17,11 @@ import { HAND_FONT } from "../../engines/fonts";
 import type { PageArea } from "../../engines/pdf/types";
 import { pictureInk, typedInk, type Ink } from "../../lib/ink";
 import { clamp } from "../../lib/numbers";
-import { T } from "../../text/en";
+import { TOOL } from "../../text/tools";
 import { runPdf } from "../../workers/clients";
 import type { ToolProps } from "../registry";
 
-const t = T.tool.sign;
+const t = TOOL.sign;
 /** Fonts of the device, since none may come from elsewhere. */
 const FONTS = {
   flowing: HAND_FONT,

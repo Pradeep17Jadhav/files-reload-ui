@@ -5,10 +5,11 @@ import { PdfTool } from "../../components/pdf/PdfTool";
 import { noteOnFirst } from "../../components/workspace/entries";
 import { outName, pageSuffix } from "../../lib/names";
 import { T } from "../../text/en";
+import { TOOL } from "../../text/tools";
 import { runPdf } from "../../workers/clients";
 import type { ToolProps } from "../registry";
 
-const t = T.tool.extractImages;
+const t = TOOL.extractImages;
 
 export default function ExtractImages({ tool }: ToolProps) {
   const [small, setSmall] = useState(false);

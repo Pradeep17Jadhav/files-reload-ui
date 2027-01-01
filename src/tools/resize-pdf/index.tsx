@@ -16,10 +16,11 @@ import { countTo } from "../../lib/lists";
 import { clamp } from "../../lib/numbers";
 import { MAX_PAGE, MIN_PAGE, pageOnScreen, toUnit } from "../../lib/pageSize";
 import { T } from "../../text/en";
+import { TOOL } from "../../text/tools";
 import { runPdf } from "../../workers/clients";
 import type { ToolProps } from "../registry";
 
-const t = T.tool.resizePdf;
+const t = TOOL.resizePdf;
 const PERCENTS = [50, 71, 75, 125, 141, 200].map((percent) => ({ value: percent, label: `${percent}%` }));
 
 const scaled = ({ width, height }: PageSize, percent: number): PageSize => {
@@ -61,13 +62,13 @@ export default function ResizePdf({ tool }: ToolProps) {
         const original = active.pdf.sizes[shown(active)]!;
         return (
           <>
-            <ChoiceButtons label={t.mode} value={mode} onChange={(next) => set({ mode: next })} options={[{ value: "size", label: t.size }, { value: "percent", label: T.tool.resize.percent }]} />
+            <ChoiceButtons label={t.mode} value={mode} onChange={(next) => set({ mode: next })} options={[{ value: "size", label: t.size }, { value: "percent", label: TOOL.resize.percent }]} />
             {mode === "size"
               ? <PageSizeFields title={T.pages.page(shown(active) + 1)} original={original} value={size && sizeFor(original)} onChange={setSize} />
               : (
                 <>
-                  <SliderField label={T.tool.resize.scale} min={10} max={400} unit="%" value={percent} onChange={setPercent} />
-                  <Shortcuts label={T.tool.resize.common} options={PERCENTS} selected={[percent]} onPress={(next) => setPercent(Number(next))} />
+                  <SliderField label={TOOL.resize.scale} min={10} max={400} unit="%" value={percent} onChange={setPercent} />
+                  <Shortcuts label={TOOL.resize.common} options={PERCENTS} selected={[percent]} onPress={(next) => setPercent(Number(next))} />
                 </>
               )}
             <AnyPages value={pages} onChange={setPages} />

@@ -22,6 +22,8 @@ export interface WorkFile {
   size: number;
   kind: InputKind;
   error?: ErrorCode;
+  /** The same sound without loss, when another tool made this file just before. */
+  best?: Blob;
   /** For a picture that was edited by another tool just before. */
   origin?: ImageOrigin;
   /** Which picture of a TIFF, from 0. */

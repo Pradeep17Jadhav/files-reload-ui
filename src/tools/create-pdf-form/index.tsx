@@ -9,11 +9,11 @@ import { PdfTool } from "../../components/pdf/PdfTool";
 import { usePageBoxes } from "../../components/pdf/usePageBoxes";
 import type { PdfEntry } from "../../components/workspace/entries";
 import type { NewField } from "../../engines/pdf/types";
-import { T } from "../../text/en";
+import { TOOL } from "../../text/tools";
 import { runPdf } from "../../workers/clients";
 import type { ToolProps } from "../registry";
 
-const t = T.tool.createForm;
+const t = TOOL.createForm;
 type Field = PageBox & NewField;
 type Kind = NewField["type"];
 

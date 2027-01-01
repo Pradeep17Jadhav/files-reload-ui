@@ -2,11 +2,11 @@ import { useState } from "react";
 import { ChoiceRadios } from "../../components/fields";
 import { ALL_PAGES, AnyPages, AnyPagesGrid, anyPagesProblem, pagesOf } from "../../components/pdf/AnyPages";
 import { PdfTool } from "../../components/pdf/PdfTool";
-import { T } from "../../text/en";
+import { TOOL } from "../../text/tools";
 import { runPdf } from "../../workers/clients";
 import type { ToolProps } from "../registry";
 
-const t = T.tool.rotatePdf;
+const t = TOOL.rotatePdf;
 
 export default function RotatePdf({ tool }: ToolProps) {
   const [turn, setTurn] = useState(90);

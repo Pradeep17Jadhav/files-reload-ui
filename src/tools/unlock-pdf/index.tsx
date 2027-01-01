@@ -4,11 +4,11 @@ import { useSecret } from "../../components/hooks";
 import { StageNote } from "../../components/Stage";
 import { pdfOut } from "../../components/workspace/entries";
 import { Workspace } from "../../components/workspace/Workspace";
-import { T } from "../../text/en";
+import { TOOL } from "../../text/tools";
 import { runPdf } from "../../workers/clients";
 import type { ToolProps } from "../registry";
 
-const t = T.tool.unlock;
+const t = TOOL.unlock;
 
 export default function UnlockPdf({ tool }: ToolProps) {
   const password = useSecret();

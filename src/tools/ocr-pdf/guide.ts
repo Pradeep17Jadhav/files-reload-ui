@@ -1,0 +1,24 @@
+import type { Guide } from "../guide";
+
+export default {
+  title: "OCR PDF in 24 languages, free, no upload",
+  how: "How to read text from a scanned PDF or photo",
+  steps: [
+    "Drop scans, PDFs or photos on the page.",
+    "Choose the language of the text, and a second one if the page has two.",
+    "Choose a PDF that you can search, or plain text.",
+    "Press “Read the text” and download the result.",
+  ],
+  facts: [
+    ["Opens", "PDF, JPG, PNG, HEIC, TIFF and other pictures"],
+    ["Saves", "Searchable PDF or a text file"],
+    ["Languages", "24, such as English, Hindi, Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Arabic, Chinese, Japanese, French, German and Spanish"],
+  ],
+  questions: [
+    ["Are my scans sent to a server to be read?", "No. The text is read on your own device. Only the files for a language are downloaded the first time, up to 10 MB."],
+    ["Can it read handwriting?", "Not well. It is made for printed text. Neat block letters may work, but check them."],
+    ["Why are there mistakes in the text?", "The usual reasons are a blurred or dark scan, or the wrong language. A sharp scan of 300 DPI gives the best result."],
+    ["What happens to pages that have text already?", "They are left as they are. Only pages without text are read."],
+  ],
+  related: ["scan-to-pdf", "pdf-to-excel", "compress-pdf", "pdf-to-images"],
+} satisfies Guide;

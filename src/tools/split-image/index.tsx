@@ -11,10 +11,10 @@ import type { ImageEntry } from "../../components/workspace/entries";
 import { areaInPixels, fitRatio, FULL } from "../../lib/geometry";
 import { padNumber } from "../../lib/names";
 import { ratioOf } from "../../lib/shapes";
-import { T } from "../../text/en";
+import { TOOL } from "../../text/tools";
 import type { ToolProps } from "../registry";
 
-const t = T.tool.splitImage;
+const t = TOOL.splitImage;
 const GRIDS = ["3x3", "3x2", "3x1", "2x2", "1x2", "1x3"].map((grid) => ({ value: grid, label: grid.replace("x", " × ") }));
 const MOST = 20;
 

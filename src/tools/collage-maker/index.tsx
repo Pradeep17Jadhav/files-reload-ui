@@ -14,10 +14,10 @@ import { scaledSize, type Area } from "../../lib/geometry";
 import { clamp } from "../../lib/numbers";
 import { ratioOf } from "../../lib/shapes";
 import { Pair } from "../../components/layout";
-import { T } from "../../text/en";
+import { TOOL } from "../../text/tools";
 import type { ToolProps } from "../registry";
 
-const t = T.tool.collage;
+const t = TOOL.collage;
 /** Far enough to see all of a wide picture in a tall place. */
 const FARTHEST = 0.25;
 const SIDES = [1080, 2048, 4096].map((side) => ({ value: side, label: `${side} px` }));

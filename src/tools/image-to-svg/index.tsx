@@ -11,10 +11,11 @@ import { keyOf } from "../../lib/keyOf";
 import { workKey } from "../../lib/workFiles";
 import { outName } from "../../lib/names";
 import { T } from "../../text/en";
+import { TOOL } from "../../text/tools";
 import { traceImage } from "../../workers/clients";
 import type { ToolProps } from "../registry";
 
-const t = T.tool.trace;
+const t = TOOL.trace;
 const DEFAULTS: TraceOptions = { colors: 12, detail: "normal" };
 
 export default function ImageToSvg({ tool }: ToolProps) {

@@ -1,37 +1,56 @@
 import type { ComponentType, ReactNode } from "react";
+import AlbumOutlined from "uireload/icons/AlbumOutlined";
 import AppsOutlined from "uireload/icons/AppsOutlined";
+import BarChartOutlined from "uireload/icons/BarChartOutlined";
 import BlurOutlined from "uireload/icons/BlurOutlined";
 import BrushOutlined from "uireload/icons/BrushOutlined";
 import BuildOutlined from "uireload/icons/BuildOutlined";
 import CameraOutlined from "uireload/icons/CameraOutlined";
+import CenterFocusOutlined from "uireload/icons/CenterFocusOutlined";
 import Checklist from "uireload/icons/Checklist";
 import CloseFull from "uireload/icons/CloseFull";
 import CompareArrows from "uireload/icons/CompareArrows";
+import Contrast from "uireload/icons/Contrast";
 import Crop from "uireload/icons/Crop";
+import Code from "uireload/icons/Code";
 import CutOutlined from "uireload/icons/CutOutlined";
 import DashboardOutlined from "uireload/icons/DashboardOutlined";
+import DataArray from "uireload/icons/DataArray";
+import DataObject from "uireload/icons/DataObject";
 import DeleteOutlined from "uireload/icons/DeleteOutlined";
 import DevicesOutlined from "uireload/icons/DevicesOutlined";
+import DiffOutlined from "uireload/icons/DiffOutlined";
 import EditNoteOutlined from "uireload/icons/EditNoteOutlined";
 import EmojiOutlined from "uireload/icons/EmojiOutlined";
 import EraserOutlined from "uireload/icons/EraserOutlined";
+import FastRewindOutlined from "uireload/icons/FastRewindOutlined";
 import FileTextOutlined from "uireload/icons/FileTextOutlined";
+import Fingerprint from "uireload/icons/Fingerprint";
 import FormatListNumbered from "uireload/icons/FormatListNumbered";
 import GaugeOutlined from "uireload/icons/GaugeOutlined";
 import Grid from "uireload/icons/Grid";
 import GridViewOutlined from "uireload/icons/GridViewOutlined";
+import HeadphonesOutlined from "uireload/icons/HeadphonesOutlined";
 import ImageOutlined from "uireload/icons/ImageOutlined";
 import InfoOutlined from "uireload/icons/InfoOutlined";
+import KeyOutlined from "uireload/icons/KeyOutlined";
+import ScreenShareOutlined from "uireload/icons/ScreenShareOutlined";
+import ReceiptLongOutlined from "uireload/icons/ReceiptLongOutlined";
 import LayersOutlined from "uireload/icons/LayersOutlined";
 import LayoutOutlined from "uireload/icons/LayoutOutlined";
 import LockOpenOutlined from "uireload/icons/LockOpenOutlined";
 import LockOutlined from "uireload/icons/LockOutlined";
 import Merge from "uireload/icons/Merge";
+import MicOutlined from "uireload/icons/MicOutlined";
 import MovieOutlined from "uireload/icons/MovieOutlined";
+import MusicOutlined from "uireload/icons/MusicOutlined";
+import MuteOutlined from "uireload/icons/MuteOutlined";
 import OpenFull from "uireload/icons/OpenFull";
 import PaletteOutlined from "uireload/icons/PaletteOutlined";
+import PasswordOutlined from "uireload/icons/PasswordOutlined";
 import PenOutlined from "uireload/icons/PenOutlined";
 import Polyline from "uireload/icons/Polyline";
+import QrCodeOutlined from "uireload/icons/QrCodeOutlined";
 import Refresh from "uireload/icons/Refresh";
 import RoundedRectangleOutlined from "uireload/icons/RoundedRectangleOutlined";
 import RulerOutlined from "uireload/icons/RulerOutlined";
@@ -45,17 +64,25 @@ import StampOutlined from "uireload/icons/StampOutlined";
 import SwapHoriz from "uireload/icons/SwapHoriz";
 import TableOutlined from "uireload/icons/TableOutlined";
 import TextFields from "uireload/icons/TextFields";
+import TimerOutlined from "uireload/icons/TimerOutlined";
 import TuneOutlined from "uireload/icons/TuneOutlined";
 import ViewColumnOutlined from "uireload/icons/ViewColumnOutlined";
+import VolumeOutlined from "uireload/icons/VolumeOutlined";
 import type { Takes } from "../engines/pdf/types";
-import type { FileGroup } from "../lib/fileType";
+import { groupOf, type FileGroup, type InputKind } from "../lib/fileType";
+
+/** The kinds of tools: one for each kind of file, videos, whose files count as sound, and those for texts and codes, which mostly need no file. */
+export type ToolGroup = FileGroup | "video" | "code";
 
 /** What people come to do, in the order of the home page. */
 export const TOPICS = {
   pdf: ["pages", "turn", "write", "guard"],
   image: ["size", "improve", "create", "export"],
-} as const satisfies Record<FileGroup, readonly string[]>;
-export type Topic = (typeof TOPICS)[FileGroup][number];
+  audio: ["cut", "sound", "files", "studio"],
+  video: ["record", "clip"],
+  code: ["data", "versions", "secrets", "qr"],
+} as const satisfies Record<ToolGroup, readonly string[]>;
+export type Topic = (typeof TOPICS)[ToolGroup][number];
 
 export interface ToolMeta {
   /** Its address, its folder and the key of its saved options. */
@@ -63,20 +90,29 @@ export interface ToolMeta {
   name: string;
   /** One sentence, for the card, the page and search engines. */
   description: string;
-  group: FileGroup;
+  group: ToolGroup;
   /** The section of the home page that it is in. */
   topic: Topic;
   icon: ReactNode;
+  /** Empty for a tool that does not start with files. */
   accepts: readonly FileGroup[];
   multiple: boolean;
   /** More words that people may search for. */
   keywords: string;
   /** Wants files that every other tool turns away. Nothing is known about their pages. */
   takes?: Takes;
+  /** Takes only these of all the kinds in its groups. */
+  only?: readonly InputKind[];
+  /** The tool for those that are turned away because of that. */
+  otherwise?: string;
   /** Offers to take a photo, on devices that are held in the hand. */
   camera?: true;
   /** Is about the file as it came, so pictures cannot be cropped or turned on the way. */
   asIs?: true;
+  /** Works on the whole video, and not only on its sound. */
+  video?: true;
+  /** Can copy the sound of a video that is too long to open. */
+  copiesLong?: true;
   /** Its results cannot be opened by other tools. */
   locks?: true;
   load(): Promise<{ default: ComponentType<ToolProps> }>;
@@ -89,6 +125,8 @@ export interface ToolProps {
 
 const PDF = ["pdf"] as const;
 const IMAGE = ["image"] as const;
+const AUDIO = ["audio"] as const;
+const VIDEOS = ["mp4", "mov", "webm"] as const;
 
 /** Every tool. The home page, the search, the menus and "Continue with another tool" all read this list. */
 export const TOOLS: readonly ToolMeta[] = [
@@ -196,6 +234,11 @@ export const TOOLS: readonly ToolMeta[] = [
     id: "watermark-pdf", name: "Watermark PDF", group: "pdf", topic: "write", accepts: PDF, multiple: true, icon: <StampOutlined />,
     description: "Put text or a logo over the pages of a PDF.",
     keywords: "stamp logo confidential draft", load: () => import("./watermark-pdf"),
+  },
+  {
+    id: "invoice-generator", name: "Invoice generator", group: "pdf", topic: "write", accepts: [], multiple: false, icon: <ReceiptLongOutlined />,
+    description: "Make an invoice or receipt with GST, HSN codes and totals, and save it as a PDF.",
+    keywords: "bill maker gst tax receipt create billing india rupee cgst sgst igst quotation", load: () => import("./invoice-generator"),
   },
   {
     id: "crop-pdf", name: "Crop PDF", group: "pdf", topic: "pages", accepts: PDF, multiple: false, icon: <Crop />,
@@ -352,6 +395,163 @@ export const TOOLS: readonly ToolMeta[] = [
     description: "Take the location, camera and date out of photos.",
     keywords: "exif gps metadata privacy location", load: () => import("./remove-metadata"),
   },
+  {
+    id: "trim-audio", name: "Trim audio", group: "audio", topic: "cut", accepts: AUDIO, multiple: true, icon: <CutOutlined />,
+    description: "Keep the best part of a song or recording, cut a part out, or make a ringtone.",
+    keywords: "cut mp3 cutter ringtone maker shorten clip iphone m4r audio music", load: () => import("./trim-audio"),
+  },
+  {
+    id: "join-audio", name: "Join audio", group: "audio", topic: "cut", accepts: AUDIO, multiple: true, icon: <Merge />,
+    description: "Put songs and recordings one after the other, with a crossfade or a pause between them.",
+    keywords: "merge combine mp3 joiner crossfade append music", load: () => import("./join-audio"),
+  },
+  {
+    id: "convert-audio", name: "Convert audio", group: "audio", topic: "files", accepts: AUDIO, multiple: true, icon: <SwapHoriz />,
+    description: "Turn MP3, WAV, M4A, FLAC, OGG and more into the format you need.",
+    keywords: "converter mp3 wav m4a aac flac ogg opus format change music", load: () => import("./convert-audio"),
+  },
+  {
+    id: "compress-audio", name: "Compress audio", group: "audio", topic: "files", accepts: AUDIO, multiple: true, icon: <CloseFull />,
+    description: "Make audio files smaller, by quality or down to a file size.",
+    keywords: "reduce size shrink smaller bitrate mb mp3 email whatsapp music", load: () => import("./compress-audio"),
+  },
+  {
+    id: "change-volume", name: "Change volume", group: "audio", topic: "sound", accepts: AUDIO, multiple: true, icon: <VolumeOutlined />,
+    description: "Make a sound louder or quieter, or give many files the same loudness.",
+    keywords: "louder quieter booster normalize loudness gain lufs increase amplify mp3 music", load: () => import("./change-volume"),
+  },
+  {
+    id: "change-speed", name: "Change speed", group: "audio", topic: "sound", accepts: AUDIO, multiple: true, icon: <GaugeOutlined />,
+    description: "Play audio faster or slower, with the same pitch or like a tape.",
+    keywords: "tempo slow down speed up faster slower bpm nightcore slowed time stretch mp3 music", load: () => import("./change-speed"),
+  },
+  {
+    id: "change-pitch", name: "Change pitch", group: "audio", topic: "sound", accepts: AUDIO, multiple: true, icon: <MusicOutlined />,
+    description: "Move a song to another key, or make a voice higher or deeper, at the same speed.",
+    keywords: "key transpose semitones tune higher lower voice changer mp3 music", load: () => import("./change-pitch"),
+  },
+  {
+    id: "fade-audio", name: "Fade in and out", group: "audio", topic: "cut", accepts: AUDIO, multiple: true, icon: <Contrast />,
+    description: "Let a sound begin and end softly.",
+    keywords: "fade audio fading smooth start end mp3 music", load: () => import("./fade-audio"),
+  },
+  {
+    id: "extract-audio", name: "Extract audio from video", group: "video", topic: "clip", accepts: AUDIO, multiple: true, icon: <MovieOutlined />,
+    only: VIDEOS, otherwise: "convert-audio", copiesLong: true,
+    description: "Save the sound of an MP4, MOV or WebM video as an audio file.",
+    keywords: "video to mp3 mp4 mov webm sound rip music", load: () => import("./extract-audio"),
+  },
+  {
+    id: "screen-recorder", name: "Screen recorder", group: "video", topic: "record", accepts: [], multiple: false, icon: <ScreenShareOutlined />,
+    description: "Record your screen, a window or a tab, with your microphone and the sound of the computer.",
+    keywords: "screen capture video record desktop tutorial microphone webm mp4 clip", load: () => import("./screen-recorder"),
+  },
+  {
+    id: "trim-video", name: "Trim video", group: "video", topic: "clip", accepts: AUDIO, multiple: false, icon: <CutOutlined />, only: VIDEOS, video: true,
+    description: "Cut the start and the end off a video in seconds, without losing quality.",
+    keywords: "cut shorten clip mp4 mov webm mkv crop length video cutter", load: () => import("./trim-video"),
+  },
+  {
+    id: "mute-video", name: "Mute video", group: "video", topic: "clip", accepts: AUDIO, multiple: true, icon: <MuteOutlined />, only: VIDEOS, video: true,
+    description: "Remove the sound from MP4, MOV and WebM videos. The picture stays exactly as it is.",
+    keywords: "remove audio sound silent no volume mp4 mov webm mkv", load: () => import("./mute-video"),
+  },
+  {
+    id: "voice-recorder", name: "Voice recorder", group: "audio", topic: "studio", accepts: AUDIO, multiple: true, icon: <MicOutlined />,
+    description: "Record your voice with the microphone, cut it, and save it as MP3 or WAV.",
+    keywords: "microphone record audio dictaphone memo mp3 online", load: () => import("./voice-recorder"),
+  },
+  {
+    id: "remove-silence", name: "Remove silence", group: "audio", topic: "cut", accepts: AUDIO, multiple: true, icon: <MuteOutlined />,
+    description: "Take the pauses out of a recording, all at once.",
+    keywords: "silence remover pauses gaps podcast quiet shorten audio", load: () => import("./remove-silence"),
+  },
+  {
+    id: "split-audio", name: "Split audio", group: "audio", topic: "cut", accepts: AUDIO, multiple: true, icon: <Split />,
+    description: "Cut one file into several: where you want, into equal parts, or at every silence.",
+    keywords: "divide parts chapters separate mp3 splitter cue music", load: () => import("./split-audio"),
+  },
+  {
+    id: "reverse-audio", name: "Reverse audio", group: "audio", topic: "sound", accepts: AUDIO, multiple: true, icon: <FastRewindOutlined />,
+    description: "Play a sound backwards.",
+    keywords: "backwards reverse mp3 effect music", load: () => import("./reverse-audio"),
+  },
+  {
+    id: "mix-audio", name: "Mix audio", group: "audio", topic: "studio", accepts: AUDIO, multiple: true, icon: <LayersOutlined />,
+    description: "Play several sounds at the same time, such as a voice over music.",
+    keywords: "overlay voice over background music layer combine karaoke mp3", load: () => import("./mix-audio"),
+  },
+  {
+    id: "equalizer", name: "Equalizer and bass boost", group: "audio", topic: "sound", accepts: AUDIO, multiple: true, icon: <TuneOutlined />,
+    description: "Get more bass, clearer voices or brighter music, with ten bands.",
+    keywords: "eq bass booster treble frequency audio mp3 music", load: () => import("./equalizer"),
+  },
+  {
+    id: "stereo-to-mono", name: "Stereo to mono", group: "audio", topic: "sound", accepts: AUDIO, multiple: true, icon: <HeadphonesOutlined />,
+    description: "Play the same in both ears, from both channels or only one of them.",
+    keywords: "channel left right one ear audio mp3", load: () => import("./stereo-to-mono"),
+  },
+  {
+    id: "song-details", name: "Edit song details", group: "audio", topic: "files", accepts: AUDIO, multiple: true, icon: <AlbumOutlined />,
+    only: ["mp3", "m4a", "wav", "flac", "ogg"],
+    description: "Change the title, artist, album and cover of a song. The sound is not touched.",
+    keywords: "id3 tag editor metadata mp3 cover art artist album title music", load: () => import("./song-details"),
+  },
+  {
+    id: "bpm-key", name: "Find BPM and key", group: "audio", topic: "studio", accepts: AUDIO, multiple: true, icon: <TimerOutlined />,
+    description: "See how fast a song is, its key, and how loud it is.",
+    keywords: "tempo beats per minute detector analyzer camelot dj loudness lufs music", load: () => import("./bpm-key"),
+  },
+  {
+    id: "waveform-picture", name: "Waveform picture", group: "audio", topic: "studio", accepts: AUDIO, multiple: true, icon: <BarChartOutlined />,
+    description: "Turn a sound into a picture of its wave, as PNG or SVG.",
+    keywords: "sound wave image generator art visualizer audio", load: () => import("./waveform-picture"),
+  },
+  {
+    id: "json-formatter", name: "JSON formatter", group: "code", topic: "data", accepts: [], multiple: false, icon: <DataObject />,
+    description: "Make JSON easy to read, put it on one line, and find the exact place of a mistake.",
+    keywords: "beautify pretty print minify validate validator lint parse viewer sort keys", load: () => import("./json-formatter"),
+  },
+  {
+    id: "base64-encode-decode", name: "Base64 encode and decode", group: "code", topic: "data", accepts: [], multiple: false, icon: <Code />,
+    description: "Turn text or any file into Base64, and back into what it was.",
+    keywords: "encoder decoder convert data url uri image string", load: () => import("./base64-encode-decode"),
+  },
+  {
+    id: "jwt-decoder", name: "JWT decoder", group: "code", topic: "data", accepts: [], multiple: false, icon: <KeyOutlined />,
+    description: "Read the header and payload of a JSON Web Token, and see when it expires. It does not check the signature.",
+    keywords: "json web token bearer claims parse debug", load: () => import("./jwt-decoder"),
+  },
+  {
+    id: "regex-tester", name: "Regex tester", group: "code", topic: "data", accepts: [], multiple: false, icon: <DataArray />,
+    description: "Try a regular expression on your text, see every match and group, and replace them.",
+    keywords: "regexp regular expression pattern match find replace javascript", load: () => import("./regex-tester"),
+  },
+  {
+    id: "password-generator", name: "Password generator", group: "code", topic: "secrets", accepts: [], multiple: false, icon: <PasswordOutlined />,
+    description: "Make strong, random passwords and PINs. They are never stored or sent.",
+    keywords: "random secure strong pin maker create", load: () => import("./password-generator"),
+  },
+  {
+    id: "hash-generator", name: "Hash generator", group: "code", topic: "secrets", accepts: [], multiple: false, icon: <Fingerprint />,
+    description: "Work out the SHA-256, SHA-512 or MD5 checksum of a text or file, and compare it with the one you were given.",
+    keywords: "checksum sha1 sha256 sha512 sha384 md5 digest verify file integrity", load: () => import("./hash-generator"),
+  },
+  {
+    id: "diff-checker", name: "Diff checker", group: "code", topic: "versions", accepts: [], multiple: false, icon: <DiffOutlined />,
+    description: "Compare two versions of code or text, and see every line and word that changed.",
+    keywords: "compare code text difference changes side by side lines files git source json", load: () => import("./diff-checker"),
+  },
+  {
+    id: "qr-code-generator", name: "QR code generator", group: "code", topic: "qr", accepts: [], multiple: false, icon: <QrCodeOutlined />,
+    description: "Make a QR code for a link, a Wi-Fi network or a UPI payment, and save it as PNG or SVG.",
+    keywords: "create maker barcode url wifi upi payment gpay phonepe paytm text", load: () => import("./qr-code-generator"),
+  },
+  {
+    id: "qr-code-scanner", name: "QR code scanner", group: "code", topic: "qr", accepts: IMAGE, multiple: true, asIs: true, camera: true, icon: <CenterFocusOutlined />,
+    description: "Read the QR codes in a photo or screenshot, and see what they say before you open anything.",
+    keywords: "scan reader decode from image picture screenshot wifi upi link", load: () => import("./qr-code-scanner"),
+  },
 ];
 
 export const toolPath = (tool: ToolMeta): string => `/${tool.id}/`;
@@ -364,11 +564,17 @@ export function searchTools(text: string): readonly ToolMeta[] {
   });
 }
 
-export const GROUPS = ["pdf", "image"] as const satisfies readonly FileGroup[];
+/** The color of each group, in the words of UIReload. */
+export const TONES = { pdf: "primary", image: "secondary", audio: "info", video: "warning", code: "success" } as const satisfies Record<ToolGroup, string>;
+
+export const GROUPS = ["pdf", "image", "audio", "video", "code"] as const satisfies readonly ToolGroup[];
 /** In the order of the sections of their page. */
-export const toolsOf = (group: FileGroup): readonly ToolMeta[] => TOPICS[group].flatMap((topic) => TOOLS.filter((tool) => tool.topic === topic));
+export const toolsOf = (group: ToolGroup): readonly ToolMeta[] => TOPICS[group].flatMap((topic) => TOOLS.filter((tool) => tool.topic === topic));
 /** The page with all tools of a group. */
-export const groupPath = (group: FileGroup): string => `/${group}/`;
+export const groupPath = (group: ToolGroup): string => `/${group}/`;
+
+/** Whether a tool can work on a file. */
+export const canOpen = (tool: ToolMeta, kind: InputKind): boolean => tool.accepts.includes(groupOf(kind)) && (!tool.only || tool.only.includes(kind));
 
 /** Tools that take all of these files at once. */
 export function toolsFor(groups: readonly FileGroup[]): readonly ToolMeta[] {

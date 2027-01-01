@@ -17,10 +17,11 @@ import { FULL, scaledSize, type Size } from "../../lib/geometry";
 import { ratioOf } from "../../lib/shapes";
 import { originOf } from "../../lib/workFiles";
 import { T } from "../../text/en";
+import { TOOL } from "../../text/tools";
 import { runAnimation } from "../../workers/clients";
 import type { ToolProps } from "../registry";
 
-const t = T.tool.gif;
+const t = TOOL.gif;
 const SIDES = [320, 480, 640, 800, 1080].map((side) => ({ value: side, label: `${side} px` }));
 const DEFAULTS = { delay: 0.5, loop: true, both: false, side: 640, shape: "original", color: "#ffffff" };
 

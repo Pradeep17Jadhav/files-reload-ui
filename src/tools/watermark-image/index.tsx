@@ -1,6 +1,6 @@
 import { ImageTool } from "../../components/image/ImageTool";
 import { useWatermark } from "../../components/WatermarkOptions";
-import { T } from "../../text/en";
+import { TOOL } from "../../text/tools";
 import type { ToolProps } from "../registry";
 
 export default function WatermarkImage({ tool }: ToolProps) {
@@ -8,7 +8,7 @@ export default function WatermarkImage({ tool }: ToolProps) {
   return (
     <ImageTool
       tool={tool}
-      runLabel={T.tool.watermark.run}
+      runLabel={TOOL.watermark.run}
       suffix="watermarked"
       preview="edit"
       ops={() => (missing ? [] : [{ type: "watermark", ...mark }])}

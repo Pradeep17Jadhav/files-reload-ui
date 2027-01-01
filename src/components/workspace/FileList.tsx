@@ -11,8 +11,11 @@ import { Tile } from "uireload/components/tile";
 import Close from "uireload/icons/Close";
 import Crop from "uireload/icons/Crop";
 import FileTextOutlined from "uireload/icons/FileTextOutlined";
+import MovieOutlined from "uireload/icons/MovieOutlined";
+import MusicOutlined from "uireload/icons/MusicOutlined";
 import type { ErrorCode } from "../../lib/errors";
-import { formatBytes } from "../../lib/format";
+import { formatBytes, formatTime } from "../../lib/format";
+import { isSound, isVideo } from "../../lib/fileType";
 import { T } from "../../text/en";
 import { useBlobUrl } from "../hooks";
 import { cameAs, editedWork, type WorkFile } from "../../lib/workFiles";
@@ -74,11 +77,12 @@ export function FileList(props: FileListProps) {
   );
 }
 
-function details({ work, image, pdf }: Entry): string {
+function details({ work, image, pdf, sound }: Entry): string {
   const { size, kind } = cameAs(work);
   const parts = [formatBytes(size)];
   if (image) parts.push(`${image.width} × ${image.height}`);
   if (pdf) parts.push(T.files.pages(pdf.pages));
+  if (sound) parts.push(formatTime(sound.seconds));
   if (kind !== "pdf") parts.unshift(kind.toUpperCase());
   if (work.came) parts.push(T.quick.edited);
   return parts.join(" · ");
@@ -88,14 +92,14 @@ function Row({ entry, entries, activeId, onActivate, failures, progress, locked,
   const { work, status } = entry;
   /** What the person asked for, also while it is still being read. */
   const { page, svgWidth } = entry.next ?? work;
-  const url = useBlobUrl(entry.image?.preview ?? entry.pdf?.preview);
+  const url = useBlobUrl(entry.image?.preview ?? entry.pdf?.preview ?? entry.sound?.tags.cover);
   const error = entry.error ?? failures[work.id];
   const portion = progress?.[work.id];
   const [editing, setEditing] = useState(false);
   const content = (
     <>
       <ListItemIcon>
-        <Avatar shape="rounded" size="md" fit="contain" {...(url ? { src: url } : {})}>{status === "checking" ? <Spinner size="sm" /> : <FileTextOutlined />}</Avatar>
+        <Avatar shape="rounded" size="md" fit="contain" {...(url ? { src: url } : {})}>{status === "checking" ? <Spinner size="sm" /> : isVideo(work.kind) && !work.error ? <MovieOutlined /> : isSound(work.kind) && !work.error ? <MusicOutlined /> : <FileTextOutlined />}</Avatar>
       </ListItemIcon>
       <ListItemText
         className="file-text"

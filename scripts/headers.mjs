@@ -5,6 +5,8 @@ const POLICY = [
   // Components set sizes and positions through style attributes.
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' blob: data:",
+  // Videos and recordings that are played before they are saved.
+  "media-src 'self' blob:",
   "font-src 'self'",
   "connect-src 'self'",
   "worker-src 'self'",
@@ -18,6 +20,6 @@ export const HEADERS = {
   "Content-Security-Policy": POLICY,
   "X-Content-Type-Options": "nosniff",
   "Referrer-Policy": "no-referrer",
-  "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+  "Permissions-Policy": "camera=(), microphone=(self), display-capture=(self), geolocation=()",
   "Cross-Origin-Opener-Policy": "same-origin",
 };

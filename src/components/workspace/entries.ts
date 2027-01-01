@@ -1,11 +1,13 @@
 import type { ImageInfo } from "../../engines/image/types";
 import type { PdfInfo, PdfNote } from "../../engines/pdf/types";
+import type { VideoInfo } from "../../engines/video/types";
 import type { ErrorCode } from "../../lib/errors";
 import type { FileKind } from "../../lib/fileType";
 import { baseName, outName } from "../../lib/names";
 import { sum } from "../../lib/numbers";
 import { workKey, type ImageOrigin, type WorkFile } from "../../lib/workFiles";
 import { T } from "../../text/en";
+import type { SoundInfo } from "../../workers/sound";
 
 /** A file in the workspace, and what is known about it. */
 export interface Entry {
@@ -15,11 +17,15 @@ export interface Entry {
   status: "checking" | "ready" | "error";
   image?: ImageInfo;
   pdf?: PdfInfo;
+  sound?: SoundInfo;
+  video?: VideoInfo;
   error?: ErrorCode | undefined;
 }
-/** A PDF or a picture that has been read. */
+/** A file that has been read. */
 export type PdfEntry = Entry & { pdf: PdfInfo };
 export type ImageEntry = Entry & { image: ImageInfo };
+export type SoundEntry = Entry & { sound: SoundInfo };
+export type VideoEntry = Entry & { video: VideoInfo };
 
 /** A finished file. */
 export interface OutFile {
@@ -30,7 +36,7 @@ export interface OutFile {
   before?: number;
   notes?: string[];
   origin?: ImageOrigin;
-  /** Makes the same picture as a PNG, for the next tool to go on without loss. For a picture that has no single original. */
+  /** Makes the same as a PNG or a WAV, for the next tool to go on without loss. For a picture that has no single original, and for sound. */
   lossless?(): Promise<Blob>;
 }
 

@@ -21,10 +21,11 @@ import { swapSides, wholeTurn } from "../../lib/geometry";
 import { moveItem, placeItems } from "../../lib/lists";
 import { PAPER } from "../../lib/pageSize";
 import { T } from "../../text/en";
+import { TOOL } from "../../text/tools";
 import { runPdf } from "../../workers/clients";
 import type { ToolProps } from "../registry";
 
-const t = T.tool.rearrange;
+const t = TOOL.rearrange;
 
 /** A page of the result. */
 interface Item extends PlannedPage {

@@ -12,10 +12,11 @@ import { isPlain, PLAIN_LOOK, type Adjustments } from "../../engines/image/look"
 import type { Op } from "../../engines/image/types";
 import { originOf } from "../../lib/workFiles";
 import { T } from "../../text/en";
+import { TOOL } from "../../text/tools";
 import { findLook } from "../../workers/clients";
 import type { ToolProps } from "../registry";
 
-const t = T.tool.photo;
+const t = TOOL.photo;
 const STYLE: TextStyle = { font: "plain", color: "#ffffff", outline: null, align: "center", capitals: false };
 
 export default function PhotoEditor({ tool }: ToolProps) {

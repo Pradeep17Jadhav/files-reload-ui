@@ -4,18 +4,16 @@ import { Link } from "uireload/components/link";
 import { SearchField } from "uireload/components/search-field";
 import { SectionHeader } from "uireload/components/section-header";
 import { PrivacyBadge } from "../components/PrivacyBadge";
-import type { FileGroup } from "../lib/fileType";
 import { T } from "../text/en";
-import { groupPath, searchTools, toolsOf } from "../tools/registry";
+import { GROUPS, groupPath, searchTools, toolsOf, type ToolGroup } from "../tools/registry";
 import { RouterLink } from "./RouterLink";
 import { Cards, Topics } from "./ToolCards";
 
-/** All tools for one kind of file. */
-function GroupPage({ group }: { group: FileGroup }) {
+/** All tools of one kind. */
+function GroupPage({ group }: { group: ToolGroup }) {
   const [text, setText] = useState("");
   const query = useDeferredValue(text).trim();
   const words = T.group[group];
-  const other = group === "pdf" ? "image" : "pdf";
   const found = searchTools(query).filter((tool) => tool.group === group);
   return (
     <div className="home">
@@ -28,8 +26,10 @@ function GroupPage({ group }: { group: FileGroup }) {
       </header>
       <div className="page">
         <div className="tool-bar">
-          <SearchField className="tool-search" size="lg" label={words.search} placeholder={T.home.searchPlaceholder} shortcut="/" value={text} onValueChange={setText} />
-          <Link as={RouterLink} href={groupPath(other)} className="other-group">{T.group[other].door(toolsOf(other).length)}</Link>
+          <SearchField className="tool-search" size="lg" label={words.search} placeholder={words.example} shortcut="/" value={text} onValueChange={setText} />
+          <span className="other-groups">
+            {GROUPS.filter((other) => other !== group).map((other) => <Link key={other} as={RouterLink} href={groupPath(other)}>{T.group[other].door(toolsOf(other).length)}</Link>)}
+          </span>
         </div>
         {!query ? <Topics group={group} />
           : found.length ? <Cards tools={found} />
@@ -41,3 +41,6 @@ function GroupPage({ group }: { group: FileGroup }) {
 
 export const PdfPage = () => <GroupPage group="pdf" />;
 export const ImagePage = () => <GroupPage group="image" />;
+export const AudioPage = () => <GroupPage group="audio" />;
+export const VideoPage = () => <GroupPage group="video" />;
+export const CodePage = () => <GroupPage group="code" />;

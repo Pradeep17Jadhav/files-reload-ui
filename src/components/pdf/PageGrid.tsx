@@ -8,6 +8,7 @@ import { clamp } from "../../lib/numbers";
 import { pageOnScreen } from "../../lib/pageSize";
 import { T } from "../../text/en";
 import type { PdfPictures } from "../../workers/clients";
+import { releaseUrl } from "../hooks";
 import { Sortable } from "../Sortable";
 import { usePinch } from "../usePinch";
 import { ZoomBox, ZoomButtons } from "../Zoom";
@@ -43,7 +44,7 @@ export function PagePicture({ pictures, page, size, paper = size, turn = 0, widt
   const { width: pageWidth, height: pageHeight } = size;
   useEffect(() => {
     const show = (next: { url: string; of: string } | null) => {
-      if (held.current) URL.revokeObjectURL(held.current.url);
+      if (held.current) releaseUrl(held.current.url);
       held.current = next;
       setUrl(next?.url);
     };
@@ -61,7 +62,7 @@ export function PagePicture({ pictures, page, size, paper = size, turn = 0, widt
     };
   }, [near, pictures, page, pageWidth, pageHeight, width]);
   useEffect(() => () => {
-    if (held.current) URL.revokeObjectURL(held.current.url);
+    if (held.current) releaseUrl(held.current.url);
     held.current = null;
   }, []);
   const sideways = turn % 180 !== 0;

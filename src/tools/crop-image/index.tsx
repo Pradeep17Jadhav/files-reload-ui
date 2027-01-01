@@ -18,6 +18,7 @@ import { findPreset, presetChoices, type PicturePreset } from "../../lib/presets
 import { ratioOf } from "../../lib/shapes";
 import { sizeName, sizeNamed } from "../../lib/sizes";
 import { T } from "../../text/en";
+import { TOOL } from "../../text/tools";
 import type { ToolProps } from "../registry";
 
 const t = T.crop;
@@ -49,13 +50,13 @@ export default function CropImage({ tool }: ToolProps) {
   return (
     <ImageTool
       tool={tool}
-      runLabel={T.tool.cropImage.run}
+      runLabel={TOOL.cropImage.run}
       suffix="cropped"
       preview="edit"
       makesClear={circle}
       settings={[shape, area, several && sizes]}
       versions={several && !preset ? versions : undefined}
-      blocked={() => (several && !preset && !sizes.length ? T.tool.sizes.none : null)}
+      blocked={() => (several && !preset && !sizes.length ? TOOL.sizes.none : null)}
       ops={({ image }) => [
         { type: "crop", ...areaInPixels(area, image), circle },
         ...(preset ? [{ type: "resize", unit: "px", width: preset.width, height: preset.height, fit: "exact", enlarge: true } as const] : []),

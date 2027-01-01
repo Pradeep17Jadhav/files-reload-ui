@@ -2,8 +2,9 @@ import createCore from "tesseract.js-core/tesseract-core-simd-lstm.js";
 import wasmUrl from "tesseract.js-core/tesseract-core-simd-lstm.wasm?url";
 import { bytesOf } from "../../lib/blobs";
 import { AppError } from "../../lib/errors";
-import type { Area, Size } from "../../lib/geometry";
+import { turnedPoint, type Area, type Size } from "../../lib/geometry";
 import { loadFile, once } from "../load";
+import { surface } from "../image/canvas";
 import type { Language } from "./languages";
 
 /** A word with its place, as parts of the picture. */
@@ -66,12 +67,36 @@ interface Layout {
 /** Below this a "word" is nearly always a line, a stain or a part of a picture. */
 const SURE = 30;
 
-/** Reads the words in a JPG or a PNG. */
+/** Lines that lean less than this, in radians, are read just as well as they are. */
+const LEVEL = 0.005;
+
+/** The picture with its lines made level, and with room around it, so that no corner is cut off. */
+async function levelled(picture: Blob, angle: number): Promise<{ picture: Blob; size: Size }> {
+  const bitmap = await createImageBitmap(picture);
+  const { width, height } = bitmap;
+  const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
+  const { canvas, ctx } = surface(width * Math.abs(cos) + height * Math.abs(sin), width * Math.abs(sin) + height * Math.abs(cos));
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.setTransform(cos, sin, -sin, cos, canvas.width / 2, canvas.height / 2);
+  ctx.drawImage(bitmap, -width / 2, -height / 2);
+  bitmap.close();
+  return { picture: await canvas.convertToBlob({ type: "image/png" }), size: { width: canvas.width, height: canvas.height } };
+}
+
+/** Reads the words in a JPG or a PNG. One that lies askew is made level first, since leaning words are often read wrongly. */
 export async function recognize(picture: Blob, { width, height }: Size, languages: readonly Language[], progress: (value: number) => void): Promise<ReadPage> {
   const { m, api } = await engineFor(languages);
   report = progress;
-  m.FS.writeFile("/input", await bytesOf(picture));
-  if (api.SetImageFile(1, 0) === 1) throw new AppError("damaged");
+  const show = async (file: Blob) => {
+    m.FS.writeFile("/input", await bytesOf(file));
+    if (api.SetImageFile(1, 0) === 1) throw new AppError("damaged");
+  };
+  await show(picture);
+  api.FindLines();
+  const lean = api.GetGradient();
+  const level = Math.abs(lean) >= LEVEL ? await levelled(picture, lean) : null;
+  if (level) await show(level.picture);
   api.Recognize(null);
   const { blocks } = JSON.parse(api.GetJSONText()) as Layout;
   const words: ReadWord[] = [];
@@ -79,10 +104,14 @@ export async function recognize(picture: Blob, { width, height }: Size, language
     const good = line.words.filter(({ text, confidence }) => text.trim() && confidence >= SURE);
     const tall = Math.max(0, ...good.map(({ bbox }) => bbox.y1 - bbox.y0));
     // Words of a level line all get its height, so that selecting them looks even.
-    const level = line.bbox.y1 - line.bbox.y0 < tall * 1.6;
+    const even = line.bbox.y1 - line.bbox.y0 < tall * 1.6;
     for (const { text, bbox } of good) {
-      const [top, bottom] = level ? [line.bbox.y0, line.bbox.y1] : [bbox.y0, bbox.y1];
-      words.push({ text: text.trim(), x: bbox.x0 / width, y: top / height, width: (bbox.x1 - bbox.x0) / width, height: (bottom - top) / height });
+      const [top, bottom] = even ? [line.bbox.y0, line.bbox.y1] : [bbox.y0, bbox.y1];
+      const [w, h] = [bbox.x1 - bbox.x0, bottom - top];
+      const middle = { x: bbox.x0 + w / 2, y: top + h / 2 };
+      // Back to where the word is in the picture as it was.
+      const { x, y } = level ? turnedPoint(middle, level.size, { width, height }, -lean) : middle;
+      words.push({ text: text.trim(), x: (x - w / 2) / width, y: (y - h / 2) / height, width: w / width, height: h / height });
     }
   }
   const page = { words, text: words.length ? api.GetUTF8Text().trim() : "", confidence: api.MeanTextConf() };

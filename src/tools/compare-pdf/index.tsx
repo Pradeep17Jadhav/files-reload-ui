@@ -16,10 +16,11 @@ import type { ComparedPair, Comparison } from "../../engines/pdf/compare";
 import type { Area } from "../../lib/geometry";
 import { baseName } from "../../lib/names";
 import { T } from "../../text/en";
+import { TOOL } from "../../text/tools";
 import { runPdf } from "../../workers/clients";
 import type { ToolProps } from "../registry";
 
-const t = T.tool.comparePdf;
+const t = TOOL.comparePdf;
 
 type Kind = "removed" | "added" | "looks";
 

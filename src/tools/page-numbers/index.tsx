@@ -8,11 +8,11 @@ import { ALL_PAGES, AnyPages, anyPagesProblem, pagesOf } from "../../components/
 import { PdfTool } from "../../components/pdf/PdfTool";
 import type { PageNumberOptions } from "../../engines/pdf/types";
 import { countTo } from "../../lib/lists";
-import { T } from "../../text/en";
+import { TOOL } from "../../text/tools";
 import { runPdf } from "../../workers/clients";
 import type { ToolProps } from "../registry";
 
-const t = T.tool.numbers;
+const t = TOOL.numbers;
 const DEFAULTS: Omit<PageNumberOptions, "pages" | "start"> = { anchor: "bc", style: "n", size: 11, margin: 28, color: "#333333" };
 const STYLES = choicesOf(t.styles);
 

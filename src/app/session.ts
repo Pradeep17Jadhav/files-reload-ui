@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from "react";
 import type { WorkFile } from "../lib/workFiles";
 
 /** What outlives a change of page, but never the tab. */
@@ -24,3 +25,17 @@ export function setUnsaved(value: boolean): void {
   else window.removeEventListener("beforeunload", warn);
 }
 export const hasUnsaved = (): boolean => unsaved;
+
+/** Whether somebody works with the tool on the page. Then its guide makes room, and the page has nothing to scroll to. */
+let inUse = false;
+const watchers = new Set<() => void>();
+export function setInUse(value: boolean): void {
+  if (value === inUse) return;
+  inUse = value;
+  for (const watcher of watchers) watcher();
+}
+const watch = (watcher: () => void) => {
+  watchers.add(watcher);
+  return () => void watchers.delete(watcher);
+};
+export const useInUse = (): boolean => useSyncExternalStore(watch, () => inUse, () => false);

@@ -1,0 +1,23 @@
+import type { Guide } from "../guide";
+
+export default {
+  title: "Watermark PDF with text or a logo, free",
+  how: "How to add a watermark to a PDF",
+  steps: [
+    "Drop one or more PDFs on the page.",
+    "Type a text, such as DRAFT, or choose a picture of your logo.",
+    "Set its size, angle and opacity, and the pages it goes on.",
+    "Press “Add watermark” and download the file.",
+  ],
+  facts: [
+    ["Opens", "PDF, several at once"],
+    ["Watermarks", "Text of up to 120 letters, or a picture"],
+    ["You can set", "Size, opacity, angle, place, and repeat over the page"],
+  ],
+  questions: [
+    ["How do I write CONFIDENTIAL across every page?", "Type the word, set the angle to about 45° and lower the opacity, so that the text below can still be read."],
+    ["Can someone remove the watermark?", "With a PDF editor and some patience, yes. A watermark says what a file is, but it does not lock it."],
+    ["Can my logo have a clear background?", "Yes. A PNG, WebP or SVG with clear areas keeps them on the page."],
+  ],
+  related: ["page-numbers", "protect-pdf", "watermark-image", "sign-pdf"],
+} satisfies Guide;
