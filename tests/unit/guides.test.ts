@@ -22,7 +22,8 @@ test("guides are fit for search engines, and lead to other tools", async () => {
     expect(guide.title.length, `${id}: title`).toBeLessThanOrEqual(46);
     expect([3, 4], `${id}: steps`).toContain(guide.steps.length);
     expect(guide.facts.length, `${id}: facts`).toBeGreaterThanOrEqual(2);
-    expect([3, 4, 5], `${id}: questions`).toContain(guide.questions.length);
+    expect([6, 7, 8], `${id}: questions`).toContain(guide.questions.length);
+    expect(new Set(guide.questions.map(([ask]) => ask)).size, `${id}: the same question twice`).toBe(guide.questions.length);
     for (const [ask] of guide.questions) expect(ask, id).toMatch(/\?$/);
     expect([3, 4], `${id}: related`).toContain(guide.related.length);
     expect(new Set(guide.related).size, id).toBe(guide.related.length);

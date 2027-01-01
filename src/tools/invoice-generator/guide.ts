@@ -19,6 +19,9 @@ export default {
     ["Can I write in Hindi, Marathi or Tamil?", "Yes. Words in Indian scripts are saved as sharp pictures, so they look right, but cannot be searched or copied in the PDF."],
     ["Are my business details saved?", "Only if you turn on “Remember my details in this browser”. They stay on this device, and are deleted when you turn it off."],
     ["Is the invoice valid for GST?", "It has places for the usual details of a tax invoice, but this is no tax advice. E-invoices with a QR code, exports and cess are not covered."],
+    ["What has to be on a GST invoice?", "Among other things, both names and addresses, your GSTIN, a number and date, HSN or SAC codes, the taxable value, and each tax with its rate. The form has places for them."],
+    ["When do I use a bill of supply?", "When you sell something without GST, for example goods that are exempt, or under the composition scheme. Choose “Bill of supply” as the kind of document."],
+    ["Can I add my logo and how to pay me?", "Yes. Add a logo under “You”, and your bank account or UPI ID under “More”."],
   ],
   related: ["sign-pdf", "merge-pdf", "protect-pdf", "qr-code-generator"],
 } satisfies Guide;

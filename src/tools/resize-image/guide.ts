@@ -18,6 +18,9 @@ export default {
     ["Can I make a small picture larger?", "Yes, with “Allow making small pictures larger”. It gets more pixels but no new detail, so it looks softer."],
     ["How do I resize many photos at once?", "Drop them together and set one size. Each photo keeps its own shape inside it."],
     ["How do I get a certain size in KB?", "That is the size of the file, not of the picture. Use Compress image and choose “To a file size”."],
+    ["Which size do I need for a website?", "A width of 1200 to 1920 pixels is enough for most pages. Larger pictures only make the page slower."],
+    ["How do I make a picture half as large?", "Resize by percent and choose 50%. Width and height are halved, so a quarter of the pixels is left."],
+    ["What happens if the new shape is different from my picture?", "You choose: fit it inside, fill the size and cut the rest, add clear sides, or stretch it."],
   ],
   related: ["compress-image", "crop-image", "image-sizes", "square-image"],
 } satisfies Guide;

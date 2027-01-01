@@ -18,6 +18,9 @@ export default {
     ["JPG or PNG, which is better?", "PNG keeps text and lines perfectly sharp. JPG is smaller for pages with photos."],
     ["Can I convert only one page?", "Yes. Choose “Chosen pages”, and click the page or type its number."],
     ["How do I get only the photos out of the PDF?", "Use Extract images. It saves the pictures inside the PDF, without the text around them."],
+    ["Can I turn a whole PDF into pictures at once?", "Yes. Keep all pages, and download the pictures together as a ZIP. Every page becomes one picture."],
+    ["How do I put a PDF page into PowerPoint or Word?", "Save the page as PNG with 150 or 300 DPI, and insert that picture into your slide or document."],
+    ["How large are the pictures at 300 DPI?", "An A4 page has about 2480 × 3508 pixels then. At 150 DPI it is half of that on each side."],
   ],
   related: ["images-to-pdf", "extract-images", "ocr-pdf", "compress-image"],
 } satisfies Guide;

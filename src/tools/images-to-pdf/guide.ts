@@ -18,6 +18,9 @@ export default {
     ["Can I turn iPhone photos (HEIC) into a PDF?", "Yes. HEIC photos are read on your device, so you do not have to convert them first."],
     ["Will my pictures be cropped?", "Not unless you want that. “Show all of it” keeps the whole picture, and “Fill the page” cuts what does not fit."],
     ["How do I make the PDF smaller?", "Large photos make a large PDF. Open the result in Compress PDF, or use Make files fit a limit from the start."],
+    ["Can I turn a single photo into a PDF?", "Yes. One picture makes a PDF with one page. Many forms on the web ask for exactly that."],
+    ["How do I get a PDF without white borders?", "Choose the size of the picture as the page size, and “None” as the margin. The page is then as large as the picture."],
+    ["Can pages be upright and sideways in the same PDF?", "Yes. With “Auto” as the orientation, each page follows the shape of its picture."],
   ],
   related: ["scan-to-pdf", "merge-pdf", "compress-pdf", "pdf-to-images"],
 } satisfies Guide;

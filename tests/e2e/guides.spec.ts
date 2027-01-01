@@ -54,6 +54,18 @@ test("the footer leads to the guide, or opens it above work that stays as it is"
   await expect(page.locator(".file-item")).toHaveCount(1);
 });
 
+test("closed answers are in the HTML for search engines, and open with a click", async ({ page, request }) => {
+  const question = "Does merging make my PDF look worse?", next = "Can I merge a PDF with JPG or PNG pictures?", answer = "Each picture becomes a page";
+  expect(await (await request.get("/merge-pdf/")).text()).toContain(answer);
+  await page.goto("/merge-pdf/");
+  await expect(guide(page).getByRole("button", { name: question })).toHaveAttribute("aria-expanded", "true");
+  await expect(guide(page).getByText(answer)).toBeHidden();
+  await guide(page).getByRole("button", { name: next }).click();
+  await expect(guide(page).getByText(answer)).toBeVisible();
+  // Reading is not using the tool, so the guide stays.
+  await expect(guide(page)).toBeVisible();
+});
+
 test("a related tool opens with its own guide", async ({ page }) => {
   await page.goto("/trim-audio/");
   await guide(page).getByRole("link", { name: /^Join audio/ }).click();

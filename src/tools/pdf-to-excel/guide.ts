@@ -18,6 +18,9 @@ export default {
     ["Why does it find no text in my PDF?", "It is probably a scan. Make it readable with OCR PDF first, and then convert that file."],
     ["Are merged cells kept?", "No. Rows and columns are found by the room between words, so merged cells and cells with several lines need some work afterwards."],
     ["Can all pages go into one sheet?", "Yes. Turn on “All pages in one table”. Otherwise each page gets a sheet of its own."],
+    ["Can I open the result in Google Sheets?", "Yes. Google Sheets and LibreOffice both open XLSX and CSV files."],
+    ["Excel or CSV, which should I choose?", "Excel keeps several sheets in one file. CSV is plain text, and suits programs that import data."],
+    ["Is my bank statement uploaded?", "No. The table is read in your browser, and the file never leaves your device."],
   ],
   related: ["ocr-pdf", "extract-pages", "compare-pdf", "pdf-to-images"],
 } satisfies Guide;

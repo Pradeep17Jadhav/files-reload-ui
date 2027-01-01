@@ -18,6 +18,9 @@ export default {
     ["Can it blur a number plate or a name?", "Yes. Drag a box over it, or use the brush. Only faces are found by themselves."],
     ["Can a blur be undone by someone else?", "A weak blur over text or numbers can sometimes be guessed. Use a solid color for those, at an opacity of 100%."],
     ["Why was a face not found?", "Small, turned or covered faces can be missed. Always look at each photo before you share it."],
+    ["Which is safer, blur, squares or a solid color?", "A solid color. Nothing of the face is left under it. Strong blur and large squares are fine for most photos that you share."],
+    ["Can I leave one face visible?", "Yes. Remove its box, and only the others are hidden."],
+    ["Can I hide the faces of children before I post a photo?", "Yes, and it is a good habit. Check faces in the background and in mirrors too, and share the new file, not the original."],
   ],
   related: ["erase-objects", "remove-metadata", "redact-pdf", "photo-editor"],
 } satisfies Guide;

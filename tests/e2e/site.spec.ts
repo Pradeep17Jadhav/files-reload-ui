@@ -57,6 +57,17 @@ test("the menus show every tool, fit a laptop, and lead to sections", async ({ p
     expect(box.y + box.height).toBeLessThanOrEqual(650);
     expect(box.x + box.width).toBeLessThanOrEqual(1366);
     expect(await list.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
+    expect(await list.evaluate((el) => [...el.querySelectorAll("a *")].filter((part) => part.clientWidth && part.scrollWidth > part.clientWidth + 1).map((part) => part.textContent)), `${menu}: names that are cut off`).toEqual([]);
+  }
+  await page.keyboard.press("Escape");
+  // The last menu begins far to the right, and must not leave the window on either side.
+  for (const width of [1152, 1280, 1376]) {
+    await page.setViewportSize({ width, height: 650 });
+    await bar.getByRole("button", { name: "Text and code", exact: true }).click();
+    const box = (await bar.locator("ul ul:visible").boundingBox())!;
+    expect(box.x, `${width}`).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width, `${width}`).toBeLessThanOrEqual(width);
+    await page.keyboard.press("Escape");
   }
   await bar.getByRole("button", { name: "Images", exact: true }).click();
   await bar.getByRole("link", { name: "Make something new" }).click();

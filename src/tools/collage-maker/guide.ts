@@ -18,6 +18,9 @@ export default {
     ["How do I choose which part of a photo shows?", "Drag the photo inside its place, and change “Zoom of this picture” or pinch to come closer."],
     ["Is there a watermark on my collage?", "No. You get only your photos and the gaps you chose."],
     ["Which shape fits an Instagram story?", "9:16. For a post, use 1:1 or 4:5."],
+    ["Can I print the collage?", "Yes. Choose 4096 pixels as the longest side. This is enough for a sharp print of about 35 cm."],
+    ["Can I change the layout after I moved my photos?", "Yes. Press another layout at any time, and then check which part of each photo shows."],
+    ["How do I make a collage without gaps?", "Set the gap to 0. The photos then touch each other."],
   ],
   related: ["join-images", "square-image", "add-border", "images-to-gif"],
 } satisfies Guide;

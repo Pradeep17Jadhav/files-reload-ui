@@ -17,6 +17,9 @@ export default {
     ["Is there a watermark on the meme?", "No. The picture has only what you typed."],
     ["Are there templates?", "No. You bring your own picture, so please check that you may use it."],
     ["Can I use other letters, such as Hindi?", "Yes. Type in any language that your device can show."],
+    ["Can I move the text anywhere?", "Yes. Drag a box to any place on the picture, and change its size, color and outline."],
+    ["Which size is best for a meme?", "Use a picture at least 800 pixels wide, so that the letters stay sharp after an app makes it smaller."],
+    ["Does the text have to be in capitals?", "No. Capitals are only the usual look of a meme. You can choose your own style."],
   ],
   related: ["photo-editor", "images-to-gif", "crop-image", "compress-image"],
 } satisfies Guide;

@@ -19,6 +19,9 @@ export default {
     ["Can I use a photo of my signature?", "Yes. Choose “Picture”. With “Make the paper clear” on, the white paper around the ink disappears."],
     ["Is my signature stored anywhere?", "No. It is not uploaded or saved, not even in your browser. It is gone when you close the page."],
     ["How do I put my initials on every page?", "Make them like a signature, place them once, and press “Same place on every page”."],
+    ["Can I sign a PDF on my phone?", "Yes. Draw your signature with a finger, or type your name. You need no app and no account."],
+    ["Is such a signature valid?", "For many everyday papers it is accepted, but that depends on your country and on who asks for it. When in doubt, ask them whether a picture of a signature is enough."],
+    ["Can two people sign the same PDF?", "Yes. One signs and sends the new file on, and the other opens that file here and adds a signature."],
   ],
   related: ["fill-pdf", "protect-pdf", "merge-pdf", "scan-to-pdf"],
 } satisfies Guide;

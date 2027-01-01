@@ -18,6 +18,9 @@ export default {
     ["Can it ignore spaces?", "Yes. Turn on “Ignore spaces”, and lines that differ only in spaces are not marked."],
     ["Which languages get colors?", "The common ones, such as JavaScript, Python, Java, SQL, HTML, CSS and JSON. The language is guessed, and you can choose another."],
     ["Can I compare two PDFs or Word files?", "For PDFs, use Compare PDF. From Word, copy the text and paste it here."],
+    ["Can I see only what changed?", "Yes. Turn on “Only changes”. Lines that are the same are folded away, and can be opened again."],
+    ["Why are all lines marked as changed?", "The two sides probably differ in every line by spaces or tabs. Turn on “Ignore spaces” to see the real changes."],
+    ["Can I compare two JSON files?", "Yes. Bring both into the same form with JSON formatter first, with “Sort by name” on. Then only real differences are left."],
   ],
   related: ["compare-pdf", "json-formatter", "regex-tester", "hash-generator"],
 } satisfies Guide;

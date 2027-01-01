@@ -112,7 +112,7 @@ These are judgments from reading and small trials, not from building each one.
 
 - **Guides and search engines.** Each tool has steps, formats and questions below it, which search engines need to tell the pages apart. They are in the HTML, and
   go away as soon as somebody opens a file or begins to type, so that the work fits the window and nothing scrolls. "How to use this tool" in the footer then opens
-  them in a dialog. A page that always scrolled, or tabs that hide them, would be in the way or count for less.
+  them in a dialog. The questions are in an accordion, which must not be `lazy`: closed answers then stay in the HTML, and Google counts them in full.
 - **No ratings and no FAQ markup.** We have no ratings to show, and Google no longer shows questions of ordinary sites in its results.
 - **The address of the site** is `SITE` in `src/app/owner.ts`. Without it, the build leaves out everything that needs a whole address: canonical links,
   the sitemap, the preview picture for shared links and structured data.

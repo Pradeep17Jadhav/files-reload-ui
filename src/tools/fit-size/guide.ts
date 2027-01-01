@@ -18,6 +18,9 @@ export default {
     ["What is made smaller?", "The pictures, and only as far as needed. Text from your PDFs stays sharp."],
     ["What if the limit is too small?", "The tool stops before the pictures are ruined, and tells you that the limit was not reached. Fewer pages or a larger limit help."],
     ["Can I use it for one file only?", "Yes. One PDF or one photo works too, and comes out as a PDF under the limit."],
+    ["How do I get my documents under 200 KB or 500 KB for an online form?", "Add them, pick that limit and press “Make it fit”. Look at the result closely, since photos lose detail at such small sizes."],
+    ["Which size should I choose for email?", "Many mail services allow 20 or 25 MB for everything together. The file grows by about a third on its way, so 14 MB or less is a safe choice."],
+    ["Can I leave pages out?", "Yes, and it often saves the most. Take out empty or double pages with Remove pages first, and then add the shorter PDF here."],
   ],
   related: ["compress-pdf", "merge-pdf", "compress-image", "images-to-pdf"],
 } satisfies Guide;

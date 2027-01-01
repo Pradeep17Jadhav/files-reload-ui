@@ -19,6 +19,9 @@ export default {
     ["Why does the recorder not hear me?", "Allow the microphone for this site in your browser, and check in your system that the right one is chosen."],
     ["How long can I record?", "There is no fixed limit. Long recordings need memory, so save in parts when you record for hours."],
     ["Does it record calls or the sound of the computer?", "No. It only records the microphone."],
+    ["Which format should I choose for my recording?", "MP3 for sending, as it plays everywhere. WAV if you want to edit it further."],
+    ["How do I get a clear recording?", "Go to a quiet room with soft things in it, stay about a hand away from the microphone, and watch that the level is not too loud."],
+    ["Can I cut mistakes out after recording?", "You can take away the start and the end here. For the middle, save the recording and open it in Trim audio."],
   ],
   related: ["trim-audio", "remove-silence", "change-volume", "compress-audio"],
 } satisfies Guide;

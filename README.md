@@ -38,7 +38,7 @@ docs/           how to add a tool, decisions, and what is not tested yet
 
 - The home page, search, menus and "Go on with this result" come from `src/tools/registry.tsx`.
 - A tool is made from `ImageTool`, `PdfTool`, `SoundTool` or another frame, and is mostly its options.
-- The build writes the headers of `scripts/headers.mjs` to `dist/_headers`, which Cloudflare reads.
+- The security headers are in `scripts/headers.mjs`. The site is on Vercel, which reads them from `vercel.json`, and a unit test keeps both the same. The build also writes `dist/_headers` for Cloudflare.
 - `docs/decisions.md` says why things are the way they are, and `docs/pending-tests.md` what has not been tested.
 - `AGENTS.md` has the rules of the code in short, for coding agents and for people.
 
@@ -46,8 +46,8 @@ docs/           how to add a tool, decisions, and what is not tested yet
 
 ## Hosting
 
-Set `SITE` in `src/app/owner.ts` to the address of the site first, such as `https://example.com`, or build with `SITE_ADDRESS`. The sitemap, the canonical
+The address of the site is `SITE` in `src/app/owner.ts`. Change it when the site moves, or build with `SITE_ADDRESS`. The sitemap, the canonical
 links and the preview of shared links need it, and the build warns when it is missing. After that, give `/sitemap.xml` to Google Search Console and Bing Webmaster Tools.
 
 Upload `dist/` as static files. The headers in `dist/_headers` must be sent with **every** file, because workers get their
-security policy from their own file. A host that ignores `_headers` needs the same headers set in its own way.
+security policy from their own file. Vercel ignores `_headers` and uses `vercel.json`. Any other host needs the same headers set in its own way.

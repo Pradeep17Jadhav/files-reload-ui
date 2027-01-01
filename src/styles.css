@@ -134,7 +134,7 @@ main { flex: 1; outline: none; }
 .app-bar li:has([data-menu="image"]) { --tile: color-mix(in srgb, var(--marigold) 24%, transparent); --tile-ink: var(--uir-secondary); }
 .app-bar li:has([data-menu="audio"]) { --tile: color-mix(in srgb, var(--mint) 26%, transparent); --tile-ink: var(--mint-ink); }
 .app-bar li:has([data-menu="video"]) { --uir-navbar-submenu-width: min(32rem, calc(100vw - 2rem)); --tile: color-mix(in srgb, var(--coral) 30%, transparent); --tile-ink: var(--coral-ink); }
-.app-bar li:has([data-menu="code"]) { --uir-navbar-submenu-width: min(32rem, calc(100vw - 2rem)); --tile: color-mix(in srgb, var(--iris) 30%, transparent); --tile-ink: var(--iris-ink); }
+.app-bar li:has([data-menu="code"]) { --tile: color-mix(in srgb, var(--iris) 30%, transparent); --tile-ink: var(--iris-ink); }
 .app-bar ul ul { grid-auto-flow: dense; column-gap: 0.5rem; }
 .app-bar.app-bar ul ul a { align-items: center; grid-template: "icon label" / auto minmax(0, 1fr); padding: 0.25rem 0.6rem 0.25rem 0.35rem; border-radius: 0.8rem; color: var(--uir-text); }
 .app-bar ul ul a > [aria-hidden] { width: 2.125rem; height: 2.125rem; align-items: center; justify-content: center; border-radius: 0.65rem; background: var(--tile); color: var(--tile-ink); opacity: 1; }
@@ -153,6 +153,12 @@ main { flex: 1; outline: none; }
   .app-bar ul ul { grid-template-columns: repeat(4, auto); }
   .app-bar li:has(> a > * > [data-column="2"]) { grid-column: 3; }
   .app-bar li:has(> a > * > [data-column="3"]) { grid-column: 4; }
+}
+/* This menu begins further right, so it has less room beside it. */
+@media (72rem <= width < 85rem) {
+  .app-bar li:has([data-menu="code"]) ul { grid-template-columns: repeat(2, auto); }
+  .app-bar li:has([data-menu="code"]) li:has(> a > * > [data-column="2"]) { grid-column: 1; }
+  .app-bar li:has([data-menu="code"]) li:has(> a > * > [data-column="3"]) { grid-column: 2; }
 }
 .brand { display: inline-flex; align-items: center; gap: 0.55rem; color: var(--uir-text); font: 700 1.25rem/1 var(--uir-font-family-heading); letter-spacing: -0.02em; text-decoration: none; }
 .page { width: 100%; max-width: 76rem; margin-inline: auto; padding: 1.25rem max(1.25rem, env(safe-area-inset-left)) 2rem; }

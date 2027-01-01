@@ -18,6 +18,9 @@ export default {
     ["Does a WAV made from an MP3 sound better?", "No. What the MP3 left out does not come back. It only makes the file larger, which some programs need."],
     ["Why can I not choose M4A?", "Firefox cannot write it. Use Chrome, Edge or Safari for M4A, or choose MP3."],
     ["Are the title and cover kept?", "Yes, where the new format has room for them. You can change them with Song details."],
+    ["Which format is best?", "MP3 for playing everywhere, WAV for editing, and FLAC to keep everything in a smaller file than WAV."],
+    ["How do I convert M4A or a voice memo from an iPhone to MP3?", "Drop the file here, keep MP3 as the format and press “Convert”. Several memos can be done in one go."],
+    ["Which quality should I choose for MP3?", "192 kbit/s sounds good for music, and 128 is fine for most ears. For speech, less is enough."],
   ],
   related: ["compress-audio", "extract-audio", "trim-audio", "song-details"],
 } satisfies Guide;

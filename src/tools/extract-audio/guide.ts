@@ -19,6 +19,9 @@ export default {
     ["Is my video uploaded?", "No. Even a large video stays on your device, so there is no waiting for an upload."],
     ["Can I get the sound of a YouTube video?", "Not from a link. This tool only opens video files that you have on your device, and that you may use."],
     ["Why does it say that there is no sound?", "The video may be silent, or its sound is in a format that your browser cannot read. Another browser may help."],
+    ["Which format should I choose for the sound?", "MP3 plays everywhere. Choose WAV for editing, or “Keep the original sound” if you want it exactly as it is in the video."],
+    ["Can I take only a part of the sound?", "Yes. Set the start and the end before you press “Extract audio”."],
+    ["Can I get the sound from several videos at once?", "Yes. Drop them together, and download the sounds as one ZIP."],
   ],
   related: ["convert-audio", "trim-audio", "trim-video", "mute-video"],
 } satisfies Guide;

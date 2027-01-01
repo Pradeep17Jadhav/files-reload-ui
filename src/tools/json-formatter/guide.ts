@@ -18,6 +18,9 @@ export default {
     ["Does it change my numbers?", "No. Long numbers keep every digit, which many other formatters do not manage."],
     ["Can it sort the names?", "Yes. “Sort by name” puts the names in every object in order. Lists stay as they are."],
     ["Can it remove comments?", "No. JSON has no comments, so the first one is shown as a mistake. Delete it and go on."],
+    ["How do I make JSON smaller?", "Choose “One line” as the spaces. All line breaks and spaces between the values go away, and the data stays the same."],
+    ["Is my JSON sent to a server?", "No. It is checked and formatted in your browser, so keys and customer data stay with you."],
+    ["Why are single quotation marks a mistake?", "JSON only allows straight double ones, around names and texts. JavaScript is less strict, which is why copied code often fails."],
   ],
   related: ["jwt-decoder", "base64-encode-decode", "diff-checker", "regex-tester"],
 } satisfies Guide;

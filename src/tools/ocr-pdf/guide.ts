@@ -19,6 +19,9 @@ export default {
     ["Can it read handwriting?", "Not well. It is made for printed text. Neat block letters may work, but check them."],
     ["Why are there mistakes in the text?", "The usual reasons are a blurred or dark scan, or the wrong language. A sharp scan of 300 DPI gives the best result."],
     ["What happens to pages that have text already?", "They are left as they are. Only pages without text are read."],
+    ["Can I copy text from a photo?", "Yes. Drop the photo, choose “Plain text” and press “Read the text”. You get a text file to copy from."],
+    ["Does a searchable PDF look different from my scan?", "No. Your scan stays as it is. The text lies behind it, unseen, so that you can search, select and copy it."],
+    ["Can it read a page in two languages?", "Yes. Choose the main one as “Language of the text” and the other as “Second language”, such as Hindi and English."],
   ],
   related: ["scan-to-pdf", "pdf-to-excel", "compress-pdf", "pdf-to-images"],
 } satisfies Guide;

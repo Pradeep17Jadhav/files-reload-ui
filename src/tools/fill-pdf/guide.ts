@@ -18,6 +18,9 @@ export default {
     ["Can others change my answers?", "They can in most PDF readers. Turn on “Make the answers permanent”, and they become part of the page."],
     ["Are my answers sent to anyone?", "No. They stay in your browser, and are only saved in the file you download."],
     ["How do I sign the form after that?", "Fill it in first, then open the result in Sign PDF and put your signature on it."],
+    ["Can I save a half filled form and go on later?", "Yes. Save the form, and open the saved file here again. Your answers are in its fields, unless you made them permanent."],
+    ["Can I fill in a form on my phone?", "Yes. The fields are shown as a list, which is easier to use on a small screen than the page itself."],
+    ["What does “Required” beside a field mean?", "Whoever made the form wants an answer there. Fill it in, or the form may be sent back to you."],
   ],
   related: ["sign-pdf", "create-pdf-form", "protect-pdf", "pdf-details"],
 } satisfies Guide;

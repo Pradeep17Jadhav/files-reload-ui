@@ -19,6 +19,9 @@ export default {
     ["Can I add a field for a signature?", "No. Only text, long text, checkboxes and lists can be added. People can sign the filled form with Sign PDF."],
     ["How do I make a list to choose from?", "Add the field “List of choices” and type its choices, one on each line."],
     ["Where do the answers go?", "Only into the file of the person who fills it in. They send the file back to you, and nothing is collected online."],
+    ["Do I need Adobe Acrobat to make a form?", "No. The fields are added here in your browser, and people can fill them in with common PDF readers or with Fill in PDF forms."],
+    ["Can I change the fields of a form that I made before?", "You can add more fields to it, but those that are in the file already cannot be moved here. Keep the PDF without fields, so that you can start again."],
+    ["How do I make a field that must not be left empty?", "Turn on “Has to be filled in” for it. Many readers then show that an answer is missing."],
   ],
   related: ["fill-pdf", "sign-pdf", "merge-pdf", "images-to-pdf"],
 } satisfies Guide;

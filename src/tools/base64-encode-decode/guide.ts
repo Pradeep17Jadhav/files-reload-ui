@@ -18,6 +18,9 @@ export default {
     ["Why is the result longer than the file?", "Three bytes become four letters, so Base64 is about a third longer."],
     ["Can I turn Base64 back into a picture?", "Yes. Decode it. A picture is shown, and you can download it as a file."],
     ["What is the kind for web addresses?", "It uses - and _ in place of + and /, which have a meaning of their own in an address. Tokens use it too."],
+    ["How do I put a picture straight into HTML or CSS?", "Drop the picture and turn on “As a data address, for HTML and CSS”. Use the result as the address of the picture. This is best for small icons."],
+    ["What are the = signs at the end?", "They fill the last group up to four letters. They are part of Base64, so copy them too."],
+    ["Are my files uploaded to be encoded?", "No. Text and files are encoded and decoded in your browser."],
   ],
   related: ["json-formatter", "jwt-decoder", "hash-generator", "convert-image"],
 } satisfies Guide;

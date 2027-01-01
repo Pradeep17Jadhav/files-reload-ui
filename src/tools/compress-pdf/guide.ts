@@ -18,6 +18,9 @@ export default {
     ["Does the text stay sharp?", "Yes. Only the pictures inside the PDF are made smaller. Text stays text, and can still be searched and copied."],
     ["Why did my PDF hardly get smaller?", "It probably has few large pictures. A file that is mostly text is small already, so there is little left to save."],
     ["Can I put several files under one size limit?", "Yes, with Make files fit a limit. It joins PDFs and pictures into one PDF below the size you choose."],
+    ["Which strength should I choose?", "“Balanced” suits most files. Take “Light” for something you want to print, and “Strong” when the size matters more than the photos."],
+    ["Can I compress a scanned PDF?", "Yes, and scans often shrink the most, since every page is one large picture. Look at the small print in the result before you send it."],
+    ["Can I compress several PDFs at once?", "Yes. Drop them together. Each one is made smaller on its own, and you can download them all as one ZIP."],
   ],
   related: ["fit-size", "merge-pdf", "compress-image", "split-pdf"],
 } satisfies Guide;

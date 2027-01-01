@@ -19,6 +19,9 @@ export default {
     ["What if the corners of the paper are not found?", "Drag the four corners onto the paper yourself. A darker table below the paper helps next time."],
     ["Can I scan several pages into one PDF?", "Yes. Add a photo for each page and drag them into order. All of them become one PDF."],
     ["Can I search or copy the text in the scan?", "Not yet, since it is a picture. Open the result in OCR PDF to add text that you can search."],
+    ["How do I get a good scan with a phone?", "Lay the paper on a dark, even table in good light, hold the phone above it, and keep your shadow off the page."],
+    ["Which look should I choose?", "“Clean, in color” suits most papers. “Black and white” is best for plain text, and “As in the photo” for pictures."],
+    ["Can I scan both sides of an ID card?", "Yes. Take one photo of each side, and both become pages of the same PDF."],
   ],
   related: ["ocr-pdf", "images-to-pdf", "compress-pdf", "merge-pdf"],
 } satisfies Guide;

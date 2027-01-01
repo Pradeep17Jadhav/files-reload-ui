@@ -18,6 +18,9 @@ export default {
     ["Can it play forward and then back?", "Yes. Choose “Forward and back” as the order. This looks smooth for short movements."],
     ["Can I make a GIF from a video?", "Not here. This tool takes pictures. Save some frames of the video as pictures first."],
     ["Why do the colors look a little different?", "A GIF can only have 256 colors in a picture. Drawings look fine, and photos lose some fine shades."],
+    ["How long should each picture be shown?", "0.1 seconds or less looks like a movement. For a slide show with photos, take 1 to 3 seconds."],
+    ["Can the GIF play only once?", "Yes. Turn off “Play again and again”. It then stops at the end."],
+    ["What happens to pictures of different shapes?", "Choose “Show all of it” to see each picture whole, or “Fill the frame” to cut what does not fit."],
   ],
   related: ["collage-maker", "resize-image", "compress-image", "meme-generator"],
 } satisfies Guide;

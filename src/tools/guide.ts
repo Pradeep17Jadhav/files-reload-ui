@@ -8,7 +8,7 @@ export interface Guide {
   steps: readonly string[];
   /** Formats and limits, as a name and its value. */
   facts: readonly (readonly [name: string, value: string])[];
-  /** Three to five questions with their answers. Each has to be true for the code, and about this tool. */
+  /** Six to eight questions with their answers. Each has to be true for the code, and about this tool. */
   questions: readonly (readonly [ask: string, answer: string])[];
   /** Ids of three or four tools that people need before or after this one. */
   related: readonly string[];

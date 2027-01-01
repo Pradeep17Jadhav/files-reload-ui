@@ -17,6 +17,9 @@ export default {
     ["How do I make an MP3 louder without distortion?", "Use “As loud as possible”. It raises the sound until its highest peak is just below the limit, and squeezes nothing."],
     ["How do I give many songs the same loudness?", "Drop them all and choose “Normalize loudness”. Each one is brought to the same target."],
     ["How much is 6 dB?", "The wave gets twice as high. To most ears, a sound is twice as loud at about 10 dB more."],
+    ["What does LUFS mean?", "It is a measure of how loud a sound seems over its whole length. Music and podcast apps use it to play everything equally loud."],
+    ["Why does it not get louder any more?", "The loudest moments have reached the limit. More volume would only hold them down, and the sound would become flat."],
+    ["Can I make a recording quieter?", "Yes. Move the volume below 0 dB. 10 dB less sounds about half as loud."],
   ],
   related: ["equalizer", "compress-audio", "fade-audio", "join-audio"],
 } satisfies Guide;

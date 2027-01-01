@@ -18,6 +18,9 @@ export default {
     ["Does it check the signature?", "No. That needs the key of whoever issued it. So a token that can be read here is not proof of anything."],
     ["Why can I read a token without a key?", "The parts of a usual JWT are only written in Base64, not encrypted. The signature protects it from changes, not from readers."],
     ["Why is only the header shown?", "Then the token is encrypted. Its content can only be opened with the right key."],
+    ["How do I see whether a token has expired?", "Look at “Expires”. The time in the token is shown as a date, with a note when it has passed."],
+    ["What do iat, nbf and exp mean?", "They are times: when the token was issued, from when it is valid, and until when."],
+    ["What does it mean when a token is not signed?", "Its header says “none” as the method. Anyone could have written or changed it, so a server must never trust it."],
   ],
   related: ["base64-encode-decode", "json-formatter", "hash-generator", "regex-tester"],
 } satisfies Guide;

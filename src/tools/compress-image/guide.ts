@@ -18,6 +18,9 @@ export default {
     ["Why does my PNG hardly get smaller?", "PNG never loses quality, so it can only shrink a little. Save it as WebP or JPG to make it much smaller."],
     ["Will I see a difference?", "At the usual quality of 75, most photos look the same. Drag the line in the preview to compare them closely."],
     ["Can I compress many photos at once?", "Yes. Drop them together, and download the results as one ZIP."],
+    ["Which format gives the smallest picture?", "AVIF, and then WebP. JPG is a bit larger, but opens everywhere, so take it for forms and older programs."],
+    ["How do I make a photo smaller for an online application?", "Read the limit on the form, press “To a file size” and choose it or a smaller one. Save as JPG if the form does not say otherwise."],
+    ["Does compressing change the width and height?", "Not with the quality slider. With a file size as the goal, the picture can also lose some pixels, unless you turn that off."],
   ],
   related: ["resize-image", "convert-image", "compress-pdf", "crop-image"],
 } satisfies Guide;

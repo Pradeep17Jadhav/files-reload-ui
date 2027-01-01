@@ -18,6 +18,9 @@ export default {
     ["Can I move several pages at once?", "Yes. Select them first, and then drag one of them. The others come along."],
     ["How do I drag pages on a phone?", "Hold a page for a moment until it lifts, and then move it. The buttons below each page do the same."],
     ["Can I undo a mistake?", "“Undo all changes” brings back the pages as they were. Your own file on your device is never changed."],
+    ["Can I add a blank page between two others?", "Yes. Add one and drag it to its place. This helps when a chapter should begin on the right side of a printed book."],
+    ["Can I turn a single page that lies on its side?", "Yes. Use the turn button of that page. All other pages stay as they are."],
+    ["Can I put pages of another PDF in between?", "Not here, since this tool opens one file. Merge PDF lets you drag pages of several files among each other."],
   ],
   related: ["merge-pdf", "remove-pages", "extract-pages", "rotate-pdf"],
 } satisfies Guide;

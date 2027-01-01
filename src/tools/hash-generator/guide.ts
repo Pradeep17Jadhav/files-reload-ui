@@ -18,6 +18,9 @@ export default {
     ["Which hash should I use?", "SHA-256, unless something else is asked for. MD5 and SHA-1 can be forged, so use them only to find damage."],
     ["Can a hash be turned back into the file?", "No. It is a short fingerprint. The file cannot be made from it."],
     ["Can I store passwords as such a hash?", "Better not. These are fast, which helps whoever wants to guess. Programs should use bcrypt or Argon2 for that."],
+    ["Why is my hash different from the one on the website?", "The file may be damaged, changed or another version. Download it again from the official page, and check that you compare the same kind of hash."],
+    ["What is a checksum?", "Another word for such a hash. If one bit of the file changes, the whole checksum looks different."],
+    ["Is my file uploaded to make the hash?", "No. It is read in your browser, piece by piece, so even private files are fine."],
   ],
   related: ["password-generator", "base64-encode-decode", "diff-checker", "jwt-decoder"],
 } satisfies Guide;

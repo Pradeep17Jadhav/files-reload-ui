@@ -1,3 +1,4 @@
+import { Accordion } from "uireload/components/accordion";
 import { Breadcrumbs } from "uireload/components/breadcrumbs";
 import { KeyValueList } from "uireload/components/key-value-list";
 import { StepCards } from "uireload/components/step-cards";
@@ -18,7 +19,8 @@ export const GuideText = ({ guide }: { guide: Guide }) => (
     <div className="guide-parts">
       <section>
         <Text variant="h2" size="lg">{T.guide.questions}</Text>
-        {guide.questions.map(([ask, answer]) => <div key={ask}><Text variant="h3" size="md">{ask}</Text><p>{answer}</p></div>)}
+        {/* Never `lazy`: closed answers have to be in the HTML, where search engines read them. */}
+        <Accordion selectionMode="multiple" defaultValue={[guide.questions[0]![0]]} items={guide.questions.map(([ask, answer]) => ({ id: ask, title: ask, children: <p>{answer}</p> }))} />
       </section>
       <section>
         <Text variant="h2" size="lg">{T.guide.facts}</Text>
