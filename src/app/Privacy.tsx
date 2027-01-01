@@ -15,7 +15,7 @@ export function Privacy() {
         <li>File names, contents and passwords are not stored or logged.</li>
       </ul>
       <Heading>What is stored</Heading>
-      <p>Your browser remembers the options you chose last, such as a quality or a page size, and whether you like light or dark. That stays on your device. You can remove it by clearing the data of this site in your browser.</p>
+      <p>Your browser remembers the options you chose last, such as a format or a page size, and whether you like light or dark. That stays on your device. You can remove it by clearing the data of this site in your browser.</p>
       <Heading>No one else is watching</Heading>
       <p>There are no ads, no statistics and no code from other companies. Like any website, the service that hosts these pages sees that a browser asked for them, but nothing about your files.</p>
       <Heading>Check it yourself</Heading>

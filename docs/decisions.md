@@ -50,7 +50,7 @@ These are judgments from reading and small trials, not from building each one.
 
 ## Own small pieces instead of libraries
 
-- **Router and page builder.** The site has 57 plain pages. Our own router is smaller than React Router, and needs no script
+- **Router and page builder.** The site has 59 plain pages. Our own router is smaller than React Router, and needs no script
   inside the HTML, so the security policy can forbid those.
 - **Talking to workers.** Cancel ends the worker at once, whatever it is doing. Idle workers are closed to free memory.
 
@@ -180,3 +180,10 @@ Compressing **to a target size** saves the file several times to find the best r
 
 When the browsers were installed from inside a Windows Store style app, Firefox can fail with "spawn UNKNOWN". Copy its folder
 from `%LOCALAPPDATA%\ms-playwright` to a folder outside AppData and set `PLAYWRIGHT_BROWSERS_PATH` to that.
+
+## Quality and the panel of choices
+
+- Every tool writes at quality 100, which the owner asked for. Only Compress image and Compress PDF go lower, since that is what they are for. Files can get larger than the originals.
+- A square keeps its size at every zoom. "Smaller when zoomed in" never makes up pixels.
+- What cuts something off a picture, such as "Fill the frame", is not remembered between visits.
+- The choices of every tool fit a window of 1366 × 768 without scrolling. Keep hints to one line, put the label beside a field, and two short sliders in a `Pair`.

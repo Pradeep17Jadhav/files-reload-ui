@@ -22,11 +22,13 @@ import type { ToolProps } from "../registry";
 
 const t = T.tool.gif;
 const SIDES = [320, 480, 640, 800, 1080].map((side) => ({ value: side, label: `${side} px` }));
-const DEFAULTS = { delay: 0.5, loop: true, both: false, side: 640, shape: "original", cover: false, color: "#ffffff" };
+const DEFAULTS = { delay: 0.5, loop: true, both: false, side: 640, shape: "original", color: "#ffffff" };
 
 export default function ImagesToGif({ tool }: ToolProps) {
   const [settings, set] = useSettings(tool.id, DEFAULTS);
-  const { delay, loop, both, side, shape, cover, color } = settings;
+  /** Not remembered, since it cuts something off. */
+  const [cover, setCover] = useState(false);
+  const { delay, loop, both, side, shape, color } = settings;
   /** All frames have the size of the first. */
   const sizeOf = (first: Size): Size => {
     const ratio = ratioOf(shape, first)!;
@@ -44,7 +46,7 @@ export default function ImagesToGif({ tool }: ToolProps) {
       runLabel={t.run}
       reorder
       minFiles={2}
-      settings={settings}
+      settings={[settings, cover]}
       stage={({ ready }) => <Player entries={ready} frames={frames(ready)} order={frameOrder(ready.length, both)} delay={delay} />}
       options={() => (
         <>
@@ -54,7 +56,7 @@ export default function ImagesToGif({ tool }: ToolProps) {
           <Switch label={t.loop} checked={loop} onCheckedChange={(next) => set({ loop: next })} />
           <ChoiceList label={t.side} value={side} options={SIDES} onChange={(next) => set({ side: next })} />
           <ShapePicker value={shape} first={["original"]} onChange={(next) => set({ shape: next })} />
-          <ChoiceRadios label={t.fit} value={cover ? "cover" : "contain"} onChange={(next) => set({ cover: next === "cover" })} options={[{ value: "contain", label: t.contain }, { value: "cover", label: t.cover }]} />
+          <ChoiceRadios look="row" label={t.fit} value={cover ? "cover" : "contain"} onChange={(next) => setCover(next === "cover")} options={[{ value: "contain", label: t.contain }, { value: "cover", label: t.cover }]} />
           {!cover && <ColorField label={T.output.color} value={color} onChange={(next) => set({ color: next })} />}
         </>
       )}

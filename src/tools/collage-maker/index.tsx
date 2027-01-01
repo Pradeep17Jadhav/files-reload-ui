@@ -13,10 +13,13 @@ import { collage, layoutsFor, MIDDLE, MOST_CELLS, type View } from "../../lib/ar
 import { scaledSize, type Area } from "../../lib/geometry";
 import { clamp } from "../../lib/numbers";
 import { ratioOf } from "../../lib/shapes";
+import { Pair } from "../../components/layout";
 import { T } from "../../text/en";
 import type { ToolProps } from "../registry";
 
 const t = T.tool.collage;
+/** Far enough to see all of a wide picture in a tall place. */
+const FARTHEST = 0.25;
 const SIDES = [1080, 2048, 4096].map((side) => ({ value: side, label: `${side} px` }));
 
 export default function CollageMaker({ tool }: ToolProps) {
@@ -37,6 +40,7 @@ export default function CollageMaker({ tool }: ToolProps) {
       tool={tool}
       runLabel={t.run}
       name={t.name}
+      hint={t.hint}
       minFiles={2}
       settings={[settings, layout, views.all]}
       blocked={({ ready }) => (ready.length > MOST_CELLS ? t.many(MOST_CELLS) : null)}
@@ -45,11 +49,12 @@ export default function CollageMaker({ tool }: ToolProps) {
       options={({ ready, active }) => ready.length <= MOST_CELLS && (
         <>
           <Layouts layouts={layoutsFor(ready.length)} value={layout} onChange={setLayout} />
-          <Text size="sm" tone="muted">{t.hint}</Text>
-          <SliderField label={t.zoom} min={100} max={400} unit="%" value={Math.round(views.of(active).zoom * 100)} onChange={(zoom) => views.set(active, (now) => ({ ...now, zoom: zoom / 100 }))} />
+          <SliderField label={t.zoom} min={FARTHEST * 100} max={400} unit="%" value={Math.round(views.of(active).zoom * 100)} onChange={(zoom) => views.set(active, (now) => ({ ...now, zoom: zoom / 100 }))} />
           <ShapePicker value={shape} onChange={(next) => set({ shape: next })} />
-          <SliderField label={t.gap} min={0} max={10} step={0.5} unit="%" value={gap} onChange={(next) => set({ gap: next })} />
-          <SliderField label={t.radius} min={0} max={25} unit="%" value={radius} onChange={(next) => set({ radius: next })} />
+          <Pair>
+            <SliderField label={t.gap} min={0} max={10} step={0.5} unit="%" value={gap} onChange={(next) => set({ gap: next })} />
+            <SliderField label={t.radius} min={0} max={25} unit="%" value={radius} onChange={(next) => set({ radius: next })} />
+          </Pair>
           <ChoiceList label={t.side} value={side} options={SIDES} onChange={(next) => set({ side: next })} />
         </>
       )}
@@ -125,7 +130,7 @@ function Cells({ context: { ready, active, activate, arrange }, composition, vie
       const entry = cell && ready[Number(cell.dataset["cell"])];
       if (!entry) return false;
       const view = viewOf(entry);
-      onView(entry, { ...view, zoom: clamp(view.zoom * factor, 1, 4) });
+      onView(entry, { ...view, zoom: clamp(view.zoom * factor, FARTHEST, 4) });
       return true;
     }} place={({ index, children, ...props }) => {
       const entry = ready[index]!;

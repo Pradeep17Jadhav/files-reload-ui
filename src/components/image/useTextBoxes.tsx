@@ -9,6 +9,7 @@ import { T } from "../../text/en";
 import { BoxButtons } from "../BoxButtons";
 import type { Box } from "../BoxEditor";
 import { ChoiceButtons, ChoiceList, choicesOf, ColorField } from "../fields";
+import { Pair } from "../layout";
 import { useBoxes } from "../useBoxes";
 import type { ImageEntry } from "../workspace/entries";
 import { EditedBoxes } from "./EditedBoxes";
@@ -46,9 +47,11 @@ export function useTextBoxes(style: TextStyle, start: readonly Area[] = []) {
             <ChoiceList size="sm" label={t.font} value={first.font} options={FONTS} onChange={(font) => change({ font })} />
             <ChoiceButtons<TextAlign> size="sm" label={t.align} value={first.align} options={choicesOf(t.aligns)} onChange={(align) => change({ align })} />
             <ColorField value={first.color} swatches={["#ffffff", "#000000", "#ffe14d", "#e5484d"]} onChange={(color) => change({ color })} />
-            <Switch label={t.outline} checked={first.outline !== null} onCheckedChange={(on) => change({ outline: on ? "#000000" : null })} />
+            <Pair>
+              <Switch label={t.outline} checked={first.outline !== null} onCheckedChange={(on) => change({ outline: on ? "#000000" : null })} />
+              <Switch label={t.capitals} checked={first.capitals} onCheckedChange={(capitals) => change({ capitals })} />
+            </Pair>
             {first.outline !== null && <ColorField label={t.outlineColor} value={first.outline} swatches={["#000000", "#ffffff"]} onChange={(outline) => change({ outline })} />}
-            <Switch label={t.capitals} checked={first.capitals} onCheckedChange={(capitals) => change({ capitals })} />
           </>
         )}
       </>

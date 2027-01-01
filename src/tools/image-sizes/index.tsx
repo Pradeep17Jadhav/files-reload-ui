@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
 import { ChoiceRadios } from "../../components/fields";
 import { useBlobUrl, useSettings } from "../../components/hooks";
 import { ImageTool, type Version } from "../../components/image/ImageTool";
@@ -15,11 +15,13 @@ interface Settings {
   sizes: string[];
   fit: Exclude<BoxFit, "exact">;
 }
-const DEFAULTS: Settings = { sizes: ["16x16", "32x32", "128x128", "512x512"], fit: "pad" };
+const DEFAULTS: Pick<Settings, "sizes"> = { sizes: ["16x16", "32x32", "128x128", "512x512"] };
 
 export default function ImageSizes({ tool }: ToolProps) {
-  const [settings, set] = useSettings(tool.id, DEFAULTS);
-  const { sizes, fit } = settings;
+  const [{ sizes }, set] = useSettings(tool.id, DEFAULTS);
+  /** Not remembered, since one of them cuts something off. */
+  const [fit, setFit] = useState<Settings["fit"]>("pad");
+  const settings: Settings = { sizes, fit };
   const versions = ({ image }: ImageEntry): Version[] => sizes.map((name) => {
     const ops = boxOps(image, sizeNamed(name), fit);
     return { suffix: sizeName(sizeAfter(image, ops)), ops };
@@ -38,7 +40,7 @@ export default function ImageSizes({ tool }: ToolProps) {
       options={() => (
         <>
           <SizePicker value={sizes} onChange={(next) => set({ sizes: next })} />
-          <ChoiceRadios label={t.fit} value={fit} onChange={(next) => set({ fit: next })}
+          <ChoiceRadios label={t.fit} value={fit} onChange={(next) => setFit(next)}
             options={[{ value: "pad", label: T.tool.resize.fits.pad }, { value: "cover", label: T.tool.resize.fits.cover }, { value: "inside", label: T.tool.resize.fits.inside }]} />
         </>
       )}

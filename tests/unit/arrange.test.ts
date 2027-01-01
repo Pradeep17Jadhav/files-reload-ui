@@ -3,7 +3,7 @@ import { autoSliders } from "../../src/engines/image/adjust";
 import { fillHole } from "../../src/engines/image/erase";
 import { PLAIN_SLIDERS } from "../../src/engines/image/look";
 import { boxOps, framed, NO_FRAME, sizeAfter } from "../../src/engines/image/size";
-import { collage, containPlace, coverPart, fillZoom, fitCanvas, frameOrder, frameOver, joinPictures, layoutsFor, MIDDLE, MOST_CELLS, pixelsIn, zoomView } from "../../src/lib/arrange";
+import { collage, containPlace, coverPart, fillZoom, fitCanvas, frameOrder, frameOver, joinPictures, layoutsFor, MIDDLE, placeIn, MOST_CELLS, pixelsIn, zoomView } from "../../src/lib/arrange";
 import { dragHandle, FULL, turnArea } from "../../src/lib/geometry";
 import { mainColors, writeColor } from "../../src/lib/palette";
 import { sheetGrid, sheetPlan } from "../../src/lib/sheets";
@@ -154,4 +154,10 @@ test("a picture that fills its frame leaves no line at a side", () => {
       }
     }
   }
+});
+
+test("a picture that is further away than its place shows all of itself", () => {
+  const box = { x: 100, y: 0, width: 200, height: 200 };
+  expect(placeIn({ width: 400, height: 200 }, box, MIDDLE)).toEqual({ at: box, from: { x: 0.25, y: 0, width: 0.5, height: 1 } });
+  expect(placeIn({ width: 400, height: 200 }, box, { ...MIDDLE, zoom: 0.5 })).toEqual({ at: { x: 100, y: 50, width: 200, height: 100 }, from: { x: 0, y: 0, width: 1, height: 1 } });
 });

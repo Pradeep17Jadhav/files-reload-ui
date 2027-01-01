@@ -38,8 +38,8 @@ interface Settings {
   enlarge: boolean;
 }
 /** Every picture begins with the size it has. Only how it is resized is remembered, and not the size. */
-const SAME: Pick<Settings, "mode" | "width" | "height" | "percent"> = { mode: "px", width: null, height: null, percent: 100 };
-const DEFAULTS = { preset: "1920x1080", lock: true, fit: "inside" as BoxFit, enlarge: false };
+const SAME: Pick<Settings, "mode" | "width" | "height" | "percent" | "fit"> = { mode: "px", width: null, height: null, percent: 100, fit: "inside" };
+const DEFAULTS = { preset: "1920x1080", lock: true, enlarge: false };
 
 function resizeOps({ mode, width, height, percent, preset, lock, fit, enlarge }: Settings, size: Size): Op[] {
   if (mode === "percent") return [{ type: "resize", unit: "percent", width: percent, height: percent, fit: "inside", enlarge: true }];
@@ -53,8 +53,8 @@ export default function ResizeImage({ tool }: ToolProps) {
   const [saved, save] = useSettings(tool.id, DEFAULTS);
   const [chosen, choose] = useState(SAME);
   const settings: Settings = { ...saved, ...chosen };
-  const set: Update<Settings> = ({ preset = saved.preset, lock = saved.lock, fit = saved.fit, enlarge = saved.enlarge, ...size }) => {
-    save({ preset, lock, fit, enlarge });
+  const set: Update<Settings> = ({ preset = saved.preset, lock = saved.lock, enlarge = saved.enlarge, ...size }) => {
+    save({ preset, lock, enlarge });
     choose((now) => ({ ...now, ...size }));
   };
   const { mode, width, height, percent, preset, fit } = settings;

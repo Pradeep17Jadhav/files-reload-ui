@@ -1,6 +1,7 @@
 import type { Frame } from "../../engines/image/frame";
 import { T } from "../../text/en";
 import { ChoiceRadios, ColorField, SliderField } from "../fields";
+import { Pair } from "../layout";
 
 const t = T.frame;
 
@@ -20,8 +21,10 @@ export function FrameFields({ value, onChange }: { value: FrameSettings; onChang
       <ChoiceRadios look="row" label={t.fill} value={value.fill} onChange={(fill) => onChange({ fill })}
         options={[{ value: "blur", label: t.blur }, { value: "color", label: t.color }, { value: "clear", label: t.clear }]} />
       {value.fill === "color" && <ColorField value={value.color} swatches={["#ffffff", "#000000", "#f3f4f6", "#b80f6e"]} onChange={(color) => onChange({ color })} />}
-      <SliderField label={t.margin} min={0} max={50} unit="%" value={value.margin} onChange={(margin) => onChange({ margin })} />
-      <SliderField label={t.radius} min={0} max={50} unit="%" value={value.radius} onChange={(radius) => onChange({ radius })} />
+      <Pair>
+        <SliderField label={t.margin} min={0} max={50} unit="%" value={value.margin} onChange={(margin) => onChange({ margin })} />
+        <SliderField label={t.radius} min={0} max={50} unit="%" value={value.radius} onChange={(radius) => onChange({ radius })} />
+      </Pair>
     </>
   );
 }

@@ -126,7 +126,7 @@ export const knownPreview = (request: ImageRequest, side = PREVIEW_SIDE): Blob |
 /** Writes a picture after a quick edit, for tools that need a file. */
 export async function writeEdited(work: WorkFile): Promise<WorkFile> {
   const { blob } = await runImage({
-    origin: originOf(work), ops: [], output: { format: work.kind === "png" ? "png" : "jpg", quality: 95, background: null, removeMetadata: false, fast: true },
+    origin: originOf(work), ops: [], output: { format: work.kind === "png" ? "png" : "jpg", quality: 100, background: null, removeMetadata: false, fast: true },
   });
   return { ...work, file: blob, size: blob.size, unwritten: false };
 }

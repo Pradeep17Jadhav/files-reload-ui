@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Text } from "uireload/components/text";
 import { ChoiceList, ChoiceRadios, choicesOf } from "../../components/fields";
 import { useKept, useSettings } from "../../components/hooks";
@@ -17,7 +18,10 @@ const t = T.tool.fromImages;
 const pageOf = ({ work }: ImageEntry): PageOf => ({ id: work.id, page: 0 });
 
 export default function ImagesToPdf({ tool }: ToolProps) {
-  const [layout, set] = useSettings(tool.id, PLAIN_LAYOUT);
+  const [saved, set] = useSettings(tool.id, PLAIN_LAYOUT);
+  /** Not remembered, since it can cut something off. */
+  const [fit, setFit] = useState(PLAIN_LAYOUT.fit);
+  const layout = { ...saved, fit };
   const sizes = usePageSizes();
   const settings = [layout, sizes.all];
   const once = useKept<Blob>(({ size }) => size);
@@ -46,9 +50,9 @@ export default function ImagesToPdf({ tool }: ToolProps) {
           <ChoiceList label={t.paper} value={layout.paper} options={choicesOf(T.paper)} onChange={(paper) => set({ paper })} />
           {layout.paper !== "image" && (
             <>
-              <ChoiceRadios label={t.orientation} value={layout.orientation} onChange={(orientation) => set({ orientation })}
+              <ChoiceRadios look="row" label={t.orientation} value={layout.orientation} onChange={(orientation) => set({ orientation })}
                 options={[{ value: "auto", label: t.auto }, { value: "portrait", label: t.portrait }, { value: "landscape", label: t.landscape }]} />
-              <ChoiceRadios label={t.fit} value={layout.fit} onChange={(fit) => set({ fit })} options={[{ value: "contain", label: t.contain }, { value: "cover", label: t.cover }]} />
+              <ChoiceRadios look="row" label={t.fit} value={layout.fit} onChange={setFit} options={[{ value: "contain", label: t.contain }, { value: "cover", label: t.cover }]} />
             </>
           )}
           <ChoiceRadios look="row" label={t.margin} value={layout.margin} onChange={(margin) => set({ margin })}

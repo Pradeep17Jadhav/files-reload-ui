@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { Button } from "uireload/components/button";
-import { Text } from "uireload/components/text";
 import { SliderField } from "../../components/fields";
 import { useFileState } from "../../components/hooks";
 import { AdjustFields } from "../../components/image/AdjustFields";
@@ -42,7 +41,6 @@ export default function PhotoEnhancer({ tool }: ToolProps) {
       ))}
       options={() => (
         <>
-          <Text size="sm" tone="muted">{t.hint}</Text>
           <SliderField label={t.amount} min={0} max={200} unit="%" value={amount} onChange={setAmount} />
           <AdjustFields look={own} onChange={(patch) => setOwn((now) => ({ ...now, ...patch }))} />
           {!isPlain(own) && <Button size="sm" onClick={() => setOwn(PLAIN_LOOK)}>{T.adjust.reset}</Button>}

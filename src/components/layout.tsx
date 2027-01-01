@@ -12,7 +12,7 @@ export function Pair({ children }: { children: ReactNode }) {
 /** Options that belong together, under a name. */
 export function OptionGroup({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <Stack spacing={2} role="group" aria-label={title}>
+    <Stack spacing={1.25} role="group" aria-label={title}>
       <Divider />
       <Text as="h3" size="sm" weight="semibold">{title}</Text>
       {children}

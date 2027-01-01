@@ -6,6 +6,7 @@ import { T } from "../text/en";
 import { AnchorPicker } from "./AnchorPicker";
 import { ChoiceButtons, ColorField, SliderField } from "./fields";
 import { useSettings, type Update } from "./hooks";
+import { Pair } from "./layout";
 import { PictureUpload } from "./PictureUpload";
 
 const t = T.watermark;
@@ -58,8 +59,10 @@ function WatermarkOptions({ settings, onSettings, content, onContent }: Props) {
           <ColorField value={settings.color} onChange={(color) => onSettings({ color })} />
         </>
       ) : <PictureUpload onPicture={(image) => onContent({ image })} />}
-      <SliderField label={t.size} min={5} max={100} unit="%" value={settings.size} onChange={(size) => onSettings({ size })} />
-      <SliderField label={t.opacity} min={5} max={100} unit="%" value={settings.opacity} onChange={(opacity) => onSettings({ opacity })} />
+      <Pair>
+        <SliderField label={t.size} min={5} max={100} unit="%" value={settings.size} onChange={(size) => onSettings({ size })} />
+        <SliderField label={t.opacity} min={5} max={100} unit="%" value={settings.opacity} onChange={(opacity) => onSettings({ opacity })} />
+      </Pair>
       <SliderField label={t.angle} min={-90} max={90} unit="°" value={settings.angle} onChange={(angle) => onSettings({ angle })} />
       <Switch label={t.tiled} checked={settings.tiled} onCheckedChange={(tiled) => onSettings({ tiled })} />
       {!settings.tiled && <AnchorPicker value={settings.anchor} onChange={(anchor) => onSettings({ anchor })} />}

@@ -28,6 +28,52 @@ test("home page: every tool is in one section, and the sections can be only for 
   await expect(page.getByRole("heading", { name: "Arrange PDF pages" })).toHaveCount(0);
 });
 
+test("PDF and image tools have pages of their own, with links from the home page and the menus", async ({ page }) => {
+  for (const [path, door, count, heading] of [["/pdf/", /^All 28 PDF tools/, 28, "28 free PDF tools, right in your browser"], ["/image/", /^All 24 image tools/, 24, "24 free image tools, right in your browser"]] as const) {
+    await page.goto("/");
+    await page.locator(".doors").getByRole("link", { name: door }).click();
+    await expect(page).toHaveURL(path);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(heading);
+    await expect(page.locator(".tool-grid li")).toHaveCount(count);
+    await expect(page.locator(".topic")).toHaveCount(4);
+    await expect(page.getByRole("link", { name: /^100% private/ })).toBeVisible();
+  }
+  await page.getByRole("searchbox").fill("pdf");
+  expect(await page.locator(".tool-grid li").count()).toBeLessThan(24);
+});
+
+test("the menus show every tool, fit a laptop, and lead to sections", async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 650 });
+  await page.goto("/");
+  const bar = page.getByRole("navigation", { name: "Main" });
+  for (const [menu, count] of [["PDF", 28], ["Images", 24]] as const) {
+    await bar.getByRole("button", { name: menu, exact: true }).click();
+    const list = bar.locator("ul ul:visible");
+    // The page with all of them, and four topics.
+    await expect(list.getByRole("link")).toHaveCount(count + 5);
+    const box = (await list.boundingBox())!;
+    expect(box.y + box.height).toBeLessThanOrEqual(650);
+    expect(box.x + box.width).toBeLessThanOrEqual(1366);
+    expect(await list.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
+  }
+  await bar.getByRole("link", { name: "Make something new" }).click();
+  await expect(page).toHaveURL("/image/#create");
+  await expect(page.locator("#create")).toBeInViewport();
+});
+
+test("a tool opens from the menu although the site was updated in the meantime", async ({ page }) => {
+  await page.goto("/rotate-pdf/");
+  // The file of the old version is gone, until the page is loaded for real.
+  let gone = true;
+  page.on("framenavigated", () => { gone = false; });
+  await page.route(/assets\/merge-pdf-/, (route) => (gone ? route.fulfill({ status: 200, contentType: "text/html", body: "" }) : route.continue()));
+  const bar = page.getByRole("navigation", { name: "Main" });
+  await bar.getByRole("button", { name: "PDF", exact: true }).click();
+  await bar.getByRole("link", { name: "Merge PDF" }).click();
+  await expect(page).toHaveURL("/merge-pdf/");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Merge PDF");
+});
+
 test("no engine is downloaded before a file is added", async ({ page }) => {
   const asked: string[] = [];
   page.on("request", (request) => asked.push(request.url()));
@@ -202,5 +248,15 @@ test("on a laptop every tool fits the window, with its button in view", async ({
     await button.click();
     await expect(page.locator(".results").getByRole("button", { name: /^Download/ }).last(), id).toBeInViewport({ ratio: 1 });
     expect(await over(), id).toBeLessThanOrEqual(0);
+  }
+});
+
+test("the choices of a tool fit a laptop without scrolling", async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  for (const id of ["square-image", "photo-editor", "photo-enhancer", "meme-generator", "blur-faces", "watermark-image", "add-border", "crop-image", "image-sizes"]) {
+    await openTool(page, id, ["quarters.png"]);
+    const hidden = await page.locator(".panel").evaluate((panel) => Math.max(...[panel, ...panel.querySelectorAll("*")]
+      .filter((el) => /auto|scroll/.test(getComputedStyle(el).overflowY) && el.tagName !== "TEXTAREA").map((el) => el.scrollHeight - el.clientHeight), 0));
+    expect(hidden, id).toBeLessThanOrEqual(1);
   }
 });

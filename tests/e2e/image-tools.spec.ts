@@ -176,7 +176,7 @@ test("round corners offers formats that fit the background", async ({ page }) =>
   expect(image.colors.map((color) => color[3])).toEqual([0, 255]);
   await editAgain(page);
   await page.getByText("Solid color", { exact: true }).click();
-  await expect(page.getByRole("button", { name: "Format", exact: true })).toHaveText(/Same as the original/);
+  await expect(page.getByRole("button", { name: "Format", exact: true })).toHaveText(/Same as original/);
   const [solid] = await runTool(page, "Round corners");
   expect(solid!.name).toBe("quarters-rounded.jpg");
   near((await readImage(page, solid!.data, "image/jpeg", [[0, 0]])).colors[0], [255, 255, 255]);

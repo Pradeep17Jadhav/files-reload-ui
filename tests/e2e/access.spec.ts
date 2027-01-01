@@ -48,3 +48,11 @@ test("a whole job with only the keyboard", async ({ page, browserName }) => {
   await page.keyboard.press("Enter");
   expect(await results(page)).toHaveLength(1);
 });
+
+test("the pages with all tools fit a narrow phone", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  for (const path of ["/", "/pdf/", "/image/"]) {
+    await page.goto(path);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), path).toBeLessThanOrEqual(0);
+  }
+});

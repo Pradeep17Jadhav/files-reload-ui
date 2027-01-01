@@ -187,7 +187,7 @@ test.describe("pictures", () => {
     await page.getByRole("button", { name: "Fill the shape", exact: true }).click();
     const [filled] = await runTool(page, "Make square");
     const middle1 = await readImage(page, filled!.data, "image/png", corners);
-    expect([middle1.width, middle1.height]).toEqual([300, 300]);
+    expect([middle1.width, middle1.height]).toEqual([400, 400]);
     [RED, GREEN, BLUE, YELLOW].forEach((color, i) => near(middle1.colors[i], color, 0));
 
     await editAgain(page);
@@ -197,8 +197,7 @@ test.describe("pictures", () => {
     await drag(page, [0.9, 0.9], [0.1, 0.1]);
     const [part] = await runTool(page, "Make square");
     const last = await readImage(page, part!.data, "image/png", corners);
-    expect(last.width).toBe(last.height);
-    expect(last.width).toBeLessThan(150);
+    expect([last.width, last.height]).toEqual([400, 400]);
     last.colors.forEach((color) => near(color, YELLOW, 0));
 
     await editAgain(page);
@@ -206,5 +205,47 @@ test.describe("pictures", () => {
     await expect(page.locator(".quick-size").first()).toHaveText("400 × 400 pixels");
     await page.getByRole("button", { name: "Zoom in", exact: true }).click();
     await expect(page.getByRole("slider", { name: "Zoom of the picture" })).toHaveValue("125");
+  });
+
+  test("the size of a square stays, or follows the zoom when asked", async ({ page }) => {
+    await openTool(page, "square-image", ["quarters.png"]);
+    const size = page.locator(".quick-size").first();
+    await page.getByRole("slider", { name: "Zoom of the picture" }).fill("200");
+    await expect(size).toHaveText("400 × 400 pixels");
+    await page.getByRole("button", { name: /^Output size/ }).click();
+    await page.getByRole("option", { name: "Smaller when zoomed in" }).click();
+    await expect(size).toHaveText("200 × 200 pixels");
+  });
+
+  test("a square gets room only where it needs it, whatever was chosen before", async ({ page }) => {
+    await page.evaluate(() => { localStorage.setItem("fr-square-image", JSON.stringify({ shape: "9:16", margin: 10, radius: 20, fill: "blur" })); });
+    const room = async () => {
+      const [frame, picture] = [(await page.locator(".crop-box").boundingBox())!, (await page.locator(".placed").boundingBox())!];
+      return { top: picture.y - frame.y > 1, side: picture.x - frame.x > 1 };
+    };
+    await openTool(page, "square-image", ["phone.jpg"]);
+    await expect.poll(room).toEqual({ top: false, side: true });
+    await page.getByRole("slider", { name: "Border" }).fill("10");
+    await expect.poll(room).toEqual({ top: true, side: true });
+    // The next picture starts without it.
+    await page.getByRole("button", { name: /^Remove/ }).first().click();
+    await page.locator('input[type="file"]').first().setInputFiles("tests/.files/quarters.png");
+    await expect.poll(room).toEqual({ top: true, side: false });
+  });
+
+  test("a picture in a square begins at 100%, and can be made smaller", async ({ page }) => {
+    await page.evaluate(() => { localStorage.setItem("fr-square-image", JSON.stringify({ fit: "fill" })); });
+    await openTool(page, "square-image", ["quarters.png"]);
+    const zoom = page.getByRole("slider", { name: "Zoom of the picture" });
+    await expect(zoom).toHaveValue("100");
+    await page.getByText("Nothing", { exact: true }).click();
+    await zoom.fill("50");
+    const [out] = await runTool(page, "Make square");
+    // The picture is 200 by 150 in the middle, and all around it is clear.
+    const image = await readImage(page, out!.data, "image/png", [[0.3, 0.35], [0.7, 0.65], [0.2, 0.5], [0.5, 0.25]]);
+    expect([image.width, image.height]).toEqual([400, 400]);
+    near(image.colors[0], RED, 0);
+    near(image.colors[1], YELLOW, 0);
+    expect([image.colors[2]![3], image.colors[3]![3]]).toEqual([0, 0]);
   });
 });

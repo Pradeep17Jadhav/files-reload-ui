@@ -72,6 +72,19 @@ export function coverPart(size: Size, box: Size, { x, y, zoom }: View = MIDDLE):
   return { x: clamp(x - width / 2, 0, 1 - width), y: clamp(y - height / 2, 0, 1 - height), width, height };
 }
 
+/** A picture in a box, with the part of it that is seen. Further away than needed to fill the box, it takes less of it. */
+export function placeIn(size: Size, box: Area, view: View): { at: Area; from: Area } {
+  const relative = box.width / box.height / (size.width / size.height);
+  const [width, height] = [Math.min(1, relative) / view.zoom, Math.min(1, 1 / relative) / view.zoom];
+  if (width <= 1 && height <= 1) return { at: box, from: coverPart(size, box, view) };
+  const [seenWidth, seenHeight] = [Math.min(1, width), Math.min(1, height)];
+  const at = { width: (box.width * seenWidth) / width, height: (box.height * seenHeight) / height };
+  return {
+    at: { x: box.x + (box.width - at.width) / 2, y: box.y + (box.height - at.height) / 2, ...at },
+    from: { x: clamp(view.x - seenWidth / 2, 0, 1 - seenWidth), y: clamp(view.y - seenHeight / 2, 0, 1 - seenHeight), width: seenWidth, height: seenHeight },
+  };
+}
+
 /** How close a picture has to be to fill a shape, where 1 shows all of it. */
 export const fillZoom = ({ width, height }: Size, ratio: number): number => Math.max((ratio * height) / width, width / height / ratio);
 
@@ -156,8 +169,9 @@ export function collage(sizes: readonly Size[], views: readonly View[], cells: r
   return {
     ...whole, color: null,
     items: cells.map((cell, source) => {
-      const at = { x: room + cell.x * wide, y: room + cell.y * high, width: cell.width * wide - room, height: cell.height * high - room };
-      return { source, at, from: coverPart(sizes[source]!, at, views[source]), radius: Math.min((short * radius) / 100, at.width / 2, at.height / 2) };
+      const box = { x: room + cell.x * wide, y: room + cell.y * high, width: cell.width * wide - room, height: cell.height * high - room };
+      const { at, from } = placeIn(sizes[source]!, box, views[source]!);
+      return { source, at, from, radius: Math.min((short * radius) / 100, at.width / 2, at.height / 2) };
     }),
   };
 }

@@ -20,6 +20,7 @@ import type { Op } from "../../engines/image/types";
 import type { Area } from "../../lib/geometry";
 import { sum } from "../../lib/numbers";
 import { pictureKey } from "../../lib/workFiles";
+import { Pair } from "../../components/layout";
 import { T } from "../../text/en";
 import { findFaces } from "../../workers/clients";
 import type { ToolProps } from "../registry";
@@ -100,9 +101,11 @@ export default function BlurFaces({ tool }: ToolProps) {
           {hiding.look === "color"
             ? <ColorField value={hiding.color} onChange={(color) => set({ color })} />
             : <SliderField label={t.strength} min={1} max={100} value={hiding.strength} onChange={(strength) => set({ strength })} />}
-          <SliderField label={t.soft} min={0} max={100} value={hiding.soft} onChange={(soft) => set({ soft })} />
-          <SliderField label={t.opacity} min={10} max={100} unit="%" value={hiding.opacity} onChange={(opacity) => set({ opacity })}
-            {...(hiding.opacity < 100 ? { helperText: t.opacityHelp } : {})} />
+          <Pair>
+            <SliderField label={t.soft} min={0} max={100} value={hiding.soft} onChange={(soft) => set({ soft })} />
+            <SliderField label={t.opacity} min={10} max={100} unit="%" value={hiding.opacity} onChange={(opacity) => set({ opacity })}
+              {...(hiding.opacity < 100 ? { helperText: t.opacityHelp } : {})} />
+          </Pair>
         </>
       )}
     />

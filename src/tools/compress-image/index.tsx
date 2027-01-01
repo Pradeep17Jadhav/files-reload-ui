@@ -21,7 +21,7 @@ export default function CompressImage({ tool }: ToolProps) {
       recompress
       settings={settings}
       defaults={{ quality: 75 }}
-      hide={target ? ["quality"] : []}
+      askQuality={!target}
       blocked={() => (target && !size ? T.compress.limit : null)}
       adjust={(output) => (target && size ? { ...output, targetBytes: toBytes(size, unit), allowSmaller } : output)}
       options={() => (

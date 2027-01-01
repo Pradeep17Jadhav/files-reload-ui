@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Text } from "uireload/components/text";
 import type { Composition } from "../../engines/image/compose";
 import { originOf } from "../../lib/workFiles";
 import { T } from "../../text/en";
@@ -14,6 +15,8 @@ import { OutputOptions } from "./OutputOptions";
 interface Props extends ToolParts<ImageEntry> {
   /** Name of the result. */
   name: string;
+  /** What can be done on the pictures, in words. */
+  hint?: string;
   /** Where each picture goes. */
   compose(entries: readonly ImageEntry[]): Composition;
   /** Takes the place of the plain preview, for a tool with something to do on the pictures. */
@@ -21,7 +24,7 @@ interface Props extends ToolParts<ImageEntry> {
 }
 
 /** A tool that makes one picture out of several. Behind them is a color, or nothing. */
-export function ComposeTool({ name, compose, draw, settings, options, blocked, ...parts }: Props) {
+export function ComposeTool({ name, hint, compose, draw, settings, options, blocked, ...parts }: Props) {
   const [output, setOutput] = useSettings<OutputSettings>(`${parts.tool.id}-output`, { ...OUTPUT_DEFAULTS, format: "jpg", background: "solid" });
   // The engine lays the color behind the pictures at the end, and the page does the same here.
   const back = output.background === "solid" ? output.color : null;
@@ -36,7 +39,7 @@ export function ComposeTool({ name, compose, draw, settings, options, blocked, .
         if (allowed(context)) return null;
         const composition = { ...compose(context.ready), color: back };
         return (
-          <StageFigure caption={<span className="quick-size">{T.compose.size(composition.width, composition.height)}</span>}>
+          <StageFigure caption={<><span className="quick-size">{T.compose.size(composition.width, composition.height)}</span>{hint && <Text as="span" size="sm" tone="muted">{hint}</Text>}</>}>
             {draw?.(context, composition) ?? <Composed entries={context.ready} composition={composition} />}
           </StageFigure>
         );

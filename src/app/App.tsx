@@ -6,22 +6,32 @@ import { Navbar } from "uireload/components/navbar";
 import { PageFooter } from "uireload/components/page-footer";
 import { Stack } from "uireload/components/stack";
 import { ThemeSwitch } from "uireload/components/theme-switch";
+import FileTextOutlined from "uireload/icons/FileTextOutlined";
+import ImageOutlined from "uireload/icons/ImageOutlined";
 import { T } from "../text/en";
-import { TOOLS, toolPath } from "../tools/registry";
+import { GROUPS, groupPath, TOOLS, toolPath, toolsOf, TOPICS } from "../tools/registry";
 import { Logo } from "./Logo";
-import { loadPage, RouterLink, setNavigator, type LoadedPage } from "./router";
-import { hasUnsaved, setUnsaved } from "./session";
+import { loadPage, type LoadedPage } from "./router";
+import { RouterLink, setNavigator } from "./RouterLink";
+import { hasHandoff, hasUnsaved, setUnsaved } from "./session";
 import { MessagePage } from "./TextPage";
 
+const pageId = (group: string) => `all-${group}`;
 const LeaveDialog = lazy(() => import("./LeaveDialog"));
 
-const menu = (group: "pdf" | "image") =>
-  TOOLS.filter((tool) => tool.group === group).map((tool) => ({ id: tool.id, label: tool.name, href: toolPath(tool), icon: tool.icon }));
-
-const NAV = [
-  { id: "pdf", label: T.nav.pdf, items: menu("pdf"), columns: 2 as const },
-  { id: "image", label: T.nav.image, items: menu("image"), columns: 2 as const },
-];
+/** The page with all tools first, then the tools by topic. `data-column` and `data-head` are for the styles. */
+const NAV = GROUPS.map((group) => ({
+  id: group,
+  label: <span data-menu={group}>{T.nav[group]}</span>,
+  columns: 2 as const,
+  items: [
+    { id: pageId(group), label: <span data-all>{T.group[group].door(toolsOf(group).length)}</span>, href: groupPath(group), icon: group === "pdf" ? <FileTextOutlined /> : <ImageOutlined /> },
+    ...TOPICS[group].flatMap((topic, column) => [
+      { id: topic, label: <span data-head data-column={column}>{T.topics[topic].short}</span>, href: `${groupPath(group)}#${topic}` },
+      ...toolsOf(group).filter((tool) => tool.topic === topic).map((tool) => ({ id: tool.id, label: <span data-column={column}>{tool.name}</span>, href: toolPath(tool), icon: tool.icon })),
+    ]),
+  ],
+}));
 
 export function App({ first }: { first: LoadedPage }) {
   const [current, setCurrent] = useState(first);
@@ -37,15 +47,22 @@ export function App({ first }: { first: LoadedPage }) {
     const id = ++latest.current;
     let page: LoadedPage;
     try {
-      page = await loadPage(to);
+      page = await loadPage(to.split("#")[0]!);
     } catch {
-      if (id === latest.current) setFailed(to);
+      // Most often the site has a new version, and the files of the one in this tab are gone. Loading the page for real gets the new one.
+      // Not when that would lose the files for the next tool, or without a connection.
+      const there = !hasHandoff() && (await fetch(to, { cache: "no-store" }).then(({ ok }) => ok, () => false));
+      if (id !== latest.current) return;
+      if (!there) return setFailed(to);
+      setUnsaved(false);
+      if (push) window.location.assign(to);
+      else window.location.reload();
       return;
     }
     if (id !== latest.current) return;
     setUnsaved(false);
     if (push) window.history.pushState(null, "", to);
-    path.current = to;
+    path.current = to.split("#")[0]!;
     document.title = page.title;
     startTransition(() => {
       setFailed(null);
@@ -54,6 +71,12 @@ export function App({ first }: { first: LoadedPage }) {
     window.scrollTo(0, 0);
     main.current?.focus({ preventScroll: true });
   };
+
+  // A link to a section of another page. The browser does this by itself only for a page that it loads.
+  useEffect(() => {
+    const { hash } = window.location;
+    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView();
+  }, [current]);
 
   useEffect(() => {
     setNavigator((to) => {
@@ -81,7 +104,7 @@ export function App({ first }: { first: LoadedPage }) {
   }, []);
 
   const { Page } = current;
-  const tool = TOOLS.find((candidate) => toolPath(candidate) === current.path);
+  const here = TOOLS.find((tool) => toolPath(tool) === current.path)?.id ?? GROUPS.filter((group) => groupPath(group) === current.path).map(pageId)[0];
   return (
     <div className="app">
       <a className="skip" href="#main">{T.skip}</a>
@@ -92,7 +115,7 @@ export function App({ first }: { first: LoadedPage }) {
         linkComponent={RouterLink}
         brand={<RouterLink href="/" className="brand" aria-label={T.nav.home}><Logo />{T.brand}</RouterLink>}
         items={NAV}
-        {...(tool ? { current: tool.id } : {})}
+        {...(here ? { current: here } : {})}
         actions={<ThemeSwitch appearance="menu" />}
       />
       <main id="main" ref={main} tabIndex={-1} aria-busy={pending}>

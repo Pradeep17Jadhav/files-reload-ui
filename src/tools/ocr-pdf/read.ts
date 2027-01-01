@@ -50,7 +50,7 @@ export async function readFile(entry: Entry, languages: Language[], { signal, on
     onProgress(0.98 * (sum(portions) / missing.length));
   };
   const read = await limited(missing, readersAtOnce(), async (page, i) => {
-    const { images: [picture] } = await runPdf("toImages", { file, options: { pages: [page], format: "jpg", dpi: sharpness(sizes[page]!), quality: 92 } }, { signal });
+    const { images: [picture] } = await runPdf("toImages", { file, options: { pages: [page], format: "jpg", dpi: sharpness(sizes[page]!), quality: 100 } }, { signal });
     report(i, 0.1);
     const found = await readWords(picture!.blob, picture!, languages, { signal, onProgress: (value) => report(i, 0.1 + value * 0.9) });
     report(i, 1);

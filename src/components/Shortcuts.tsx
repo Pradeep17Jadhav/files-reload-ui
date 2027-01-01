@@ -14,7 +14,7 @@ interface Props<V extends string | number> {
 /** Common values that are one press away. */
 export function Shortcuts<V extends string | number>({ label, options, selected, onPress }: Props<V>) {
   return (
-    <Stack spacing={0.75} role="group" aria-label={label}>
+    <Stack spacing={0.75} className="shortcuts" role="group" aria-label={label}>
       <Text as="span" size="sm" weight="medium" aria-hidden="true">{label}</Text>
       <Stack direction="row" wrap spacing={0.5}>
         {options.map(({ value, label: name }) => (

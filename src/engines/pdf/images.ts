@@ -32,7 +32,7 @@ async function embed(doc: PDFDocument, source: ImageSource, solid: boolean): Pro
   if (solid) picture = await applyOp(picture, { type: "flatten", color: "#ffffff" });
   const data = pixels(picture);
   const photo = (solid || LOSSY.includes(source.kind)) && !hasAlpha(data);
-  const blob = await encode(picture, data, photo ? "jpg" : "png", { quality: 95, small: false });
+  const blob = await encode(picture, data, photo ? "jpg" : "png", { quality: 100, small: false });
   release(picture);
   const bytes = await blob.arrayBuffer();
   return { image: photo ? await doc.embedJpg(bytes) : await doc.embedPng(bytes), orientation: 1 };

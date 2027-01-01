@@ -1,4 +1,4 @@
-import { Callout } from "uireload/components/callout";
+import { Text } from "uireload/components/text";
 import { useSettings } from "../../components/hooks";
 import { JoinTool } from "../../components/pdf/JoinTool";
 import { LimitFields, type SizeLimit } from "../../components/TargetSize";
@@ -24,7 +24,7 @@ export default function FitSize({ tool }: ToolProps) {
       options={
         <>
           <LimitFields size={size} unit={unit} limits={PDF_LIMITS} onChange={set} />
-          <Callout>{T.compress.note}</Callout>
+          <Text size="sm" tone="muted">{T.compress.note}</Text>
         </>
       }
     />

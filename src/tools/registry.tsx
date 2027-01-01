@@ -364,6 +364,12 @@ export function searchTools(text: string): readonly ToolMeta[] {
   });
 }
 
+export const GROUPS = ["pdf", "image"] as const satisfies readonly FileGroup[];
+/** In the order of the sections of their page. */
+export const toolsOf = (group: FileGroup): readonly ToolMeta[] => TOPICS[group].flatMap((topic) => TOOLS.filter((tool) => tool.topic === topic));
+/** The page with all tools of a group. */
+export const groupPath = (group: FileGroup): string => `/${group}/`;
+
 /** Tools that take all of these files at once. */
 export function toolsFor(groups: readonly FileGroup[]): readonly ToolMeta[] {
   if (!groups.length) return [];

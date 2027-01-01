@@ -5,6 +5,7 @@ import { FrameFields, frameOf, isClear, type FrameSettings } from "../../compone
 import { ImageTool } from "../../components/image/ImageTool";
 import { Shortcuts } from "../../components/Shortcuts";
 import { keyOf } from "../../lib/keyOf";
+import { Pair } from "../../components/layout";
 import { T } from "../../text/en";
 import type { ToolProps } from "../registry";
 
@@ -36,8 +37,10 @@ export default function AddBorder({ tool }: ToolProps) {
         <>
           <Shortcuts label={t.style} options={(Object.entries(t.styles) as [Style, string][]).map(([value, label]) => ({ value, label }))} selected={chosen} onPress={(style) => set(STYLES[style])} />
           <FrameFields value={settings} onChange={set} />
-          <SliderField label={t.foot} min={0} max={50} unit="%" value={settings.foot} onChange={(foot) => set({ foot })} />
-          <Switch label={t.shadow} checked={settings.shadow} onCheckedChange={(shadow) => set({ shadow })} />
+          <Pair>
+            <SliderField label={t.foot} min={0} max={50} unit="%" value={settings.foot} onChange={(foot) => set({ foot })} />
+            <Switch label={t.shadow} checked={settings.shadow} onCheckedChange={(shadow) => set({ shadow })} />
+          </Pair>
         </>
       )}
     />

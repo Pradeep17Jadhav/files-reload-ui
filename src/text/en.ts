@@ -56,16 +56,34 @@ export const T = {
     },
   },
   groups: { pdf: "PDF tools", image: "Image tools" },
+  /** The pages with all tools for one kind of file. */
+  group: {
+    mark: "right in your browser",
+    pdf: {
+      title: (n: number) => `${n} free PDF tools,`, door: (n: number) => `All ${n} PDF tools`,
+      text: "Merge, split, convert, sign, compress and protect PDF files.",
+      lead: "Merge, split, convert, sign, compress and protect your documents. They stay on your device the whole time.",
+      description: "All PDF tools in one place: merge, split, convert, sign, compress, protect and more. Free and private, since your files are never uploaded.",
+      search: "Search PDF tools",
+    },
+    image: {
+      title: (n: number) => `${n} free image tools,`, door: (n: number) => `All ${n} image tools`,
+      text: "Resize, crop, convert, improve and combine pictures.",
+      lead: "Resize, crop, convert, improve and combine your pictures. They stay on your device the whole time.",
+      description: "All image tools in one place: resize, crop, compress, convert, remove backgrounds, make collages and more. Free and private, since your files are never uploaded.",
+      search: "Search image tools",
+    },
+  },
   /** The sections of the home page. */
   topics: {
-    pages: { title: "Arrange PDF pages", text: "Put pages together, take them apart, and give them the right size." },
-    turn: { title: "Convert to and from PDF", text: "Pictures, scans and tables, in both directions." },
-    write: { title: "Fill in, sign and mark PDFs", text: "Forms, signatures, page numbers and stamps." },
-    guard: { title: "Shrink, protect and repair PDFs", text: "Smaller files, passwords, hidden text and damaged documents." },
-    size: { title: "Change size and shape", text: "Make pictures lighter, smaller, square or round." },
-    improve: { title: "Fix and improve photos", text: "Better light, no background, and nothing in view that should not be." },
-    create: { title: "Make something new", text: "Collages, memes, moving pictures and frames." },
-    export: { title: "Convert images", text: "Other formats, icons for a website, and exact colors." },
+    pages: { title: "Arrange PDF pages", short: "Arrange pages", text: "Put pages together, take them apart, and give them the right size." },
+    turn: { title: "Convert to and from PDF", short: "Convert", text: "Pictures, scans and tables, in both directions." },
+    write: { title: "Fill in, sign and mark PDFs", short: "Fill in and sign", text: "Forms, signatures, page numbers and stamps." },
+    guard: { title: "Shrink, protect and repair PDFs", short: "Shrink and protect", text: "Smaller files, passwords, hidden text and damaged documents." },
+    size: { title: "Change size and shape", short: "Size and shape", text: "Make pictures lighter, smaller, square or round." },
+    improve: { title: "Fix and improve photos", short: "Fix and improve", text: "Better light, no background, and nothing in view that should not be." },
+    create: { title: "Make something new", short: "Make something new", text: "Collages, memes, moving pictures and frames." },
+    export: { title: "Convert images", short: "Convert", text: "Other formats, icons for a website, and exact colors." },
   },
   nav: { pdf: "PDF", image: "Images", home: "FilesReload home" },
   footer: {
@@ -169,7 +187,7 @@ export const T = {
   output: {
     format: "Format",
     formats: { jpg: "JPG", png: "PNG", webp: "WebP", avif: "AVIF", gif: "GIF", bmp: "BMP", tiff: "TIFF", ico: "ICO (icon)", jxl: "JPEG XL" } satisfies Record<WriteFormat, string>,
-    same: "Same as the original",
+    same: "Same as original",
     quality: "Quality",
     qualityHelp: "Higher looks better, lower makes a smaller file.",
     background: "Background",
@@ -177,8 +195,7 @@ export const T = {
     solid: "Solid color",
     color: "Background color",
     fillHelp: "This format cannot be transparent, so clear areas get this color.",
-    metadata: "Remove photo details",
-    metadataHelp: "Location, camera, date and so on.",
+    metadata: "Remove photo details (place, date)",
     icoSizes: "Icon sizes",
     avifSlow: "AVIF takes a while to write, above all for large photos.",
   },
@@ -284,9 +301,9 @@ export const T = {
   resize: { area: (size: string) => `Size: ${size}. Drag the handles, or use the arrow keys.` },
   sizes: { label: "Sizes in pixels", add: "Add this size", square: "Same" },
   compose: { size: (width: number, height: number) => `${width} × ${height} pixels` },
-  frame: { fill: "Fill the sides with", blur: "The picture, blurred", color: "A color", clear: "Nothing", margin: "Room on every side", radius: "Round corners" },
+  frame: { fill: "Fill the room with", blur: "Blur", color: "A color", clear: "Nothing", margin: "Border", radius: "Round corners" },
   adjust: {
-    auto: "Improve by itself", reset: "Undo light and color", filter: "Filter", strength: "Strength of the filter",
+    auto: "Improve by itself", reset: "Undo all", filter: "Filter", strength: "Strength of the filter",
     filters: { none: "None", vivid: "Vivid", warm: "Warm", cool: "Cool", fade: "Faded", mono: "Black and white", noir: "Strong black and white", sepia: "Sepia" },
     groups: { light: "Light", color: "Color", detail: "Detail" },
     sliders: {
@@ -305,15 +322,15 @@ export const T = {
   texts: {
     text: (n: number) => `Text ${n}`,
     add: "Add text",
-    hint: "Drag the text to its place. A larger box makes larger letters.",
-    hintAll: "Drag each text to its place. A larger box makes larger letters. Click one to change only its look.",
+    hint: "Drag the text, or resize its box.",
+    hintAll: "Click one text to change only that one.",
     font: "Font",
     fonts: { bold: "Bold", plain: "Plain", serif: "Classic", hand: "Handwriting" },
     align: "Alignment",
     aligns: { left: "Left", center: "Center", right: "Right" },
-    outline: "Outline around the letters",
+    outline: "Outline",
     outlineColor: "Outline color",
-    capitals: "Capital letters only",
+    capitals: "Capitals",
   },
   watermark: {
     kind: "Watermark",
@@ -362,7 +379,7 @@ export const T = {
     toImages: { run: "Convert to images", dpi: "Resolution", screen: "Screen, 96 DPI", good: "Good, 150 DPI", print: "Print, 300 DPI", fine: "Fine print, 600 DPI" },
     fromImages: {
       run: "Create PDF", name: "images", paper: "Page size",
-      orientation: "Orientation", auto: "Automatic", portrait: "Portrait", landscape: "Landscape",
+      orientation: "Orientation", auto: "Auto", portrait: "Portrait", landscape: "Landscape",
       margin: "Margin", none: "None", small: "Small", large: "Large",
       fit: "Picture", contain: "Show all of it", cover: "Fill the page",
     },
@@ -445,7 +462,7 @@ export const T = {
       looking: "Looking for faces…", auto: "Find faces by itself", way: "How to choose", boxes: "Boxes", brush: "Brush",
       brushHint: "Paint over anything you want to hide.", soft: "Soft edge", opacity: "Opacity", opacityHelp: "Below 100%, what is under it can still be seen a little.",
       found: (n: number) => `${n === 1 ? "1 face was found." : `${n} faces were found.`} Check every picture, since some can be missed.`,
-      notFound: "No faces were found. Drag over them yourself.", hint: "Drag over anything you want to hide. This happens on your device.",
+      notFound: "No faces were found. Drag over them yourself.", hint: "Drag over anything you want to hide.",
       look: "Look", blur: "Blurred", pixels: "Squares", color: "Solid color", strength: "Strength", round: "Round shape",
     },
     compressImage: { run: "Compress" },
@@ -466,7 +483,6 @@ export const T = {
     },
     enhance: {
       run: "Enhance", looking: "Looking at your photos…", amount: "Strength",
-      hint: "Each photo gets the light, contrast and color it needs. Drag the line on the photo to compare, and change anything below.",
     },
     erase: { run: "Save picture", hint: "Paint over what should go. It is filled in with what lies around it. Small things on an even background work best.", none: "Paint over something first." },
     favicon: {
@@ -498,8 +514,8 @@ export const T = {
     },
     sizes: { run: (n: number) => `Make ${counted(n, "size")}`, none: "Choose at least one size.", fit: "If the picture is not square" },
     square: {
-      run: "Make square", runShape: "Change the shape", side: "Size", fit: "Show", whole: "Whole picture", fill: "Fill the shape", zoom: "Zoom of the picture",
-      hint: "Zoom in, then drag the picture to choose what is seen. Two fingers, or Ctrl and the wheel, zoom too.",
+      run: "Make square", runShape: "Change the shape", side: "Output size", fit: "Show", whole: "Whole picture", fill: "Fill the shape", zoom: "Zoom of the picture",
+      same: "Unchanged", real: "Smaller when zoomed in",
       area: "Picture in its new shape. Drag it or use the arrow keys to move it, and + and - to zoom.",
     },
     border: {
@@ -511,19 +527,19 @@ export const T = {
       hint: "The pieces are numbered from the top left, row by row.", tooSmall: "This picture is too small for so many pieces.",
     },
     join: {
-      run: "Join pictures", name: "joined", direction: "Direction", down: "One below the other", across: "Side by side",
-      size: "Sizes", match: "Make them line up", keep: "Keep each size", align: "Alignment", aligns: { start: "Start", center: "Middle", end: "End" },
-      gap: "Room between them", edge: "Room around the edge too", radius: "Round corners", hint: "Drag the files in the list to change their order.",
+      run: "Join pictures", name: "joined", direction: "Direction", down: "In a column", across: "Side by side",
+      size: "Sizes", match: "Line them up", keep: "Keep each size", align: "Alignment", aligns: { start: "Start", center: "Middle", end: "End" },
+      gap: "Gap", edge: "Room around the edge too", radius: "Round corners", hint: "Drag the files to change their order.",
     },
     collage: {
       run: "Save collage", name: "collage", layout: "Layout", layoutName: (n: number, total: number) => `Layout ${n} of ${total}`,
-      gap: "Room between pictures", radius: "Round corners", zoom: "Zoom of the chosen picture", side: "Longest side",
+      gap: "Gap", radius: "Round corners", zoom: "Zoom of this picture", side: "Longest side",
       cell: (name: string) => `${name}. Arrow keys move the picture inside its place.`,
-      hint: "Drag a picture to move it inside its place, or drop it on another one to swap them.", many: (n: number) => `A collage takes up to ${n} pictures. Remove some.`,
+      hint: "Drag a picture to move it, or to swap two.", many: (n: number) => `A collage takes up to ${n} pictures. Remove some.`,
     },
     gif: {
       run: "Create GIF", name: "animation", delay: "Seconds for each picture", loop: "Play again and again", order: "Order", forward: "Forward", both: "Forward and back",
-      side: "Longest side", fit: "Pictures of another shape", contain: "Show all of it", cover: "Fill the frame", play: "Play", pause: "Pause", hint: "Drag the files in the list to change their order.",
+      side: "Longest side", fit: "Pictures of another shape", contain: "Show all of it", cover: "Fill the frame", play: "Play", pause: "Pause", hint: "Drag the files to change their order.",
     },
     colors: {
       run: "Save colors", name: "colors", palette: "Main colors", count: "How many", picked: "Your colors", none: "Click the picture to pick a color.", clear: "Clear",

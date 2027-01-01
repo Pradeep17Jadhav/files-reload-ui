@@ -18,11 +18,12 @@ interface Props {
   onChange: Update<OutputSettings>;
   makesClear: boolean;
   mustChoose: boolean;
-  hide: readonly ("quality" | "metadata")[];
+  hide: readonly "metadata"[];
+  askQuality?: boolean;
 }
 
 /** How the pictures are written: format, quality, background and photo details. See `ImageTool` for the props. */
-export function OutputOptions({ entries, settings, onChange, makesClear, mustChoose, hide }: Props) {
+export function OutputOptions({ entries, settings, onChange, makesClear, mustChoose, hide, askQuality = false }: Props) {
   const clear = makesClear && settings.background === "transparent";
   const results = entries.map(({ work, image }) => resolveFormat(cameAs(work).kind as ImageKind, image.alpha, settings, makesClear));
   const needsColor = makesClear ? !clear : entries.some(({ image }, i) => image.alpha && !ALPHA_FORMATS.includes(results[i]!));
@@ -42,7 +43,7 @@ export function OutputOptions({ entries, settings, onChange, makesClear, mustCho
         ? <ChoiceList<WriteFormat> label={t.format} value={settings.clearFormat} options={formats} helperText={helperText} onChange={(clearFormat) => onChange({ clearFormat })} />
         : <ChoiceList<OutputSettings["format"]> label={t.format} value={settings.format} helperText={helperText} onChange={(format) => onChange({ format })}
             options={mustChoose ? formats : [{ value: "same", label: t.same }, ...formats]} />}
-      {!hide.includes("quality") && results.some((format) => LOSSY_FORMATS.includes(format)) && (
+      {askQuality && results.some((format) => LOSSY_FORMATS.includes(format)) && (
         <SliderField label={t.quality} min={10} max={100} value={settings.quality} helperText={t.qualityHelp} onChange={(quality) => onChange({ quality })} />
       )}
       {results.includes("ico") && (
@@ -51,7 +52,7 @@ export function OutputOptions({ entries, settings, onChange, makesClear, mustCho
           onValueChange={(sizes: readonly string[]) => sizes.length && onChange({ icoSizes: sizes.map(Number) })} />
       )}
       {!hide.includes("metadata") && (
-        <Switch label={t.metadata} helperText={t.metadataHelp} checked={settings.removeMetadata} onCheckedChange={(removeMetadata) => onChange({ removeMetadata })} />
+        <Switch label={t.metadata} checked={settings.removeMetadata} onCheckedChange={(removeMetadata) => onChange({ removeMetadata })} />
       )}
     </>
   );

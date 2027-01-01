@@ -65,7 +65,7 @@ async function covered(doc: PDFDocument, shown: PdfiumDocument, index: number, s
     ctx.fillRect(x, y, Math.ceil((area.x + area.width) * canvas.width) - x, Math.ceil((area.y + area.height) * canvas.height) - y);
   }
   const data = pixels(picture);
-  const jpg = await encode(picture, data, "jpg", { quality: 90 });
+  const jpg = await encode(picture, data, "jpg", { quality: 100 });
   const png = await encode(picture, data, "png", { quality: 100, small: false });
   release(picture);
   // Text is smaller and sharper as PNG, and photos are much smaller as JPG.

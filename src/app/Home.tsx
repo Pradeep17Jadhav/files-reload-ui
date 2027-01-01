@@ -7,55 +7,23 @@ import { FileUpload } from "uireload/components/file-upload";
 import { Grid } from "uireload/components/grid";
 import { SearchField } from "uireload/components/search-field";
 import { SectionHeader } from "uireload/components/section-header";
+import FileTextOutlined from "uireload/icons/FileTextOutlined";
+import ImageOutlined from "uireload/icons/ImageOutlined";
 import { ChoiceButtons } from "../components/fields";
 import { usePastedFiles } from "../components/hooks";
 import { ACCEPT, groupOf, type FileGroup } from "../lib/fileType";
 import { makeWorkFiles, type WorkFile } from "../lib/workFiles";
 import { T } from "../text/en";
-import { searchTools, TOOLS, TOPICS, toolPath, toolsFor, type ToolMeta } from "../tools/registry";
+import { GROUPS, groupPath, searchTools, TOOLS, toolsFor, toolsOf } from "../tools/registry";
 import { PrivacyPromise } from "./PrivacyPromise";
-import { RouterLink } from "./router";
+import { RouterLink } from "./RouterLink";
 import { handOver } from "./session";
+import { Cards, Topics } from "./ToolCards";
 
-function Cards({ tools, onOpen }: { tools: readonly ToolMeta[]; onOpen?: () => void }) {
-  return (
-    <Grid as="ul" container minItemWidth="min(100%, 16rem)" spacing={1.5} className="tool-grid">
-      {tools.map((tool) => (
-        <Grid as="li" key={tool.id}>
-          <ActionCard
-            className="tool-card"
-            classNames={{ icon: "tool-icon" }}
-            title={tool.name}
-            description={tool.description}
-            icon={tool.icon}
-            href={toolPath(tool)}
-            linkComponent={RouterLink}
-            arrow={false}
-            tone={tool.group === "pdf" ? "primary" : "secondary"}
-            {...(onOpen ? { onClick: onOpen } : {})}
-          />
-        </Grid>
-      ))}
-    </Grid>
-  );
-}
-
-const GROUPS = ["pdf", "image"] as const;
-const countOf = (group: FileGroup) => TOOLS.filter((tool) => tool.group === group).length;
 const SHOW = [
   { value: "all", label: T.home.all(TOOLS.length) },
-  ...GROUPS.map((group) => ({ value: group, label: `${T.nav[group]} ${countOf(group)}` })),
+  ...GROUPS.map((group) => ({ value: group, label: `${T.nav[group]} ${toolsOf(group).length}` })),
 ] as const;
-
-/** All tools of a group, in sections by what people come to do. */
-function Topics({ group }: { group: FileGroup }) {
-  return TOPICS[group].map((topic) => (
-    <section key={topic} aria-labelledby={topic} className="topic" data-group={group}>
-      <SectionHeader className="topic-head" titleId={topic} title={T.topics[topic].title} description={T.topics[topic].text} />
-      <Cards tools={TOOLS.filter((tool) => tool.topic === topic)} />
-    </section>
-  ));
-}
 
 export function Home() {
   const [text, setText] = useState("");
@@ -122,6 +90,14 @@ export function Home() {
           </section>
         ) : (
           <>
+            <Grid as="ul" container minItemWidth="min(100%, 30rem)" spacing={1.5} className="doors">
+              {GROUPS.map((group) => (
+                <Grid as="li" key={group}>
+                  <ActionCard className="door" data-group={group} classNames={{ icon: "tool-icon" }} titleAs="h2" title={T.group[group].door(toolsOf(group).length)} description={T.group[group].text}
+                    icon={group === "pdf" ? <FileTextOutlined /> : <ImageOutlined />} href={groupPath(group)} linkComponent={RouterLink} arrow={false} tone={group === "pdf" ? "primary" : "secondary"} />
+                </Grid>
+              ))}
+            </Grid>
             <div className="tool-bar">
               <SearchField
                 className="tool-search"

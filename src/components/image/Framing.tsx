@@ -13,7 +13,8 @@ import type { ImageEntry } from "../workspace/entries";
 import { ZoomButtons } from "../Zoom";
 import { PlacedPicture } from "./Composed";
 
-/** How close a picture can usually be. */
+/** How far away and how close a picture can usually be. */
+export const FARTHEST = 0.5;
 export const CLOSEST = 8;
 const STEP = 1.25;
 
@@ -49,17 +50,19 @@ export function Framing({ entry, view, frame, most, ops, onView }: Props) {
     const rect = box.current!.getBoundingClientRect();
     // The room around the picture is not a part of what is zoomed.
     const part = (place: number, start: number, length: number, seen: number) => 0.5 + ((place - start) / length - 0.5) / seen;
-    onView(zoomView(image, frame.ratio, view, clamp(view.zoom * factor, 1, most), spot && {
+    onView(zoomView(image, frame.ratio, view, clamp(view.zoom * factor, FARTHEST, most), spot && {
       x: part(spot.x, rect.left, rect.width, (at.width / from.width) * over.width), y: part(spot.y, rect.top, rect.height, (at.height / from.height) * over.height),
     }));
   };
+  /** A button stops at the whole picture on its way. */
+  const press = (factor: number) => zoom((view.zoom - 1) * (view.zoom * factor - 1) < -1e-6 ? 1 / view.zoom : factor);
   const cover = Math.max(1 / at.width, 1 / at.height);
   const end = () => { drag.current = null; };
   return (
     <StageFigure zoom={false} caption={(
       <>
         <span className="quick-size">{T.compose.size(result.width, result.height)}</span>
-        <ZoomButtons onOut={() => zoom(1 / STEP)} onIn={() => zoom(STEP)}><span className="quick-size">{Math.round(view.zoom * 100)}%</span></ZoomButtons>
+        <ZoomButtons onOut={() => press(1 / STEP)} onIn={() => press(STEP)}><span className="quick-size">{Math.round(view.zoom * 100)}%</span></ZoomButtons>
       </>
     )}>
       <PictureFrame src={undefined} size={size} frameRef={box} className="clear framing" style={frame.fill === "color" ? { background: frame.color } : {}}

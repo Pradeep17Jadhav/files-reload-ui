@@ -29,7 +29,7 @@ export function resizedSize(op: OpOf<"resize">, { width, height }: Size): Size {
 }
 
 /** The whole with its frame, and where the picture lies in it. */
-export function framed({ ratio, margin, foot }: Pick<OpOf<"frame">, "ratio" | "margin" | "foot">, { width, height }: Size): { size: Size; x: number; y: number } {
+export function framed({ ratio, margin, foot, space = 1 }: Pick<OpOf<"frame">, "ratio" | "margin" | "foot" | "space">, { width, height }: Size): { size: Size; x: number; y: number } {
   const short = Math.min(width, height);
   const room = Math.round(short * margin);
   const below = Math.round(short * foot);
@@ -39,6 +39,7 @@ export function framed({ ratio, margin, foot }: Pick<OpOf<"frame">, "ratio" | "m
     if (w / h < ratio) w = Math.round(h * ratio);
     else h = Math.round(w / ratio);
   }
+  [w, h] = [Math.round(w * space), Math.round(h * space)];
   return { size: { width: w, height: h }, x: Math.floor((w - width) / 2), y: Math.floor((h - height - below) / 2) };
 }
 

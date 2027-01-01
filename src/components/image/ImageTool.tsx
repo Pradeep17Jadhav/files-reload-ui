@@ -37,7 +37,9 @@ export interface ImageToolProps extends ToolParts<ImageEntry> {
   /** Writes the picture again even without edits, to make it smaller. */
   recompress?: boolean;
   /** Choices about the file that this tool makes itself. */
-  hide?: readonly ("quality" | "metadata")[];
+  hide?: readonly "metadata"[];
+  /** Lets a person lower the quality, for a smaller file. */
+  askQuality?: boolean;
   /** Ignores edits by the tool before, for a tool that only looks at the file. */
   usesFile?: boolean;
   /** Several results for each picture, such as sizes, in the place of one. */
@@ -48,7 +50,7 @@ export interface ImageToolProps extends ToolParts<ImageEntry> {
 
 /** A tool that makes one picture out of each picture. It brings the choices about the format, the preview and the run. */
 export function ImageTool({
-  suffix, ops = () => [], preview, stage, makesClear = false, mustChoose = false, recompress = false, hide = [], usesFile = false, versions,
+  suffix, ops = () => [], preview, stage, makesClear = false, mustChoose = false, recompress = false, hide = [], askQuality = false, usesFile = false, versions,
   adjust = (output) => output, defaults, settings, options, ...parts
 }: ImageToolProps) {
   const [output, setOutput] = useSettings<OutputSettings>(`${parts.tool.id}-output`, { ...OUTPUT_DEFAULTS, ...defaults });
@@ -57,7 +59,7 @@ export function ImageTool({
   const request = (entry: ImageEntry): ImageRequest => {
     const { work, image } = entry;
     const origin = usesFile ? { ...plainOrigin(work), stripped: work.origin?.stripped ?? false } : originOf(work);
-    return { origin, ops: ops(entry), output: adjust(resolveOutput(cameAs(work).kind as ImageKind, image.alpha, output, makesClear)), recompress };
+    return { origin, ops: ops(entry), output: adjust(resolveOutput(cameAs(work).kind as ImageKind, image.alpha, output, makesClear, askQuality ? output.quality : 100)), recompress };
   };
 
   const several = async ({ work, image }: ImageEntry, job: ImageRequest, wanted: Version[], context: RunContext): Promise<OutFile[]> => {
@@ -104,7 +106,7 @@ export function ImageTool({
       options={(context) => (
         <>
           {options?.(context)}
-          <OutputOptions entries={context.ready} settings={output} onChange={setOutput} makesClear={makesClear} mustChoose={mustChoose} hide={hide} />
+          <OutputOptions entries={context.ready} settings={output} onChange={setOutput} makesClear={makesClear} mustChoose={mustChoose} hide={hide} askQuality={askQuality} />
         </>
       )}
     />

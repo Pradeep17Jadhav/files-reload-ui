@@ -12,7 +12,7 @@ import { Tile } from "uireload/components/tile";
 import ArrowRight from "uireload/icons/ArrowRight";
 import Download from "uireload/icons/Download";
 import FileTextOutlined from "uireload/icons/FileTextOutlined";
-import { navigate } from "../../app/router";
+import { navigate } from "../../app/RouterLink";
 import { handOver, setUnsaved } from "../../app/session";
 import { download } from "../../lib/download";
 import { groupOf, isInput, shownByBrowsers, type InputKind } from "../../lib/fileType";

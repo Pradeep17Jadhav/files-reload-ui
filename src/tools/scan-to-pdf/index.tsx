@@ -52,7 +52,7 @@ export default function ScanToPdf({ tool }: ToolProps) {
       ...(quarters ? [{ type: "rotate", quarters, angle: 0, flipX: false, flipY: false } as const] : []),
     ];
     // Black on white is smaller and sharper without the losses of JPG.
-    const output: ImageOutput = { format: look === "ink" ? "png" : "jpg", quality: 85, background: "#ffffff", removeMetadata: true };
+    const output: ImageOutput = { format: look === "ink" ? "png" : "jpg", quality: 100, background: "#ffffff", removeMetadata: true };
     return { origin: originOf(entry.work), ops, output };
   };
 

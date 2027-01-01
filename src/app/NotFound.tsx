@@ -1,6 +1,6 @@
 import { Button } from "uireload/components/button";
 import { T } from "../text/en";
-import { RouterLink } from "./router";
+import { RouterLink } from "./RouterLink";
 import { MessagePage } from "./TextPage";
 
 export const NotFound = () => (

@@ -8,7 +8,7 @@ import LaptopOutlined from "uireload/icons/LaptopOutlined";
 import LockFilled from "uireload/icons/LockFilled";
 import VisibilityOffOutlined from "uireload/icons/VisibilityOffOutlined";
 import { T } from "../text/en";
-import { RouterLink } from "./router";
+import { RouterLink } from "./RouterLink";
 
 const t = T.promise;
 const ICONS = { upload: <CloudOffOutlined />, store: <DatabaseOutlined />, local: <LaptopOutlined />, watch: <VisibilityOffOutlined /> };

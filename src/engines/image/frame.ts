@@ -8,6 +8,8 @@ export interface Frame {
   /** Width by height of the result. The missing room goes to both sides. `null` keeps the shape. */
   ratio: number | null;
   margin: number;
+  /** How much larger the whole is than it has to be. 2 leaves the picture half as large in it. */
+  space?: number;
   /** More room below, as on an instant photo. */
   foot: number;
   /** What fills the room: a color, nothing, or the picture itself, blurred. */

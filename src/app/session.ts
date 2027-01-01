@@ -8,6 +8,7 @@ let unsaved = false;
 export function handOver(files: WorkFile[]): void {
   handoff = files;
 }
+export const hasHandoff = (): boolean => handoff !== null;
 export function takeHandoff(): WorkFile[] {
   const files = handoff ?? [];
   handoff = null;

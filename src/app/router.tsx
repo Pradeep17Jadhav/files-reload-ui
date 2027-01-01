@@ -1,5 +1,5 @@
-import type { AnchorHTMLAttributes, ComponentType, MouseEvent } from "react";
-import { TOOLS, toolPath } from "../tools/registry";
+import type { ComponentType } from "react";
+import { GROUPS, groupPath, TOOLS, toolPath, toolsOf } from "../tools/registry";
 import { T } from "../text/en";
 import { Home } from "./Home";
 
@@ -19,6 +19,16 @@ const normalize = (path: string) => (path.endsWith("/") ? path : `${path}/`);
 
 export const PAGES: readonly PageInfo[] = [
   { path: "/", title: `${T.brand}: ${T.tagline}`, description: T.home.description, source: "src/app/Home.tsx", load: async () => Home },
+  ...GROUPS.map((group): PageInfo => ({
+    path: groupPath(group),
+    title: `${T.group[group].title(toolsOf(group).length)} ${T.group.mark} | ${T.brand}`,
+    description: T.group[group].description,
+    source: "src/app/GroupPage.tsx",
+    load: async () => {
+      const { PdfPage, ImagePage } = await import("./GroupPage");
+      return group === "pdf" ? PdfPage : ImagePage;
+    },
+  })),
   ...TOOLS.map((tool): PageInfo => ({
     path: toolPath(tool),
     title: `${tool.name} in your browser, without uploading | ${T.brand}`,
@@ -52,23 +62,4 @@ export async function loadPage(path: string): Promise<LoadedPage> {
   const page = PAGES.find((candidate) => candidate.path === normalize(path));
   const { title, description, load } = page ?? NOT_FOUND;
   return { path: page?.path ?? path, title, description, Page: await load() };
-}
-
-type Go = (path: string) => void;
-let go: Go = (path) => window.location.assign(path);
-export function setNavigator(next: Go): void {
-  go = next;
-}
-export const navigate: Go = (path) => go(path);
-
-/** A real link that changes the page without loading the site again. */
-export function RouterLink({ href = "", onClick, ...rest }: AnchorHTMLAttributes<HTMLAnchorElement>) {
-  const click = (event: MouseEvent<HTMLAnchorElement>) => {
-    onClick?.(event);
-    const plain = event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
-    if (event.defaultPrevented || !plain || !href.startsWith("/") || rest.target || href.includes("#")) return;
-    event.preventDefault();
-    navigate(href);
-  };
-  return <a href={href} onClick={click} {...rest} />;
 }
