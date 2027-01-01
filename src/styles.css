@@ -10,7 +10,6 @@
   --coral: #ff9e7d;
   --uir-button-radius: 99px;
   --uir-navbar-surface: var(--uir-background);
-  --gap: 1.5rem;
 }
 /* UIReload sets these again wherever a scheme is set. */
 :root, [data-uir-scheme] {

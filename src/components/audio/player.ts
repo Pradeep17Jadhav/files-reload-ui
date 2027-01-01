@@ -13,7 +13,7 @@ let loud = 1;
 let audible = 1;
 const listeners = new Set<() => void>();
 
-export const context = (): AudioContext => (speakers ??= new AudioContext());
+const context = (): AudioContext => (speakers ??= new AudioContext());
 function output(): GainNode {
   if (!master) {
     master = context().createGain();

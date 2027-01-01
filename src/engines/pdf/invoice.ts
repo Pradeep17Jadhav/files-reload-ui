@@ -4,7 +4,6 @@ import { inWords, plainNumber, rupees, type NumberWords } from "../../lib/rupees
 import { SYSTEM_FONT } from "../fonts";
 import { embedPicture, hexColor, savePdf } from "./document";
 
-/** Every word on an invoice. */
 export interface InvoiceWords {
   titles: Record<InvoiceKind, string>;
   numbers: NumberWords;

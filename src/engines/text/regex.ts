@@ -14,7 +14,7 @@ export interface Matches {
   replaced: string | null;
 }
 const COUNTED = 100_000;
-export const LISTED = 1000;
+const LISTED = 1000;
 
 /** Everything in a text that a pattern finds. Some patterns take forever, so this only runs where it can be stopped. */
 export function findMatches(pattern: RegExp, text: string, replacement: string | null): Matches {

@@ -46,7 +46,6 @@ export async function mergeFiles(
   return resized(await runQpdf(inputs, "--empty", "--pages", ...pages, "--"), resize);
 }
 
-/** One file for each group of pages. */
 export async function splitFile(file: Blob, groups: number[][], progress: (value: number) => void): Promise<Blob[]> {
   if (groups.length === 0 || groups.some((group) => group.length === 0)) throw new AppError("no-pages");
   const session = await QpdfSession.open([file]);

@@ -46,8 +46,9 @@ docs/           how to add a tool, SEO rules, decisions, and what is not tested 
 
 ## Hosting
 
-The address of the site is `SITE` in `src/app/owner.ts`. Change it when the site moves, or build with `SITE_ADDRESS`. The sitemap, the canonical
-links and the preview of shared links need it, and the build warns when it is missing. After that, give `/sitemap.xml` to Google Search Console and Bing Webmaster Tools.
+The site is https://filesreload.pradeepjadhav.com, on Vercel, which builds and publishes every push to `main`. Its settings are in `vercel.json`.
 
-Upload `dist/` as static files. The headers in `dist/_headers` must be sent with **every** file, because workers get their
-security policy from their own file. Vercel ignores `_headers` and uses `vercel.json`. Any other host needs the same headers set in its own way.
+The address is `SITE` in `src/app/owner.ts`. Change it when the site moves, or build with `SITE_ADDRESS`. `docs/seo.md` says what else a move needs.
+
+For any other host, upload `dist/` as static files. The headers in `dist/_headers` must be sent with **every** file, because workers get their
+security policy from their own file. Cloudflare reads that file by itself, and others need the same headers set in their own way.

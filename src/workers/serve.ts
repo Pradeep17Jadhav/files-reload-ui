@@ -1,6 +1,6 @@
 import { errorCode, type ErrorCode } from "../lib/errors";
 
-export interface JobContext {
+interface JobContext {
   /** From 0 to 1. */
   progress(value: number): void;
   /** Moves these into the page with the answer instead of copying them. The worker must be done with them. */

@@ -1,7 +1,7 @@
 import { AppError } from "./errors";
 
 /** What one text can have at most, so that the page stays quick. */
-export const MAX_LETTERS = 5_000_000;
+const MAX_LETTERS = 5_000_000;
 export const MAX_LINES = 200_000;
 
 /** Every line ending as one letter, which is also how text fields keep them. */

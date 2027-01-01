@@ -6,7 +6,7 @@ export type SoundKind = "mp3" | "m4a" | "wav" | "flac" | "ogg" | "aac" | "webm" 
 /** Written by some tools, but opened by none. */
 export type TextKind = "txt" | "json" | "html" | "csv";
 /** Everything that tools can write but not open. */
-export type OutKind = TextKind | "xlsx";
+type OutKind = TextKind | "xlsx";
 /** What tools can open. */
 export type InputKind = ImageKind | SoundKind | "pdf";
 export type FileKind = InputKind | OutKind;

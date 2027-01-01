@@ -82,7 +82,7 @@ export const TOPICS = {
   video: ["record", "clip"],
   code: ["data", "versions", "secrets", "qr"],
 } as const satisfies Record<ToolGroup, readonly string[]>;
-export type Topic = (typeof TOPICS)[ToolGroup][number];
+type Topic = (typeof TOPICS)[ToolGroup][number];
 
 export interface ToolMeta {
   /** Its address, its folder and the key of its saved options. */

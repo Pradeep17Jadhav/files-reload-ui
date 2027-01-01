@@ -12,7 +12,7 @@ const MOST_TRIES = 300;
 /** A browser writes the head of the file first, and the rest once picture and sound are both there. */
 const HEAD_BYTES = 1000;
 
-export type Ending = "stopped" | "limit" | "broke";
+type Ending = "stopped" | "limit" | "broke";
 export interface Recording {
   blob: Blob;
   ending: Ending;

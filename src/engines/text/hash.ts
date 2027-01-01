@@ -1,6 +1,6 @@
 import { createMD5, createSHA1, createSHA256, createSHA384, createSHA512 } from "hash-wasm";
 
-export const HASHES = ["SHA-256", "SHA-512", "SHA-384", "SHA-1", "MD5"] as const;
+const HASHES = ["SHA-256", "SHA-512", "SHA-384", "SHA-1", "MD5"] as const;
 export type HashName = (typeof HASHES)[number];
 export type Hashes = Record<HashName, string>;
 const MAKERS = { "SHA-256": createSHA256, "SHA-512": createSHA512, "SHA-384": createSHA384, "SHA-1": createSHA1, MD5: createMD5 };

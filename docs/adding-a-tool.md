@@ -73,7 +73,7 @@ cannot be pressed yet) and `background` (what reads each file, which goes on whi
 | Light and color, a frame around a picture | `AdjustFields`, `FrameFields` |
 | Several files out of each picture, such as sizes | `versions` of `ImageTool` |
 | A finished PDF that the preview made already | `useKept`, which `PdfTool` uses when it has `preview` |
-| Marks over a page | children of `PagePicture` |
+| Marks over a page | children of `PageView` |
 | Many jobs, a few at a time and in order | `lib/limited.ts` |
 | What changed between two lists | `lib/diff.ts` |
 | Colors or changes in many lines, and the rows of two texts | `engines/text/ranges.ts`, `engines/text/rows.ts` |

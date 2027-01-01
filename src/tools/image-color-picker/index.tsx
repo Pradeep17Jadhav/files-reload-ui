@@ -38,7 +38,6 @@ async function truePixels({ work, image }: ImageEntry): Promise<ImageData> {
   return pixelsOf(exact?.blob ?? image.preview);
 }
 
-/** The colors as a file. */
 function fileOf(colors: readonly Rgb[], { format, output }: Settings): string {
   const lines = colors.map((color) => writeColor(color, format));
   if (output === "css") return `:root {\n${lines.map((line, i) => `  --color-${i + 1}: ${line};`).join("\n")}\n}\n`;

@@ -16,7 +16,6 @@ interface Props {
   children?: ReactNode;
 }
 
-/** A cropper on a picture as it came. */
 export function PictureCropper({ entry, ...cropper }: Props) {
   return (
     <StageFigure caption={<ZoomHint>{T.zoom.crop}</ZoomHint>}>

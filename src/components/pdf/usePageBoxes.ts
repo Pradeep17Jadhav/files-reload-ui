@@ -13,7 +13,6 @@ export function usePageBoxes<B extends PageBox = PageBox>() {
     ...boxes,
     pageOf: page.of,
     showPage: page.set,
-    /** For `PageBoxes`. */
     onPages: (entry: PdfEntry) => ({ ...boxes.editing(entry), entry, page: page.of(entry), onPage: (next: number) => page.set(entry, next) }),
   };
 }

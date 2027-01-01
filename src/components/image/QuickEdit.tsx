@@ -24,7 +24,7 @@ import type { ImageEntry } from "../workspace/entries";
 
 const t = T.quick;
 
-export interface Turn {
+interface Turn {
   quarters: number;
   flipX: boolean;
   flipY: boolean;

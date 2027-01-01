@@ -7,7 +7,7 @@ import { INFO_PAGES } from "./infoPages";
 import type { ToolGuide } from "./ToolGuide";
 
 /** What is shown below a tool. Its words and its parts are loaded with the page that needs them, and not before. */
-export interface LoadedGuide { guide: Guide; View: typeof ToolGuide }
+interface LoadedGuide { guide: Guide; View: typeof ToolGuide }
 const GUIDES = import.meta.glob<{ default: Guide }>("../tools/*/guide.ts");
 
 interface PageInfo {

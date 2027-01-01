@@ -14,7 +14,6 @@ function hslOf(color: Rgb): [hue: number, saturation: number, light: number] {
   return [Math.round(hue * 60) % 360, Math.round((range / (1 - Math.abs(2 * light - 1))) * 100), Math.round(light * 100)];
 }
 
-/** The color as CSS writes it. */
 export function writeColor(color: Rgb, format: ColorFormat): string {
   if (format === "hex") return hexOf(color);
   if (format === "rgb") return `rgb(${color.map(Math.round).join(", ")})`;

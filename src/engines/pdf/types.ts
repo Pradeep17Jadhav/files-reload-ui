@@ -104,7 +104,6 @@ export interface FormField {
   readOnly: boolean;
   places: (PageArea & { option?: string | undefined })[];
 }
-/** A field to put on a page. */
 export interface NewField extends PageArea {
   type: "text" | "long" | "check" | "choice";
   /** What it asks for. Screen readers say it, and the filled in data goes by it. */

@@ -176,7 +176,6 @@ export function collage(sizes: readonly Size[], views: readonly View[], cells: r
   };
 }
 
-/** The order of the frames of an animation. */
 export const frameOrder = (count: number, back: boolean): number[] =>
   Array.from({ length: back && count > 2 ? 2 * count - 2 : count }, (_, i) => (i < count ? i : 2 * count - 2 - i));
 

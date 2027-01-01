@@ -132,7 +132,7 @@ function maskOf({ fade, draw }: Mark, { x, y, width, height }: Area): Surface {
 }
 
 /** The middle color of each cell. Drawing it smaller would skip pixels in some browsers. */
-export function averages({ data, width, height }: ImageData, across: number, down: number): ImageData {
+function averages({ data, width, height }: ImageData, across: number, down: number): ImageData {
   const sums = new Float64Array(across * down * 5);
   for (let y = 0, i = 0; y < height; y++) {
     const row = Math.min(down - 1, Math.floor((y * down) / height)) * across;

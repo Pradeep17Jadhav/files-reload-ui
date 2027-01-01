@@ -7,7 +7,7 @@ export interface Surface {
 }
 
 const MAX_SIDE = 32_767;
-export const MAX_PIXELS = 200_000_000;
+const MAX_PIXELS = 200_000_000;
 
 export function checkSize(width: number, height: number): void {
   if (width > MAX_SIDE || height > MAX_SIDE || width * height > MAX_PIXELS) throw new AppError("too-large");

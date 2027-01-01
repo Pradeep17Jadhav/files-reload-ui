@@ -30,7 +30,7 @@ interface PagePictureProps {
 }
 
 /** A picture of one page, drawn when it comes near the screen and let go when it is far from it. */
-export function PagePicture({ pictures, page, size, paper = size, turn = 0, width = WIDTH, label = "", children }: PagePictureProps) {
+function PagePicture({ pictures, page, size, paper = size, turn = 0, width = WIDTH, label = "", children }: PagePictureProps) {
   const box = useRef<HTMLSpanElement>(null);
   const [near, setNear] = useState(false);
   const [url, setUrl] = useState<string>();

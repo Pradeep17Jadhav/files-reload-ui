@@ -54,7 +54,7 @@ export function colorMatrix({ brightness, contrast, saturation, warmth, tint, fi
 }
 
 /** A new brightness for each old one. It never turns around, so that a picture keeps its shading. */
-export function toneCurve({ highlights, shadows, whites, blacks }: Pick<Sliders, "highlights" | "shadows" | "whites" | "blacks">): Uint8ClampedArray {
+function toneCurve({ highlights, shadows, whites, blacks }: Pick<Sliders, "highlights" | "shadows" | "whites" | "blacks">): Uint8ClampedArray {
   const lift = (shadows / 100) * (shadows > 0 ? 1.9 : 0.95);
   const push = (highlights / 100) * (highlights > 0 ? 0.95 : 1.9);
   const [black, white] = [(blacks / 100) * 0.15, (whites / 100) * 0.15];

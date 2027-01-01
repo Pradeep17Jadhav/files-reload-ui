@@ -77,7 +77,7 @@ export interface Invoice {
 export const isTaxed = ({ kind, withTax }: Invoice): boolean => kind === "tax" || (kind === "receipt" && withTax);
 
 /** Numbers of one line. The quantity and the percentages are in thousandths. */
-export interface LineSum {
+interface LineSum {
   quantity: bigint;
   price: bigint;
   discount: bigint;
@@ -87,7 +87,6 @@ export interface LineSum {
   taxable: bigint;
   /** Each of the two halves, or 0 when there is only one tax. */
   half: bigint;
-  /** All of the tax. */
   tax: bigint;
 }
 export interface InvoiceSums {

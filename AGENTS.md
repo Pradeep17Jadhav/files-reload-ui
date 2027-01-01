@@ -75,5 +75,5 @@ parts. What is typed there is never remembered, and is only ever shown as text. 
 - `docs/adding-a-tool.md`: the steps, frames and shared parts. Update it when you add a shared part.
 - `docs/seo.md`: how search engines find the pages, and what each new tool, page or address has to bring. Update it when that changes.
 - `docs/decisions.md`: why things are the way they are, and what was left out. Read it before you change a library or a default, and update it with them.
-- `docs/pending-tests.md`: what nobody has tested yet. Add what you could not test, and tick what you did.
+- `docs/pending-tests.md`: what nobody has tested yet. Add what you could not test, and remove what you did.
 - `README.md`: for people who are new here. Update it when a command or a folder changes.

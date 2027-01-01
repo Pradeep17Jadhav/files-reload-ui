@@ -1,7 +1,7 @@
 export type PhotoFilter = "none" | "vivid" | "warm" | "cool" | "fade" | "mono" | "noir" | "sepia";
 
 /** What can be moved both ways, from -100 to 100, where 0 changes nothing. */
-export const BOTH_WAYS = [
+const BOTH_WAYS = [
   "brightness", "contrast", "highlights", "shadows", "whites", "blacks", "warmth", "tint", "saturation", "vibrance", "clarity", "vignette",
 ] as const;
 /** What can only be added, from 0 to 100. */

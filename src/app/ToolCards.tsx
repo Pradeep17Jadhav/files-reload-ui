@@ -5,7 +5,6 @@ import { T } from "../text/en";
 import { TONES, TOOLS, TOPICS, toolPath, type ToolGroup, type ToolMeta } from "../tools/registry";
 import { RouterLink } from "./RouterLink";
 
-/** Tools to open, as cards. */
 export function Cards({ tools, onOpen }: { tools: readonly ToolMeta[]; onOpen?: () => void }) {
   return (
     <Grid as="ul" container minItemWidth="min(100%, 16rem)" spacing={1.5} className="tool-grid">

@@ -283,7 +283,7 @@ export function mix(layers: readonly Layer[]): Pcm {
 }
 
 /** Turns down the moments that are too loud, and only those, a little before they come. */
-export function limit(pcm: Pcm, most = 0.989): Pcm {
+function limit(pcm: Pcm, most = 0.989): Pcm {
   if (peakOf(pcm) <= most) return pcm;
   const length = lengthOf(pcm);
   const gain = new Float32Array(length);

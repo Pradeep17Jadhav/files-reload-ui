@@ -1,6 +1,6 @@
 /** What is written in QR codes: the texts that phones understand, and what such a text says. */
 
-export type WifiSafety = "WPA" | "WEP" | "nopass";
+type WifiSafety = "WPA" | "WEP" | "nopass";
 export interface Wifi {
   name: string;
   password: string;
