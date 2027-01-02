@@ -19,6 +19,7 @@ import { PictureUpload } from "../../components/PictureUpload";
 import { StageNote } from "../../components/Stage";
 import { ToolHead } from "../../components/ToolHead";
 import { download } from "../../lib/download";
+import { errorCode, type ErrorCode } from "../../lib/errors";
 import { isGstin, isTaxed, stateOf, STATES, sumsOf, type Invoice, type InvoiceLine, type Party, type StateCode } from "../../lib/invoice";
 import { parseNumber } from "../../lib/rupees";
 import { T } from "../../text/en";
@@ -57,7 +58,8 @@ const isBlank = ({ text, price, code }: InvoiceLine) => !text.trim() && !price.t
 
 export default function InvoiceGenerator({ tool }: ToolProps) {
   const [invoice, setInvoice] = useState(EMPTY);
-  const [logo, setLogo] = useState<Blob | null>(null);
+  /** `version` tells one logo from another that is just as large. */
+  const [{ logo, version }, setLogo] = useState<{ logo: Blob | null; version: number }>({ logo: null, version: 0 });
   const [part, setPart] = useState<Part>("document");
   const [keep, setKeep] = useState(false);
   /** The program that writes PDFs is large, so it only comes when somebody begins. */
@@ -78,16 +80,20 @@ export default function InvoiceGenerator({ tool }: ToolProps) {
 
   const taxed = isTaxed(invoice);
   const { page, ...words } = t.words;
-  const { made, failed } = useMade((signal) => runPdf("invoice", { invoice, words: { ...words, page }, logo }, { signal }), JSON.stringify(invoice) + (logo ? `${logo.size}` : ""), { active: begun });
+  const { made, failed } = useMade((signal) => runPdf("invoice", { invoice, words: { ...words, page }, logo }, { signal }), JSON.stringify(invoice) + version, { active: begun });
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<ErrorCode | null>(null);
   const reason = missing(invoice);
   const save = async () => {
     setSaving(true);
+    setError(null);
     try {
       // Made now, since the preview can be a moment behind.
       const { blob } = await runPdf("invoice", { invoice, words: { ...words, page }, logo });
       download(blob, `${t.words.titles[invoice.kind].toLowerCase().replace(/ /g, "-")}-${invoice.number.trim().replace(/[^\p{L}\p{N}._-]+/gu, "-")}.pdf`);
       setUnsaved(false);
+    } catch (problem) {
+      setError(errorCode(problem));
     } finally {
       setSaving(false);
     }
@@ -115,7 +121,7 @@ export default function InvoiceGenerator({ tool }: ToolProps) {
       <>
         <PartyFields name={t.sellerName} party={seller} registered={registered} onParty={(next) => set({ seller: next })} />
         <Switch label={t.keep} checked={keep} {...(keep ? { helperText: t.kept } : {})} onCheckedChange={(next) => { setKeep(next); if (!next) keepBusiness(null); }} />
-        <PictureUpload prompt={t.logo} onPicture={(picture) => { setLogo(picture); setUnsaved(true); }} />
+        <PictureUpload prompt={t.logo} onPicture={(picture) => { setLogo((now) => ({ logo: picture, version: now.version + 1 })); setUnsaved(true); }} />
       </>
     ),
     to: (
@@ -154,6 +160,7 @@ export default function InvoiceGenerator({ tool }: ToolProps) {
         </div>
         <Tile as="aside" className="panel" maxHeight="100%" aria-label={tool.name} footer={
           <Stack spacing={1} className="run">
+            {error && <Alert size="sm" tone="danger" title={T.run.failed}>{T.errors[error]}</Alert>}
             {reason && <Text id="why-not" size="sm" tone="muted">{reason}</Text>}
             <Button fullWidth size="lg" variant="solid" tone="primary" startIcon={<Download />} loading={saving} disabled={reason !== null} {...(reason ? { "aria-describedby": "why-not" } : {})} onClick={() => void save()}>{t.save}</Button>
           </Stack>

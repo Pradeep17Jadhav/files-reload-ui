@@ -23,6 +23,7 @@ import { uniqueNames } from "../../lib/names";
 import { T } from "../../text/en";
 import { canOpen, toolPath, toolsFor, type ToolMeta } from "../../tools/registry";
 import { makeZip } from "../../workers/clients";
+import { canCopy, CopyResult } from "../CopyResult";
 import { useBlobUrl } from "../hooks";
 import { makeWorkFile, plainOrigin, type WorkFile } from "../../lib/workFiles";
 import type { OutFile } from "./entries";
@@ -114,6 +115,7 @@ export function Results({ tool, files, failed, stale, tabs, picked, onPick, sect
           ) : (
             <Button fullWidth size="lg" variant="solid" tone="primary" startIcon={<Download />} loading={zipping} loadingText={T.results.zipping} onClick={() => void downloadAll()}>{T.results.all}</Button>
           )}
+          {single && canCopy(files[0]!.kind) && <CopyResult kind={files[0]!.kind} get={() => files[0]!.blob} />}
           {next.length > 0 && (
             <>
               <Text as="h3" size="sm" weight="medium">{T.results.continue}</Text>

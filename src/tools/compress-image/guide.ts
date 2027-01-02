@@ -15,7 +15,7 @@ export default {
   ],
   questions: [
     ["How do I compress a JPG to 50 KB?", "Press “To a file size” and choose 50 KB. If quality alone is not enough, the picture is also made a little smaller in pixels, unless you turn that off."],
-    ["Why does my PNG hardly get smaller?", "PNG never loses quality, so it can only shrink a little. Save it as WebP or JPG to make it much smaller."],
+    ["Can I compress a PNG?", "Yes, and clear areas stay clear. Below a quality of 100 it is saved with fewer colors, up to 256, which often makes it less than half as large. With 100 every color stays, but it shrinks little."],
     ["Will I see a difference?", "At the usual quality of 75, most photos look the same. Drag the line in the preview to compare them closely."],
     ["Can I compress many photos at once?", "Yes. Drop them together, and download the results as one ZIP."],
     ["Which format gives the smallest picture?", "AVIF, and then WebP. JPG is a bit larger, but opens everywhere, so take it for forms and older programs."],

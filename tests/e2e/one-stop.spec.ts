@@ -15,6 +15,51 @@ async function runZip(page: Page, label: string) {
   return unzipSync(readFileSync((await download.path())!));
 }
 
+test("files: sorted by name as people count, and all removed at once", async ({ page }) => {
+  await page.goto("/images-to-gif/");
+  const buffer = await page.evaluate(() => { const canvas = document.createElement("canvas"); return canvas.toDataURL("image/png").split(",")[1]!; });
+  await page.locator('input[type="file"]').first().setInputFiles(["page 10.png", "Page 2.png", "page 1.png"].map((name) => ({ name, mimeType: "image/png", buffer: Buffer.from(buffer, "base64") })));
+  const menu = page.getByRole("button", { name: "More for these files" });
+  await menu.click();
+  await page.getByRole("menuitem", { name: "Sort by name" }).click();
+  await expect(page.locator(".file-name")).toHaveText(["page 1.png", "Page 2.png", "page 10.png"]);
+  await menu.click();
+  await page.getByRole("menuitem", { name: "Remove all" }).click();
+  await expect(page.locator(".first-drop")).toBeVisible();
+  await expect(page.locator(".file-item")).toHaveCount(0);
+});
+
+test("a tool for one file says so when several are dropped", async ({ page }) => {
+  await page.goto("/crop-image/");
+  await page.locator('.first-drop input[type="file"]').evaluate((input) => {
+    const files = new DataTransfer();
+    for (const name of ["a.svg", "b.svg"]) files.items.add(new File(['<svg xmlns="http://www.w3.org/2000/svg" width="40" height="30"/>'], name, { type: "image/svg+xml" }));
+    input.dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: files }));
+  });
+  await expect(page.getByText("it took the first one")).toBeVisible();
+  await expect(page.locator(".file-name")).toHaveText(["a.svg"]);
+});
+
+test("Ctrl and Enter start a tool, and its result can be copied", async ({ page, context, browserName }) => {
+  test.skip(browserName !== "chromium", "Only Chromium lets a test read what was copied.");
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  const copied = () => page.evaluate(async () => (await navigator.clipboard.read())[0]!.types);
+  await openTool(page, "convert-image", ["quarters.png"]);
+  await page.keyboard.press("Control+Enter");
+  await page.getByRole("button", { name: "Copy picture" }).click();
+  await expect(page.getByRole("button", { name: "Copied" })).toBeVisible();
+  expect(await copied()).toEqual(["image/png"]);
+  await openTool(page, "image-color-picker", ["quarters.png"]);
+  await expect(page.locator(".swatches li").first()).toBeVisible();
+  await page.getByRole("button", { name: "Save as", exact: true }).click();
+  await page.getByRole("option", { name: "CSS variables" }).click();
+  const [css] = await runTool(page, "Save colors");
+  expect(css!.name).toMatch(/\.css$/);
+  await page.getByRole("button", { name: "Copy text" }).click();
+  await expect(page.getByRole("button", { name: "Copied" })).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(css!.data.toString());
+});
+
 test("one logo in many sizes, as a ZIP", async ({ page }) => {
   await openTool(page, "image-sizes", ["quarters.png"]);
   await page.getByRole("button", { name: "48", exact: true }).click();

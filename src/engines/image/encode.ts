@@ -2,6 +2,7 @@ import { AppError } from "../../lib/errors";
 import { MIME } from "../../lib/fileType";
 import { scaledSize } from "../../lib/geometry";
 import { sum } from "../../lib/numbers";
+import { fewerColors } from "./fewerColors";
 import { fromPixels, release, surface, type Surface } from "./canvas";
 import { resizeTo } from "./ops";
 import type { WriteFormat } from "./types";
@@ -20,6 +21,15 @@ async function encodePng(source: Surface, small: boolean): Promise<ArrayBuffer> 
   if (!small || source.canvas.width * source.canvas.height > OXIPNG_PIXELS) return png;
   const { default: optimise } = await import("@jsquash/oxipng/optimise");
   return optimise(png, { level: 2, interlace: false, optimiseAlpha: true });
+}
+
+/** Above this size, packing harder takes seconds longer for about one percent. */
+const PACK_PIXELS = 4_000_000;
+
+/** With so few colors a PNG needs one byte for each pixel, which the packer finds out by itself. */
+async function encodeFewColors(image: ImageData, colors: number): Promise<ArrayBuffer> {
+  const { default: optimise } = await import("@jsquash/oxipng/optimise");
+  return optimise(await fewerColors(image, colors), { level: image.width * image.height > PACK_PIXELS ? 1 : 2, interlace: false, optimiseAlpha: true });
 }
 
 /** 24-bit rows from the bottom up, each padded to four bytes. */
@@ -98,6 +108,8 @@ export interface EncodeOptions {
   icoSizes?: readonly number[] | undefined;
   /** Spend more time on a smaller PNG. */
   small?: boolean | undefined;
+  /** Writes a PNG with at most this many colors, up to 256, which makes it much smaller. */
+  colors?: number | undefined;
 }
 
 export async function encode(source: Surface, image: ImageData, format: WriteFormat, options: EncodeOptions): Promise<Blob> {
@@ -120,7 +132,7 @@ export async function encode(source: Surface, image: ImageData, format: WriteFor
       data = await (await import("@jsquash/jxl/encode")).default(image, { quality, effort: 5 });
       break;
     case "png":
-      data = await encodePng(source, options.small ?? true);
+      data = await (options.colors ? encodeFewColors(image, options.colors) : encodePng(source, options.small ?? true));
       break;
     case "gif":
       data = await encodeGif(image);

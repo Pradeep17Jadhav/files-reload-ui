@@ -57,6 +57,7 @@ cannot be pressed yet) and `background` (what reads each file, which goes on whi
 | What stands in the stage | `StageFigure` around a preview, `StageNote` for words in its place, `Pager` to turn its pages |
 | Undo and clear | `UndoButtons` |
 | Something of our own that is dragged or moved with keys | `isMainPress` and `arrowStep` in `components/pointer.ts` |
+| Copying what was made | `CopyResult`. `Workspace` has it for a single text or picture |
 | Finished files | `outName` and `pageSuffix` for names, `pdfOut`, `pdfNamed` and `noteOnFirst` in `workspace/entries.ts` |
 | Pictures into a PDF | `picturesToPdf` with `PLAIN_LAYOUT` |
 | Text boxes on a picture | `useTextBoxes`, `EditedBoxes` |

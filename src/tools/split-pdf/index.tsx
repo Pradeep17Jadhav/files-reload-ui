@@ -29,7 +29,7 @@ export default function SplitPdf({ tool }: ToolProps) {
       tool={tool}
       runLabel={t.run}
       settings={[mode, text, every]}
-      blocked={({ active: { pdf } }) => (groupsFor(pdf.pages) ? null : T.pages.rangeWrong(pdf.pages))}
+      blocked={({ active: { pdf } }) => (groupsFor(pdf.pages) ? null : mode === "ranges" && !text.trim() ? t.none : T.pages.rangeWrong(pdf.pages))}
       stage={({ active: { work, pdf } }) => (
         // Clicking pages writes the ranges, which is easier to start with than typing.
         <SelectGrid file={work.file} sizes={pdf.sizes} selected={new Set(mode === "ranges" ? parseRanges(text, pdf.pages)?.flat() : [])}

@@ -7,6 +7,7 @@ import { fromPixels, hasAlpha, pixels, release, scaledCopy, surface, type Surfac
 import { compose, openEdited, type Composition } from "./compose";
 import { decode } from "./decode";
 import { encode } from "./encode";
+import { colorsAt } from "./fewerColors";
 import { drawFrames, gifWriter, readGif } from "./gif";
 import {
   addExif, hasMetadata, isAnimatedGif, isAnimatedPngOrWebp, isWideColor, keepsMetadata, readExif,
@@ -88,10 +89,14 @@ export async function inspectImage(source: ImageSource): Promise<ImageInfo> {
   };
 }
 
+/** For a PNG, which has colors to leave out in the place of a quality. 0 keeps them all. */
+const COLORS = [0, 256, 128, 64];
+const FEWEST_COLORS = [32, 16];
+
 /** Finds the best quality that fits, then makes the picture smaller if even a low quality does not. */
 async function encodeToTarget(
   image: Surface, job: ImageJob, target: number, progress: (value: number) => void,
-): Promise<{ blob: Blob; image: Surface; scaled: boolean }> {
+): Promise<{ blob: Blob; image: Surface; scaled: boolean; fewer?: boolean }> {
   const { format, allowSmaller, icoSizes } = job.output;
   const lossy = LOSSY_FORMATS.includes(format);
   let current = image;
@@ -100,8 +105,23 @@ async function encodeToTarget(
   for (let round = 0; ; round++) {
     let best: Blob | null = null;
     let smallest: Blob | null = null;
-    let low = 30;
-    let high = lossy ? 95 : 30;
+    let fewer = false;
+    if (format === "png") {
+      // A picture that was made smaller is so because all of its colors did not fit, so they are not tried again.
+      const steps = [...COLORS.slice(scaled ? 1 : 0), ...(allowSmaller ? [] : FEWEST_COLORS)];
+      for (const [i, colors] of steps.entries()) {
+        const blob = await encode(current, data, format, { quality: 100, colors });
+        if (!smallest || blob.size < smallest.size) smallest = blob;
+        progress(Math.min(0.95, 0.3 + round * 0.1 + ((i + 1) / steps.length) * 0.1));
+        if (blob.size > target) continue;
+        best = blob;
+        fewer = colors > 0;
+        break;
+      }
+    }
+    // Without leave to take pixels away, a rough picture is better than one that a form turns away.
+    let low = allowSmaller ? 30 : 10;
+    let high = format === "png" ? 0 : lossy ? 95 : low;
     while (low <= high) {
       const quality = lossy ? Math.round((low + high) / 2) : 100;
       const blob = await encode(current, data, format, { quality, icoSizes });
@@ -111,9 +131,9 @@ async function encodeToTarget(
         low = quality + 1;
       } else high = quality - 1;
       if (!lossy) break;
-      progress(Math.min(0.95, 0.3 + round * 0.1 + (1 - (high - low) / 65) * 0.1));
+      progress(Math.min(0.95, 0.3 + round * 0.1 + (1 - (high - low) / 85) * 0.1));
     }
-    if (best) return { blob: best, image: current, scaled };
+    if (best) return { blob: best, image: current, scaled, fewer };
     const { width, height } = current.canvas;
     // Below this a picture is hardly a picture any more. The smallest one is the answer then.
     if (!allowSmaller || Math.max(width, height) < 200 || round >= 7) return { blob: smallest!, image: current, scaled };
@@ -208,9 +228,11 @@ export async function processImage(job: ImageJob, progress: (value: number) => v
     ({ blob, image } = fitted);
     if (blob.size > output.targetBytes) notes.push("target-missed");
     else if (fitted.scaled) notes.push("target-scaled");
+    if (fitted.fewer) notes.push("png-colors");
   } else {
-    blob = await encode(image, pixels(image), output.format, { quality: output.quality, icoSizes: output.icoSizes, small: !output.fast });
-    if (job.recompress && output.format === "png") notes.push("png-lossless");
+    const colors = job.recompress && output.format === "png" && output.quality < 100 ? colorsAt(output.quality) : undefined;
+    blob = await encode(image, pixels(image), output.format, { quality: output.quality, icoSizes: output.icoSizes, small: !output.fast, colors });
+    if (job.recompress && output.format === "png") notes.push(colors ? "png-colors" : "png-lossless");
   }
   const { width, height } = image.canvas;
 

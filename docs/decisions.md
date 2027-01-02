@@ -240,6 +240,9 @@ Compressing **to a target size** saves the file several times to find the best r
 ## Quality and the panel of choices
 
 - Every tool writes at quality 100, which the owner asked for. Only Compress image and Compress PDF go lower, since that is what they are for. Files can get larger than the originals.
+- **A PNG in Compress image** gets fewer colors below quality 100: 256 from 75 up, and then fewer, down to 8. Before, it only got packed better, which
+  hardly helped. A limit in KB tries all colors first, then 256, 128 and 64, and only then fewer pixels. Every other tool writes a PNG with all its colors, except
+  Crop image when a photo rule has a limit in KB.
 - A square keeps its size at every zoom. "Smaller when zoomed in" never makes up pixels.
 - What cuts something off a picture, such as "Fill the frame", is not remembered between visits.
 - The choices of every tool fit a window of 1366 × 768 without scrolling. Keep hints to one line, put the label beside a field, and two short sliders in a `Pair`.

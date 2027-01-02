@@ -111,7 +111,7 @@ export function Workspace<E extends Entry = Entry>(props: WorkspaceProps<E>) {
       options={[{ value: "edit", label: T.results.edit }, { value: "result", label: T.results.title }]} />
   );
   const source = props.source?.((added) => void files.add(added), !entries.length, running);
-  const upload = <>{source}<AddFiles tool={tool} first={!entries.length} small={!!source} disabled={running} onFiles={(added) => void files.add(added)} onReject={files.setRejected} /></>;
+  const upload = <>{source}<AddFiles tool={tool} first={!entries.length} small={!!source} disabled={running} onFiles={(added, more) => void files.add(added, more)} onReject={files.setRejected} /></>;
 
   return (
     <div className="page tool-page">
@@ -122,6 +122,7 @@ export function Workspace<E extends Entry = Entry>(props: WorkspaceProps<E>) {
         {T.files.rejected(files.rejected)}{tool.otherwise && <>{" "}<Link as={RouterLink} href={`/${tool.otherwise}/`}>{TOOL.extractAudio.insteadLink}</Link></>}
       </Alert>}
 
+      {files.tooMany && <Alert tone="info" size="sm" dismissible onDismiss={() => files.setTooMany(false)}>{T.files.onlyOne}</Alert>}
       {!entries.length ? upload : (
         <div className="workspace" data-view={result ? "result" : "edit"} data-many={tool.multiple || undefined}>
           <FileList
@@ -135,6 +136,7 @@ export function Workspace<E extends Entry = Entry>(props: WorkspaceProps<E>) {
             locked={running}
             onOrder={files.arrange}
             onRemove={files.remove}
+            onRemoveAll={files.removeAll}
             onChange={files.change}
             editable={!tool.asIs}
             action={upload}
@@ -162,26 +164,29 @@ interface AddFilesProps {
   /** There is another way to begin, which is the usual one. */
   small: boolean;
   disabled: boolean;
-  onFiles(files: File[]): void;
+  /** `more` when several were dropped on a tool for one. */
+  onFiles(files: File[], more?: boolean): void;
   onReject(count: number): void;
 }
 
 /** A large place to drop files on, or a small button once there are some. */
 function AddFiles({ tool, first, small, disabled, onFiles, onReject }: AddFilesProps) {
   const camera = useRef<HTMLInputElement>(null);
+  /** The field only hands on the first of several files, so they are counted before it sees them. */
+  const more = useRef(false);
   const upload = (
-    <FileUpload
+    <div className="drop-place" onDropCapture={(event) => { more.current = event.dataTransfer.files.length > 1; }}><FileUpload
       multiple={tool.multiple}
       value={[]}
       showList={false}
       disabled={disabled}
       accept={tool.accepts.map((group) => ACCEPT[group]).join(",")}
-      onFilesAdd={onFiles}
+      onFilesAdd={(files) => { onFiles(files, more.current); more.current = false; }}
       onReject={(files) => onReject(files.length)}
       {...(first
         ? { className: small ? "first-drop small" : "first-drop", size: small ? "sm" : "lg", variant: "dropzone", hint: T.files.local, prompt: T.files.prompt(tool.accepts, tool.multiple, tool.only?.includes("mp4")) }
         : { className: "add-more", size: "sm", variant: "button", prompt: tool.multiple ? T.files.add : T.files.another })}
-    />
+    /></div>
   );
   if (!tool.camera) return upload;
   return (

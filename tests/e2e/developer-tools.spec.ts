@@ -131,7 +131,7 @@ test("regex: a pattern typed before the page is ready is not forgotten", async (
     await route.continue();
   });
   await page.goto("/regex-tester/", { waitUntil: "commit" });
-  await page.getByLabel("Pattern").fill("a+");
+  await page.getByRole("textbox", { name: "Pattern" }).fill("a+");
   await page.getByRole("textbox", { name: "Text to search" }).fill("aa b a");
   await expect(page.getByText("2 matches")).toHaveCount(0);
   open();
@@ -140,7 +140,7 @@ test("regex: a pattern typed before the page is ready is not forgotten", async (
 
 test("regex: matches, groups and replacing, and a pattern that never ends is stopped", async ({ page, browserName }) => {
   await page.goto("/regex-tester/");
-  await page.getByLabel("Pattern").fill("(?<user>\\w+)@(\\w+)");
+  await page.getByRole("textbox", { name: "Pattern" }).fill("(?<user>\\w+)@(\\w+)");
   await page.getByRole("textbox", { name: "Text to search" }).fill("asha@example\nravi@test");
   await expect(page.getByText("2 matches")).toBeVisible();
   await expect(page.locator(".code-box mark")).toHaveText(["asha@example", "ravi@test"]);
@@ -149,15 +149,15 @@ test("regex: matches, groups and replacing, and a pattern that never ends is sto
   await page.getByLabel("Replace with").fill("$2");
   await expect(box(page, "Text after replacing")).toHaveText("example\ntest");
   await page.getByText("Find", { exact: true }).click();
-  await page.getByLabel("Pattern").fill("(a");
+  await page.getByRole("textbox", { name: "Pattern" }).fill("(a");
   await expect(page.getByText(/^This pattern is not valid: /)).toBeVisible();
-  await page.getByLabel("Pattern").fill("^(a+)+$");
+  await page.getByRole("textbox", { name: "Pattern" }).fill("^(a+)+$");
   await page.getByRole("textbox", { name: "Text to search" }).fill(`${"a".repeat(60)}!`);
   // Safari gives up on such a pattern by itself after about a second, and then says that nothing matches.
   const ended = browserName === "webkit" ? /^(This pattern takes too long|No match$)/ : /^This pattern takes too long/;
   await expect(page.getByText(ended).first()).toBeVisible({ timeout: 10_000 });
   // The next one works again.
-  await page.getByLabel("Pattern").fill("a+!");
+  await page.getByRole("textbox", { name: "Pattern" }).fill("a+!");
   await expect(page.getByText("1 match", { exact: true })).toBeVisible();
   expect(await stored(page)).not.toContain("a+");
 });

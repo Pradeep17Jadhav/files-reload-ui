@@ -5,6 +5,7 @@ What nobody has tested yet, mostly since it needs a real device, a real file or 
 All tests passed last for version 1.6.0, on 1 January 2027: 132 unit tests, 191 in Chromium, 189 in Firefox (2 skipped) and 66 in WebKit (125 skipped,
 since WebKit for Windows cannot draw in workers, record or play sound). After the questions of the guides changed, the tests of the guides, the site and most tools ran
 again in Chromium, also against the real site.
+On 2 January 2027, after PNG files got fewer colors and results a copy button, 136 unit tests and 196 in Chromium passed. Firefox and WebKit have not run since.
 
 ## Everywhere
 
@@ -39,6 +40,8 @@ again in Chromium, also against the real site.
 - [ ] HEIC photos straight from an iPhone, RAW files from real cameras, and PSD files saved by Photoshop. Ours are generated
 - [ ] Photo enhancer and Erase objects with real photos. Finding faces from the side, with masks and in crowds
 - [ ] Make image square below 100% with other shapes (4:5, 16:9), with room on every side, and with several pictures
+- [ ] Compress image with real PNG files, such as screenshots, logos with soft edges and photos: how they look at quality 75 and below
+- [ ] "Copy picture" and "Copy text" in Firefox and Safari
 - [ ] Quality 100: time, memory and file size with large photos as JPG, WebP, AVIF and JPEG XL, and PDFs from photos, scans and redacted pages
 
 ## Audio

@@ -31,6 +31,8 @@ export function useFiles(tool: ToolMeta, onChange: () => void) {
   const [entries, setEntries] = useState<Entry[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [rejected, setRejected] = useState(0);
+  /** More files came at once than the tool works on. */
+  const [tooMany, setTooMany] = useState(false);
   /** The version of each file that was read last. An earlier one can be done later, and must not win. */
   const latest = useRef(new Map<string, WorkFile>());
   const changed = useRef(onChange);
@@ -49,9 +51,10 @@ export function useFiles(tool: ToolMeta, onChange: () => void) {
     setEntries((now) => now.map((entry) => (entry.work.id === work.id ? { ...entry, work, next: undefined, error: undefined, ...found } : entry)));
   }, [tool]);
 
-  const take = useCallback((added: WorkFile[]) => {
+  const take = useCallback((added: WorkFile[], more = false) => {
     const usable = added.filter((work) => work.error || canOpen(tool, work.kind));
     setRejected(added.length - usable.length);
+    setTooMany(!tool.multiple && (more || usable.length > 1));
     if (!usable.length) return;
     const chosen = tool.multiple ? usable : usable.slice(0, 1);
     const fresh = chosen.map((work): Entry => ({ work, status: "checking" }));
@@ -72,9 +75,14 @@ export function useFiles(tool: ToolMeta, onChange: () => void) {
     ready,
     active: ready.find((entry) => entry.work.id === activeId) ?? ready[0],
     activate: setActiveId,
-    add: async (files: File[]) => take(await makeWorkFiles(files)),
+    /** `more` says that others came with them, which were left out already. */
+    add: async (files: File[], more = false) => take(await makeWorkFiles(files), more),
     remove: (id: string) => {
       setEntries((now) => now.filter((entry) => entry.work.id !== id));
+      changed.current();
+    },
+    removeAll: () => {
+      setEntries([]);
       changed.current();
     },
     arrange: (ids: string[]) => {
@@ -91,5 +99,7 @@ export function useFiles(tool: ToolMeta, onChange: () => void) {
     /** How many files were left out, because the tool cannot use them. */
     rejected,
     setRejected,
+    tooMany,
+    setTooMany,
   };
 }

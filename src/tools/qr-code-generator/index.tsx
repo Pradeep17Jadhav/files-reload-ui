@@ -9,6 +9,7 @@ import { Text } from "uireload/components/text";
 import { Textbox } from "uireload/components/textbox";
 import { Tile } from "uireload/components/tile";
 import Download from "uireload/icons/Download";
+import { CopyResult } from "../../components/CopyResult";
 import { ChoiceButtons, ChoiceList, choicesOf, ColorField } from "../../components/fields";
 import { useEarlyText, useSettings } from "../../components/hooks";
 import { MoreOptions } from "../../components/MoreOptions";
@@ -95,6 +96,7 @@ export default function QrCodeGenerator({ tool }: ToolProps) {
             {reason && <Text id="why-not" size="sm" tone="muted">{reason}</Text>}
             <Button fullWidth size="lg" variant="solid" tone="primary" startIcon={<Download />} disabled={reason !== null} {...(reason ? { "aria-describedby": "why-not" } : {})} onClick={() => void save("png")}>{t.png}</Button>
             <Button fullWidth startIcon={<Download />} disabled={reason !== null} onClick={() => void save("svg")}>{t.svg}</Button>
+            <CopyResult kind="png" disabled={reason !== null} get={() => savedAs(place.current!.querySelector("svg")!, "png", size, background)} />
           </Stack>
         }>
           <div ref={fieldsPlace} className="options">

@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { Button } from "uireload/components/button";
 import { Loader } from "uireload/components/loader";
 import { Stack } from "uireload/components/stack";
@@ -19,8 +19,25 @@ interface Props {
   onCancel(): void;
 }
 
+/** Ctrl or Command with Enter starts from anywhere on the page, except while a window lies over it. */
+function useStartKey(start: (() => void) | null): void {
+  const latest = useRef(start);
+  latest.current = start;
+  useEffect(() => {
+    const key = (event: KeyboardEvent) => {
+      if (event.key !== "Enter" || !(event.ctrlKey || event.metaKey) || event.repeat || event.defaultPrevented || !latest.current) return;
+      if (document.querySelector("dialog[open], [role=dialog]")) return;
+      event.preventDefault();
+      latest.current();
+    };
+    document.addEventListener("keydown", key);
+    return () => document.removeEventListener("keydown", key);
+  }, []);
+}
+
 /** The choices of a tool, with the button that starts it or the progress of its run. */
 export function RunPanel({ name, tabs, options, progress, reason, runLabel, onStart, onCancel }: Props) {
+  useStartKey(!progress && reason === null ? onStart : null);
   return (
     <Tile
       as="aside"
@@ -39,7 +56,7 @@ export function RunPanel({ name, tabs, options, progress, reason, runLabel, onSt
           ) : (
             <>
               {reason && <Text id="why-not" size="sm" tone="muted">{reason}</Text>}
-              <Button fullWidth size="lg" variant="solid" tone="primary" disabled={reason !== null} {...(reason ? { "aria-describedby": "why-not" } : {})} onClick={onStart}>{runLabel}</Button>
+              <Button fullWidth size="lg" variant="solid" tone="primary" disabled={reason !== null} aria-keyshortcuts="Control+Enter Meta+Enter" title={T.run.keys} {...(reason ? { "aria-describedby": "why-not" } : {})} onClick={onStart}>{runLabel}</Button>
             </>
           )}
         </Stack>

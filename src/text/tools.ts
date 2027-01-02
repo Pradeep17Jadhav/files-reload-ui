@@ -91,7 +91,7 @@ export const TOOL = {
   merge: { run: "Merge into one PDF", name: "merged", pictures: "Page size for pictures", match: "Like the PDF pages, or A4" },
   split: {
     run: "Split PDF", mode: "How to split", ranges: "By page ranges", rangesHelp: "Each range becomes a file: 1-3, 4-10",
-    every: "Every few pages", everyLabel: "Pages in each file", single: "One file per page",
+    every: "Every few pages", everyLabel: "Pages in each file", single: "One file per page", none: "Type page ranges, or click pages.",
   },
   remove: { run: "Remove pages", all: "At least one page has to stay.", none: "Choose the pages to remove.", order: "You can also drag pages to change the order of those that stay." },
   extract: { run: "Extract pages", separate: "Save each page as its own file", none: "Choose the pages to extract.", order: "Drag pages to choose the order they are saved in." },

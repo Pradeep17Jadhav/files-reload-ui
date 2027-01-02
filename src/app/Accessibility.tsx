@@ -10,7 +10,7 @@ const PARTS = {
 const Part = ({ id }: { id: keyof typeof PARTS }) => <Heading id={id}>{PARTS[id]}</Heading>;
 
 const KEYS: readonly { where: string; keys: readonly [keys: string, does: string][] }[] = [
-  { where: "Everywhere", keys: [["Tab", "goes to the next button or field"], ["Escape", "closes a menu or a window"]] },
+  { where: "Everywhere", keys: [["Tab", "goes to the next button or field"], ["Escape", "closes a menu or a window"], ["Ctrl or Command and Enter", "presses the main button of a tool that works on files"]] },
   { where: "Pages, pictures and files in an order", keys: [["Shift and the arrow keys", "move one to another place. There are also buttons for it."]] },
   { where: "Cropping, and boxes on a page or picture", keys: [["Arrow keys", "move the area or the box"], ["Shift and the arrow keys", "change its size"], ["Delete", "removes a box"]] },
   { where: "Pictures that can be zoomed", keys: [["+ and -", "zoom in and out"]] },

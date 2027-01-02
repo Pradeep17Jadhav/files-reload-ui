@@ -43,7 +43,7 @@ export function OutputOptions({ entries, settings, onChange, makesClear, mustCho
         ? <ChoiceList<WriteFormat> label={t.format} value={settings.clearFormat} options={formats} helperText={helperText} onChange={(clearFormat) => onChange({ clearFormat })} />
         : <ChoiceList<OutputSettings["format"]> label={t.format} value={settings.format} helperText={helperText} onChange={(format) => onChange({ format })}
             options={mustChoose ? formats : [{ value: "same", label: t.same }, ...formats]} />}
-      {askQuality && results.some((format) => LOSSY_FORMATS.includes(format)) && (
+      {askQuality && results.some((format) => format === "png" || LOSSY_FORMATS.includes(format)) && (
         <SliderField label={t.quality} min={10} max={100} value={settings.quality} helperText={t.qualityHelp} onChange={(quality) => onChange({ quality })} />
       )}
       {results.includes("ico") && (

@@ -95,7 +95,8 @@ export type ImageNote =
   | "metadata-lost"
   | "target-missed"
   | "target-scaled"
-  | "png-lossless";
+  | "png-lossless"
+  | "png-colors";
 
 export interface ImageResult {
   blob: Blob;

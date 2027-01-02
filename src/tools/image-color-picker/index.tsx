@@ -11,6 +11,7 @@ import { arrowStep, isMainPress } from "../../components/pointer";
 import { StageFigure } from "../../components/Stage";
 import { joinedName, type ImageEntry } from "../../components/workspace/entries";
 import { Workspace } from "../../components/workspace/Workspace";
+import { MIME } from "../../lib/fileType";
 import { clamp } from "../../lib/numbers";
 import { hexOf, mainColors, writeColor, type ColorFormat, type Rgb } from "../../lib/palette";
 import { pixelsOf } from "../../lib/pictures";
@@ -75,8 +76,8 @@ export default function ImageColorPicker({ tool }: ToolProps) {
         </>
       )}
       all={async (entries) => {
-        const kind = output === "json" ? "json" : "txt";
-        const blob = new Blob([fileOf(saved(entries[0]!), settings)], { type: kind === "json" ? "application/json" : "text/plain" });
+        const kind = output;
+        const blob = new Blob([fileOf(saved(entries[0]!), settings)], { type: MIME[kind] });
         return [{ name: `${joinedName(entries, t.name)}-${t.name}.${kind}`, blob, kind }];
       }}
     />

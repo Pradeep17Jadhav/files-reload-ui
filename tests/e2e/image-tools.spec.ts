@@ -102,6 +102,42 @@ test("compress image by quality and to a size", async ({ page }) => {
   expect(small!.data.length).toBeLessThanOrEqual(50_000);
 });
 
+/** A picture with thousands of colors, a clear left part and a soft edge. */
+const photoPng = async (page: Page) => Buffer.from(await page.evaluate(() => {
+  const canvas = document.createElement("canvas");
+  [canvas.width, canvas.height] = [600, 400];
+  const ctx = canvas.getContext("2d")!;
+  const image = ctx.createImageData(600, 400);
+  for (let i = 0; i < 240_000; i++) {
+    const [x, y] = [i % 600, Math.floor(i / 600)];
+    image.data.set([x / 3, y / 2, (x + y) / 5 + (i * 7919) % 23, Math.max(0, Math.min(255, (x - 100) * 3))], i * 4);
+  }
+  ctx.putImageData(image, 0, 0);
+  return canvas.toDataURL("image/png").split(",")[1]!;
+}), "base64");
+
+test("compress image makes a PNG much smaller, by quality and to a size, and clear parts stay clear", async ({ page }) => {
+  await page.goto("/compress-image/");
+  const buffer = await photoPng(page);
+  await page.locator('input[type="file"]').first().setInputFiles({ name: "photo.png", mimeType: "image/png", buffer });
+  const [out] = await runTool(page, "Compress");
+  expect(out!.data.length).toBeLessThan(buffer.length * 0.6);
+  expect(out!.data[25], "one byte for each pixel").toBe(3);
+  await expect(page.getByText("This PNG now has fewer colors")).toBeVisible();
+  const { colors } = await readImage(page, out!.data, "image/png", [[0.05, 0.5], [0.95, 0.5]]);
+  expect(colors[0]![3]).toBe(0);
+  near(colors[1], [190, 100, 165], 30);
+  await editAgain(page);
+  await page.getByRole("slider", { name: "Quality" }).fill("100");
+  const [whole] = await runTool(page, "Compress");
+  expect(whole!.data[25]).toBe(6);
+  await editAgain(page);
+  await page.getByText("To a file size", { exact: true }).click();
+  await number(page, "Largest size", 30);
+  const [small] = await runTool(page, "Compress");
+  expect(small!.data.length).toBeLessThanOrEqual(30_000);
+});
+
 test("compress image keeps an original that is already small", async ({ page }) => {
   await openTool(page, "compress-image", ["quarters.jpg"]);
   await page.getByRole("slider", { name: "Quality" }).fill("100");

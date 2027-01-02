@@ -42,13 +42,13 @@ export default function CompressAudio({ tool }: ToolProps) {
           {!target && (
             <>
               <Shortcuts<Kind> label={t.kinds} selected={(Object.keys(KINDS) as Kind[]).filter((kind) => KINDS[kind].bitrate === bitrate && KINDS[kind].mono === mono)} options={[{ value: "music", label: t.music }, { value: "voice", label: t.voice }]} onPress={(kind) => set(KINDS[kind])} />
-              <ChoiceRadios label={T.output.quality} value={rateFor(ready)} onChange={(next) => set({ bitrate: next })}
+              <div className="rates"><ChoiceRadios label={T.output.quality} value={rateFor(ready)} onChange={(next) => set({ bitrate: next })}
                 options={RATES.map((value) => {
                   const about = formatBytes(sum(ready.map(({ sound }) => (sound.seconds * value * 1000) / 8)));
                   return isUseful(ready, value) && canWrite(ready, value)
                     ? { value, label: t.rates[value], description: !mono && ready.some((entry) => entry.sound.channels > 1 && goesMono(entry, value)) ? t.aboutMono(about) : t.about(about) }
                     : { value, label: t.rates[value], description: canWrite(ready, value) ? t.more : t.tooLow, disabled: true };
-                })} />
+                })} /></div>
             </>
           )}
           <Switch label={t.mono} checked={mono} onCheckedChange={(next) => set({ mono: next })} />

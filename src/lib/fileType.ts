@@ -4,7 +4,7 @@ export type ImageKind = "jpg" | "png" | "webp" | "avif" | "gif" | "bmp" | "ico" 
 /** Files with sound that can be opened. The last three are mostly videos, of which only the sound is used. */
 export type SoundKind = "mp3" | "m4a" | "wav" | "flac" | "ogg" | "aac" | "webm" | "mp4" | "mov";
 /** Written by some tools, but opened by none. */
-export type TextKind = "txt" | "json" | "html" | "csv";
+export type TextKind = "txt" | "json" | "html" | "csv" | "css";
 /** Everything that tools can write but not open. */
 type OutKind = TextKind | "xlsx";
 /** What tools can open. */
@@ -17,7 +17,7 @@ const SOUNDS: readonly FileKind[] = ["mp3", "m4a", "wav", "flac", "ogg", "aac", 
 export const isSound = (kind: FileKind): kind is SoundKind => SOUNDS.includes(kind);
 /** Files that mostly have a picture too. */
 export const isVideo = (kind: FileKind): boolean => ["mp4", "mov", "webm"].includes(kind);
-export const isText = (kind: FileKind): kind is TextKind => ["txt", "json", "html", "csv"].includes(kind);
+export const isText = (kind: FileKind): kind is TextKind => ["txt", "json", "html", "csv", "css"].includes(kind);
 export const isInput = (kind: FileKind): kind is InputKind => !isText(kind) && kind !== "xlsx";
 export const groupOf = (kind: InputKind): FileGroup => (kind === "pdf" ? "pdf" : isSound(kind) ? "audio" : "image");
 
@@ -41,6 +41,7 @@ export const MIME: Record<FileKind, string> = {
   json: "application/json",
   html: "text/html",
   csv: "text/csv",
+  css: "text/css",
   xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
   psd: "image/vnd.adobe.photoshop",
   raw: "image/x-raw",
