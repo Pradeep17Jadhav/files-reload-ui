@@ -29,7 +29,6 @@ export interface StageContext<E extends Entry = Entry> {
   /** The files that can be used, in order. */
   ready: E[];
   active: E;
-  /** Makes another file the active one. */
   activate(id: string): void;
   /** Puts the files that can be used into another order. */
   arrange(ids: string[]): void;
@@ -37,11 +36,9 @@ export interface StageContext<E extends Entry = Entry> {
 
 export interface ToolParts<E extends Entry> {
   tool: ToolMeta;
-  /** Words on the main button. */
   runLabel: string;
   /** Everything that the result depends on besides the files, to say when it is out of date. Never a password. */
   settings: unknown;
-  /** The choices of this tool. */
   options?: ((context: StageContext<E>) => ReactNode) | undefined;
   /** Every `Task` that looks into the files by itself. They go on when another file becomes the active one. */
   background?: ((context: StageContext<E>) => ReactNode) | undefined;

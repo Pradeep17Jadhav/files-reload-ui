@@ -21,7 +21,6 @@ export interface Filled {
 interface Level {
   width: number;
   height: number;
-  /** Red, green and blue. */
   rgb: Float32Array;
   hole: Uint8Array;
 }
@@ -257,7 +256,6 @@ function around(line: Line, { width, height }: Size): Area {
   return { x, y, width: Math.min(width, Math.ceil(right + room)) - x, height: Math.min(height, Math.ceil(bottom + room)) - y };
 }
 
-/** Takes away what the line covers. */
 export function eraseLine(image: Surface, line: Line): Surface {
   const { canvas, ctx } = image;
   // A preview is made on a copy of this size, so the saved picture finds the same pieces as the preview did.

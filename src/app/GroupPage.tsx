@@ -9,7 +9,6 @@ import { GROUPS, groupPath, searchTools, toolsOf, type ToolGroup } from "../tool
 import { RouterLink } from "./RouterLink";
 import { Cards, Topics } from "./ToolCards";
 
-/** All tools of one kind. */
 function GroupPage({ group }: { group: ToolGroup }) {
   const [text, setText] = useState("");
   const query = useDeferredValue(text).trim();

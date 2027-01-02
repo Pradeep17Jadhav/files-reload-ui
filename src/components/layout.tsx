@@ -9,7 +9,6 @@ export function Pair({ children }: { children: ReactNode }) {
   return <Grid container spacing={1.5}>{Children.map(children, (child) => <Grid size={6}>{child}</Grid>)}</Grid>;
 }
 
-/** Options that belong together, under a name. */
 export function OptionGroup({ title, children }: { title: string; children: ReactNode }) {
   return (
     <Stack spacing={1.25} role="group" aria-label={title}>

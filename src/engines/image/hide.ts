@@ -3,7 +3,6 @@ import { fromPixels, release, surface, type Surface } from "./canvas";
 import { channelOf, soften } from "./smooth";
 import { drawLine, type Line } from "./stroke";
 
-/** Hides parts of a picture. */
 export interface Hiding {
   areas: Area[];
   /** Painted by hand. */

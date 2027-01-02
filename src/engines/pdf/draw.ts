@@ -5,7 +5,6 @@ import { anchorPoint, leaningBox, tilePoints, type Area } from "../../lib/geomet
 import { canWrite, embedPicture, hexColor, loadPdf, name, notesOf, savePdf, SeenPage, seenPages, textPicture } from "./document";
 import type { NumberStyle, PageArea, PageNumberOptions, PageResize, PdfWatermarkOptions } from "./types";
 
-/** Draws a picture on some places, such as a signature. */
 export async function stampPicture(file: Blob, picture: Blob, places: PageArea[]): Promise<Blob> {
   const doc = await loadPdf(file);
   const image = await embedPicture(doc, picture);

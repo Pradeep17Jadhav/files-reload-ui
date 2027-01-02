@@ -146,13 +146,11 @@ async function toEdited(origins: readonly ImageOrigin[]): Promise<{ sources: Edi
   return { sources: sources.map((source, i) => ({ source, before: origins[i]!.ops })), transfer, heavy: isHeavy(Math.max(...origins.map(({ file }) => file.size))) };
 }
 
-/** Several pictures on one, such as a collage. */
 export async function runComposition(origins: readonly ImageOrigin[], composition: Composition, output: ImageOutput, options: RunOptions): Promise<ImageResult> {
   const { sources, ...more } = await toEdited(origins);
   return imagePool.run("compose", { sources, composition, output }, { ...options, ...more });
 }
 
-/** Pictures that follow each other in a GIF. */
 export async function runAnimation(origins: readonly ImageOrigin[], job: Omit<AnimationJob, "sources">, options: RunOptions): Promise<Blob> {
   const { sources, ...more } = await toEdited(origins);
   return imagePool.run("animate", { sources, ...job }, { ...options, ...more });
@@ -180,7 +178,6 @@ export async function picturesToPdf(works: readonly WorkFile[], { layout, resize
   return runPdf("fromImages", { sources, layout, resize }, { ...run, transfer, size: sum(works.map(({ size }) => size)) });
 }
 
-/** Reads the words in a JPG or a PNG. */
 export const readWords = (picture: Blob, size: Size, languages: Language[], options: RunOptions): Promise<ReadPage> => ocrPool.run("read", { picture, size, languages }, options);
 
 export const inspectPdf = (file: Blob, takes: Takes | null = null): Promise<PdfInfo | null> => runPdf("inspect", { file, takes });

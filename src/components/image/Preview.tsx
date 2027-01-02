@@ -55,12 +55,10 @@ function useEdited({ entry: { work, image }, request, requestKey }: PreviewProps
 export const useEditedPicture = (entry: ImageEntry, ops: Op[]) =>
   useEdited({ entry, request: { origin: originOf(entry.work), ops, output: PREVIEW_OUTPUT }, requestKey: keyOf(ops) });
 
-/** A picture in its place. */
 function Picture({ src, alt, size }: { src: string | undefined; alt: string; size: Size }) {
   return <ZoomBox className="preview-box checker" real={size} actual pan>{src && <img className="fitted" src={src} alt={alt} draggable={false} />}</ZoomBox>;
 }
 
-/** The picture after the edits. */
 export function EditPreview(props: PreviewProps) {
   const { src, busy, failed } = useEdited(props);
   return (

@@ -277,6 +277,17 @@ test("the choices of a tool fit a laptop without scrolling", async ({ page }) =>
   }
 });
 
+test("the page for unknown addresses helps people, and stays out of search engines", async ({ page, request }) => {
+  const html = await (await request.get("/404.html")).text();
+  expect(html).toContain('<meta name="robots" content="noindex">');
+  expect(html).not.toContain('rel="canonical"');
+  expect(await (await request.get("/sitemap.xml")).text()).not.toContain("404");
+  await page.goto("/404.html");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("This page does not exist");
+  await page.getByRole("link", { name: "See all tools" }).click();
+  await expect(page).toHaveURL("/");
+});
+
 test("the footer is large on pages without a tool, and one line on tools", async ({ page }) => {
   const footer = page.getByRole("contentinfo");
   for (const path of ["/", "/audio/", "/privacy/", "/terms/", "/licenses/", "/404.html"]) {

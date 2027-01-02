@@ -61,7 +61,6 @@ export function NumberSlider({ label, value, min, max, step = 1, unit = "", disa
 
 const QUICK = [1, 3, 5, 10];
 
-/** How long a sound takes to come and to go, and how. */
 export function FadeFields({ value, set, max = 30, quick = false }: { value: Fades; set: Update<Fades>; max?: number; quick?: boolean }) {
   const line = (edge: "in" | "out", label: string) => (
     <>
@@ -78,7 +77,6 @@ export function FadeFields({ value, set, max = 30, quick = false }: { value: Fad
   );
 }
 
-/** A part by the times of its edges. */
 export function SpanFields({ span, length, longest, onChange }: { span: Span; length: number; longest?: number | undefined; onChange(span: Span): void }) {
   return (
     <Pair>

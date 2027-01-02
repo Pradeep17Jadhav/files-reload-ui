@@ -6,7 +6,6 @@ export interface VideoInfo {
   sounds: number;
 }
 
-/** What to take out of a video. */
 export interface Cut {
   /** In seconds. `null` for all of it. */
   span: { start: number; end: number } | null;

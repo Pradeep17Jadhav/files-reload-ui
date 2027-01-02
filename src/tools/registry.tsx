@@ -118,7 +118,6 @@ export interface ToolMeta {
   load(): Promise<{ default: ComponentType<ToolProps> }>;
 }
 
-/** What every tool page gets. */
 export interface ToolProps {
   tool: ToolMeta;
 }

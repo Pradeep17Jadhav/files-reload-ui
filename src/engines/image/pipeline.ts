@@ -267,7 +267,6 @@ export async function writeVersions(
   return results;
 }
 
-/** Several pictures on one. */
 export async function writeComposition(
   { sources, composition, output }: { sources: EditedSource[]; composition: Composition; output: ImageOutput }, progress: (value: number) => void,
 ): Promise<ImageResult> {
@@ -294,7 +293,6 @@ async function reopen(frame: Blob): Promise<Surface> {
   return image;
 }
 
-/** Pictures that follow each other in a GIF. */
 export async function writeAnimation({ sources, frames, order, delay, repeat }: AnimationJob, progress: (value: number) => void): Promise<Blob> {
   const writer = await gifWriter(repeat, 255);
   /** Frames that are shown again on the way back. Packed they are small, and a picture is opened only once. */

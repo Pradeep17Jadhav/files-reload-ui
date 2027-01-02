@@ -171,7 +171,6 @@ export interface Silences {
 }
 export const findSilences = async (work: WorkFile, search: { threshold: number | null; least: number; keep?: number }, run: RunOptions = {}): Promise<Silences> =>
   previewPool.run("silences", { pcm: await openSound(work), ...search }, run);
-/** How loud a sound will be. */
 export const findLevels = async (plan: SoundPlan, run: RunOptions = {}): Promise<Levels> => previewPool.run("levels", await toRecipe(plan), run);
 /** The sound of a video as it is, with its details. */
 export async function copyOut(work: WorkFile, span: Span | null, tags: Tags, run: RunOptions): Promise<Blob> {

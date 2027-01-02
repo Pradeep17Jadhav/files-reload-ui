@@ -10,7 +10,6 @@ export const ONE_WAY = ["sharpness", "noise"] as const;
 export type SliderName = (typeof BOTH_WAYS)[number] | (typeof ONE_WAY)[number];
 export type Sliders = Record<SliderName, number>;
 
-/** Light and color of a photo. */
 export interface Adjustments extends Sliders {
   filter: PhotoFilter;
   /** How much of the filter, 0 to 100. */

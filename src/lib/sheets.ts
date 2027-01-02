@@ -1,8 +1,6 @@
 import type { Size } from "./geometry";
 import { countTo } from "./lists";
 
-/** Several pages on one sheet of paper. */
-
 export type SheetOrder = "normal" | "booklet" | "repeat";
 export const PER_SHEET = [2, 4, 6, 8, 9, 16] as const;
 
@@ -32,7 +30,6 @@ export interface SheetGrid {
   sheet: Size;
   columns: number;
   rows: number;
-  /** The size of each place. */
   cell: Size;
 }
 

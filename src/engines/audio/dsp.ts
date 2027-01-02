@@ -86,7 +86,6 @@ export function resample(pcm: Pcm, rate: number): Pcm {
 
 const sampleAt = (pcm: Pcm, seconds: number) => clamp(Math.round(seconds * pcm.rate), 0, lengthOf(pcm));
 
-/** Only this part. */
 export function trim(pcm: Pcm, { start, end }: Span): Pcm {
   const from = Math.min(sampleAt(pcm, start), lengthOf(pcm) - 1);
   const to = Math.max(from + 1, sampleAt(pcm, end));
@@ -172,7 +171,6 @@ export function toStereo(channels: Channel[]): Channel[] {
   });
 }
 
-/** One or two channels, as many as asked for. */
 export function withChannels(pcm: Pcm, count: number): Pcm {
   if (pcm.channels.length === count) return pcm;
   return count === 1 ? toMono(pcm, "both") : { ...pcm, channels: [pcm.channels[0]!, pcm.channels[0]!] };
@@ -243,7 +241,6 @@ function under(voices: readonly Channel[], rate: number, db: number): Channel {
   return out;
 }
 
-/** Several sounds at the same time. */
 export function mix(layers: readonly Layer[]): Pcm {
   const sounds = alike(layers.map(({ pcm }) => pcm));
   const { rate, channels } = sounds[0]!;

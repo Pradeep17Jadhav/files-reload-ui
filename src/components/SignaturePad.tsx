@@ -7,7 +7,6 @@ import { UndoButtons } from "./UndoButtons";
 
 const t = TOOL.sign;
 
-/** A place to sign with a mouse, a pen or a finger. */
 export function SignaturePad({ color, onInk }: { color: string; onInk(ink: Ink | null): void }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [strokes, setStrokes] = useState<Point[][]>([]);

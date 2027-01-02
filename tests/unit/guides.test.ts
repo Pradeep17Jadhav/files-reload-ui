@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import { expect, test } from "vitest";
-import { loadPage, PAGES } from "../../src/app/router";
+import { loadPage, NOT_FOUND, PAGES } from "../../src/app/router";
 import { headOf } from "../../src/app/seo";
 import type { Guide } from "../../src/tools/guide";
 import { TOOLS } from "../../src/tools/registry";
@@ -32,7 +32,7 @@ test("guides are fit for search engines, and lead to other tools", async () => {
 });
 
 test("every page has a title and a description of its own", async () => {
-  const pages = await Promise.all(PAGES.map(({ path }) => loadPage(path)));
+  const pages = await Promise.all([...PAGES, NOT_FOUND].map(({ path }) => loadPage(path)));
   for (const key of ["title", "description"] as const) expect(new Set(pages.map((page) => page[key])).size, key).toBe(pages.length);
   for (const { path, title } of pages) expect(title.length, path).toBeLessThanOrEqual(60);
 });

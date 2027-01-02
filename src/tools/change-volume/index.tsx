@@ -35,7 +35,6 @@ export default function ChangeVolume({ tool }: ToolProps) {
   );
 }
 
-/** How loud it is, and how loud it will be. */
 function NowAndAfter({ work, ops, held }: { work: WorkFile; ops: AudioOp[]; held(now: Levels): boolean }) {
   const plan: SoundPlan = { from: "one", work, ops };
   const { made: now } = useMade((signal) => findLevels({ from: "one", work, ops: [] }, { signal }), "");

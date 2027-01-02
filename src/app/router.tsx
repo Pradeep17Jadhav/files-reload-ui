@@ -54,7 +54,7 @@ export const PAGES: readonly PageInfo[] = [
 ];
 /** Stands in for every address without a page. */
 export const NOT_FOUND: PageInfo = {
-  path: "/404/", title: `${T.notFound.title} | ${T.brand}`, description: T.home.description,
+  path: "/404/", title: `${T.notFound.title} | ${T.brand}`, description: T.notFound.text,
   source: "src/app/NotFound.tsx", load: async () => (await import("./NotFound")).NotFound,
 };
 

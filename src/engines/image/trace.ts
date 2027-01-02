@@ -4,7 +4,6 @@ import { scaledSize, scaleToSide } from "../../lib/geometry";
 import { scaledPixels, type Surface } from "./canvas";
 
 export interface TraceOptions {
-  /** How many colors the drawing has. */
   colors: number;
   detail: "simple" | "normal" | "fine";
 }

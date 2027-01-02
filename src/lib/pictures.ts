@@ -34,7 +34,6 @@ export async function turnedPicture(picture: Blob, { quarters, flipX, flipY }: {
   return pngOf(canvas);
 }
 
-/** Every pixel of a small picture. */
 export async function pixelsOf(picture: Blob): Promise<ImageData> {
   const bitmap = await createImageBitmap(picture);
   const { width, height } = bitmap;

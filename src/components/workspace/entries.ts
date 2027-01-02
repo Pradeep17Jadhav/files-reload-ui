@@ -27,7 +27,6 @@ export type ImageEntry = Entry & { image: ImageInfo };
 export type SoundEntry = Entry & { sound: SoundInfo };
 export type VideoEntry = Entry & { video: VideoInfo };
 
-/** A finished file. */
 export interface OutFile {
   name: string;
   blob: Blob;

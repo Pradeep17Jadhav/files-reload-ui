@@ -1,4 +1,3 @@
-/** What is wrong with a JSON text. */
 export type JsonProblem = "ends" | "value" | "comma" | "last-comma" | "colon" | "key" | "quotes" | "comment" | "text" | "number" | "more" | "deep" | "large";
 
 /** Tells where a text stops being JSON, both counted from 1. */

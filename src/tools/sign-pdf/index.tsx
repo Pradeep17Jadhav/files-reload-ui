@@ -22,7 +22,6 @@ import { runPdf } from "../../workers/clients";
 import type { ToolProps } from "../registry";
 
 const t = TOOL.sign;
-/** Fonts of the device, since none may come from elsewhere. */
 const FONTS = {
   flowing: HAND_FONT,
   formal: '"Edwardian Script ITC", "Lucida Calligraphy", "Apple Chancery", "Snell Roundhand", cursive',
