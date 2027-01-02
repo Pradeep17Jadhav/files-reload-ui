@@ -14,7 +14,7 @@ remove a page, and before you change a title, a description or a guide.
 | `sitemap.xml`, and its line in `robots.txt` | `scripts/prerender.mjs` | Yes |
 | Guide below each tool | `src/tools/<id>/guide.ts`, shown by `src/app/ToolGuide.tsx` | Words by hand |
 | Breadcrumbs | `ToolGuide.tsx` for people, `seo.ts` for search engines. Both have to say the same | Yes |
-| Picture for shared links | `public/share.png`, 1200 × 630, the same for all pages | Yes |
+| Picture for shared links | `public/share.png`, 1200 × 630, the same for all pages. It names the groups of tools, so make it again when a group is added | By hand |
 | Slash at the end of addresses, and security headers | `vercel.json` | Yes |
 | Page for unknown addresses | `dist/404.html`, sent with status 404 and `noindex` | Yes |
 

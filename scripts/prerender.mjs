@@ -75,7 +75,8 @@ const files = readdirSync("dist", { recursive: true }).map((name) => join("dist"
 const problems = [];
 for (const file of files) {
   if (file.endsWith(".map")) problems.push(`${file} is a source map`);
-  if (statSync(file).size > 25 * 1024 * 1024) problems.push(`${file} is over the 25 MiB limit of the host`);
+  // The most that Cloudflare Pages takes, so that the site can move to another host at any time.
+  if (statSync(file).size > 25 * 1024 * 1024) problems.push(`${file} is over the limit of 25 MiB for a file`);
   if (/\.(js|css)$/.test(file) && /[#@] ?sourceMappingURL=/.test(readFileSync(file, "utf8"))) problems.push(`${file} points to a source map`);
 }
 // Their licenses ask for a file of their own that is the same as the original.

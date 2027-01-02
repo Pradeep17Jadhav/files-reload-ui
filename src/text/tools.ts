@@ -3,6 +3,7 @@ import type { InvoiceKind } from "../lib/invoice";
 import type { JsonProblem } from "../engines/text/json";
 import { counted } from "./en";
 
+/** `page 3`, `pages 1-3, 5`, from numbers as `formatPages` writes them. */
 const pagesBy = (numbers: string): string => `${/[,-]/.test(numbers) ? "pages" : "page"} ${numbers}`;
 
 /** What only single tools say. Apart from the other texts, so that pages without a tool do not load it. */

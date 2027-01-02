@@ -2,8 +2,9 @@
 
 **PDF, image, audio, video and code tools. Your files never leave your device.**
 
-There are 84 tools: 29 for PDF, 24 for images, 18 for audio, 4 for video, and 9 for text and code. All work happens in the browser. There is no upload, no account, no tracking, and no server that receives or stores files. The browser tests fail
-on any request that is not a plain GET to the site itself, and a Content Security Policy blocks connections to every other address.
+There are 84 tools: 29 for PDF, 24 for images, 18 for audio, 4 for video, and 9 for text and code. All work happens in the browser. There is no upload, no account,
+no tracking, and no server that receives or stores files. The browser tests fail on any request that is not a plain GET to the site itself, and a Content Security
+Policy blocks connections to every other address.
 
 | Command | What it does |
 | --- | --- |
@@ -31,7 +32,7 @@ src/
   workers/      runs the engines beside the page, so that it never freezes
   lib/          small helpers without any screen: names, sizes, page numbers, lists
   text/         all the text, for a later translation: en.ts for every page, tools.ts for the tools
-scripts/        the security headers, and the step that writes the pages and checks the build
+scripts/        the security headers, and the step that writes the pages, leaves out unused styles and checks the build
 tests/          unit/ for the building blocks, e2e/ for every tool in a browser
 docs/           how to add a tool, SEO rules, decisions, and what is not tested yet
 ```
@@ -39,6 +40,7 @@ docs/           how to add a tool, SEO rules, decisions, and what is not tested 
 - The home page, search, menus and "Go on with this result" come from `src/tools/registry.tsx`.
 - A tool is made from `ImageTool`, `PdfTool`, `SoundTool` or another frame, and is mostly its options.
 - The security headers are in `scripts/headers.mjs`. The site is on Vercel, which reads them from `vercel.json`, and a unit test keeps both the same. The build also writes `dist/_headers` for Cloudflare.
+- Who runs the site, and its address, are in `src/app/owner.ts`. The links to other projects in the large footer are in `src/lib/projects.ts`.
 - `docs/decisions.md` says why things are the way they are, and `docs/pending-tests.md` what has not been tested.
 - `AGENTS.md` has the rules of the code in short, for coding agents and for people.
 

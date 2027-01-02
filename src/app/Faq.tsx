@@ -22,7 +22,7 @@ const PARTS: readonly Part[] = [
   },
   {
     id: "results", title: "Results and quality", questions: [
-      { id: "where", ask: "Where do my results go?", answer: <>They stay in the open tab until you download them. Then they are where your browser puts downloads, usually a folder with that name. When you close the tab without downloading, or if it crashes, they are gone, and nobody can bring them back.</> },
+      { id: "where", ask: "Where do my results go?", answer: <>They stay in the open tab until you download them. Then they are where your browser puts downloads, usually a folder with that name. A single picture or text can also be copied with a button, to paste it into another program. When you close the tab without downloading, or if it crashes, they are gone, and nobody can bring them back.</> },
       { id: "original", ask: "Is my original file changed?", answer: <>No. A tool always makes a new file, and never writes to the one you chose.</> },
       { id: "bigger", ask: "Why did my file get bigger?", answer: <>Tools for pictures and PDF files save with full quality, so that nothing gets worse. For a picture that was compressed a lot before, that can need more space. Use <To href="/compress-image/">Compress image</To> or <To href="/compress-pdf/">Compress PDF</To> afterwards, or <To href="/fit-size/">Make files fit a limit</To> when a form asks for a size.</> },
       { id: "different", ask: "Why does my result look or sound a little different?", answer: <>Formats such as JPG and MP3 leave out small details each time they are saved. Other programs can also show fonts and colors in their own way. Keep the original, so that you can always start again from it.</> },

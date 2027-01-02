@@ -5,7 +5,9 @@ What nobody has tested yet, mostly since it needs a real device, a real file or 
 All tests passed last for version 1.6.0, on 1 January 2027: 132 unit tests, 191 in Chromium, 189 in Firefox (2 skipped) and 66 in WebKit (125 skipped,
 since WebKit for Windows cannot draw in workers, record or play sound). After the questions of the guides changed, the tests of the guides, the site and most tools ran
 again in Chromium, also against the real site.
-On 2 January 2027, after PNG files got fewer colors and results a copy button, 136 unit tests and 196 in Chromium passed. Firefox and WebKit have not run since.
+On 2 January 2027, after PNG files got fewer colors and results a copy button, 136 unit tests and 196 in Chromium passed. After the links to other projects
+in the footer, 137 unit tests and 197 in Chromium passed. After the longer guides, the unit tests and the tests of the site, the guides and access ran again in Chromium.
+Firefox and WebKit have not run since 1 January.
 
 ## Everywhere
 

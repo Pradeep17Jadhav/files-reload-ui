@@ -222,17 +222,19 @@ The phone numbers below (paint, reaction, main-thread tasks) are from before the
 
 | What | Target | Measured |
 | --- | --- | --- |
-| JavaScript for the home page | 180 KB | 170.5 KB |
+| JavaScript for the home page | 180 KB | 171.6 KB |
 | Styles | 70 KB | 59 KB |
-| Extra for a tool page | 100 KB | 76 KB at most |
-| Everything for the first visit, before a file is added | none set | 279 KB for the home page, 297 to 341 KB for a tool |
+| Extra for a tool page | 100 KB | 78.4 KB at most |
+| Everything for the first visit, before a file is added | none set | 279 KB for the home page, 297 to 348 KB for a tool |
 | Largest Contentful Paint, simulated phone (4 times slower processor, 1.6 Mbit/s, 150 ms delay) | 2.5 s | 1.8 to 2.0 s |
 | Slowest reaction to a click, 4 times slower processor | 200 ms | 112 ms |
 | Main-thread tasks while working | 50 ms | Up to 90 ms with the processor slowed 4 times. **Not met there.** These are the page showing results, not the file work, which is in workers. Not measured without slowing |
 | Opening a 48 megapixel photo | none set | 0.4 s |
 | Engines on the home page | None | None, checked by a test |
 
-**What a page loads.** The styles of UIReload are one file for 120 components. `scripts/unusedStyles.mjs` leaves out those that no script of the site can show, which
+**The limit of 25 MiB for a file** is what Cloudflare Pages takes. The site is on Vercel now, and keeps to it so that it can move at any time.
+
+**What a page loads.** The styles of UIReload are one file for 128 components. `scripts/unusedStyles.mjs` leaves out those that no script of the site can show, which
 took the styles from 101 to 59 KB. The texts of the tools are apart from the others. What stays in every page is React, the menus with all tools, and the font. The
 texts of all tools still come together, 13 KB, since a file for each would save less than it costs in requests. Nothing is loaded ahead: no service worker, no loading on hover.
 

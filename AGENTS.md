@@ -33,10 +33,10 @@ and links to a page with props, defaults and an example for each. Prefer it over
 | `src/components/pdf/`, `image/`, `audio/` | The frames for one kind of file (`PdfTool`, `ImageTool`, `SoundTool`) and their parts |
 | `src/engines/pdf/`, `image/`, `audio/`, `video/`, `text/`, `ocr/` | The real work, without any UI or visible text |
 | `src/workers/` | Runs the engines. Pages call `clients.ts` for PDF and pictures, `sound.ts` for audio, `video.ts` for videos, and `text.ts` for texts |
-| `src/lib/` | Small helpers without UI |
-| `src/app/` | The site around the tools: router, home page, footer. `infoPages.ts` lists the pages to read, such as privacy and terms |
+| `src/lib/` | Small helpers without UI, and `projects.ts` with the other projects of the owner, which the large footer links to |
+| `src/app/` | The site around the tools: router, home page, footer. `infoPages.ts` lists the pages to read, such as privacy and terms, and `owner.ts` has the address of the site and who runs it |
 | `src/text/` | All visible text. `en.ts` has what every page may need, `tools.ts` what only single tools say (`TOOL`) |
-| `scripts/` | Security headers, and the step that writes the pages and checks the build |
+| `scripts/` | Security headers, and the step that writes the pages, leaves out unused styles and checks the build |
 | `tests/unit/`, `tests/e2e/` | Vitest and Playwright |
 
 Engines never import from `components`, `tools`, `app`, `workers` or `text`.

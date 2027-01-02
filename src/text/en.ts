@@ -8,7 +8,6 @@ import type { ImageNote, WriteFormat } from "../engines/image/types";
 import type { PdfNote } from "../engines/pdf/types";
 /** `1 box`, `3 boxes`. */
 export const counted = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`;
-/** `page 3`, `pages 1-3, 5`, from numbers as `formatPages` writes them. */
 
 /** Every word on the site, in one place, so that another language is one more file like this. */
 export const T = {
