@@ -9,7 +9,7 @@ remove a page, and before you change a title, a description or a guide.
 | --- | --- | --- |
 | Address of the site | `SITE` in `src/app/owner.ts`. Canonical links, sitemap, share picture and structured data need it | Set once |
 | One finished HTML file for each page | `scripts/prerender.mjs`, from `PAGES` in `src/app/router.tsx` | Yes |
-| Title and description | `PAGES`. A tool takes its title from `guide.ts`, and its description from the registry | Words by hand |
+| Title and description | `PAGES`. A tool takes both from `guide.ts` | Words by hand |
 | Canonical link, share tags, structured data | `headOf` in `src/app/seo.ts` | Yes |
 | `sitemap.xml`, and its line in `robots.txt` | `scripts/prerender.mjs` | Yes |
 | Guide below each tool | `src/tools/<id>/guide.ts`, shown by `src/app/ToolGuide.tsx` | Words by hand |
@@ -38,14 +38,16 @@ Structured data is `WebSite` and `Organization` on the home page, `WebApplicatio
 ## A new tool
 
 1. Choose the `id` in the registry with the words people search for, such as `merge-pdf`. It is the address.
-2. Write its `description` in the registry. The router adds "Free, and your files never leave your device." to it, so keep it under about 110 letters.
+2. Write its `description` in the registry. It is what people read on the cards and above the tool, so keep it to one short sentence.
 3. Write `guide.ts`. `src/tools/guide.ts` explains each part, and `merge-pdf` is an example:
    - `title` begins with the exact name of the tool, then other words people search for. At most 46 letters, since the name of the site follows.
+   - `description` is what search results show below the title: what the tool does, with formats, sizes and uses that people search for. At most 160 letters.
    - `how` is a heading such as "How to merge PDF files".
    - `steps`: three or four, with the real names of the buttons.
    - `facts`: formats and limits, at least two.
    - `questions`: six to eight, the most important one first, since that one is open. Ask as people type it into Google ("How do I compress a PDF to
-     100 KB?"), and begin the answer with the answer. No answer may stand on another tool too.
+     100 KB?"), and begin the answer with the answer. Then one to three sentences more, each with something new: an example, a limit, a tip, or the tool that comes next.
+     Use the words that people search for where they fit by themselves. Never repeat a word only for search engines, since they count that as spam. No answer may stand on another tool too.
    - `related`: three or four tools that people need before or after this one. Add the new tool to the guides of those as well, so that links lead to it.
 4. A tool without files needs the classes `tool-page` and `workspace`, so that the guide goes away when somebody begins.
 
@@ -86,7 +88,7 @@ The page, its place in the sitemap, the tags and the structured data then come b
 | `tests/unit/hosting.test.ts` | `vercel.json` sends the same security headers as `scripts/headers.mjs` |
 | `npm run build` | Sizes, and a warning when `SITE` is missing |
 
-Nothing checks the length of descriptions, whether the words are true, or redirects. Look at those yourself.
+Nothing checks the length of descriptions of pages without a tool, whether the words are true, or redirects. Look at those yourself.
 
 After new pages are published:
 

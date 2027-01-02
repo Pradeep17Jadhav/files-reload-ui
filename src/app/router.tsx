@@ -71,5 +71,5 @@ export async function loadPage(path: string): Promise<LoadedPage> {
   const { title, description, load, tool = null } = page ?? NOT_FOUND;
   // A tool is of use without its guide, so it opens even when that could not be loaded.
   const [Page, below] = await Promise.all([load(), tool && loadGuide(tool).catch(() => null)]);
-  return { path: page?.path ?? path, title: below ? `${below.guide.title} | ${T.brand}` : title, description, Page, tool, below };
+  return { path: page?.path ?? path, title: below ? `${below.guide.title} | ${T.brand}` : title, description: below?.guide.description ?? description, Page, tool, below };
 }

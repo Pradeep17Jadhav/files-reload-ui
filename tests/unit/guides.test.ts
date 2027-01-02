@@ -20,6 +20,9 @@ test("guides are fit for search engines, and lead to other tools", async () => {
   for (const { id, name, guide } of all) {
     expect(guide.title.startsWith(name), `${id}: begins with its name`).toBe(true);
     expect(guide.title.length, `${id}: title`).toBeLessThanOrEqual(46);
+    expect(guide.description.length, `${id}: description`).toBeGreaterThan(70);
+    expect(guide.description.length, `${id}: description`).toBeLessThanOrEqual(160);
+    for (const [ask, answer] of guide.questions) expect(answer.match(/[.?!]”?(?= |$)/g)!.length, `${id}: ${ask}`).toBeGreaterThanOrEqual(2);
     expect([3, 4], `${id}: steps`).toContain(guide.steps.length);
     expect(guide.facts.length, `${id}: facts`).toBeGreaterThanOrEqual(2);
     expect([6, 7, 8], `${id}: questions`).toContain(guide.questions.length);
