@@ -77,3 +77,5 @@ parts. What is typed there is never remembered, and is only ever shown as text. 
 - `docs/decisions.md`: why things are the way they are, and what was left out. Read it before you change a library or a default, and update it with them.
 - `docs/pending-tests.md`: what nobody has tested yet. Add what you could not test, and remove what you did.
 - `README.md`: for people who are new here. Update it when a command or a folder changes.
+
+There is no changelog, and the owner does not want one for this project. Do not add it: the commits say what changed, and `docs/decisions.md` says why.
