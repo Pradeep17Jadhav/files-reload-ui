@@ -124,6 +124,9 @@ export const T = {
   footer: {
     more: "About",
     legal: "Legal",
+    projects: "More from Pradeep",
+    /** Before the name of the library. */
+    builtWith: "Built with",
     legalNotice: "Legal notice",
     privacy: "Privacy, and how to check it",
     terms: "Terms of use",
@@ -138,7 +141,7 @@ export const T = {
     accessibility: "Accessibility",
     contents: "On this page",
     /** Change it together with the words of a legal page. */
-    changed: "Last updated on 1 January 2027",
+    changed: "Last updated on 2 January 2027",
     forget: "Clear saved options",
     forgotten: "Your saved options are cleared.",
     lead: "PDF, image, audio, video and text tools that work in your browser. Free, without an account, and your files never leave your device.",

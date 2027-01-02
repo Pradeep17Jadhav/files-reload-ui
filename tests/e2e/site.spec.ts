@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { unzipSync } from "fflate";
 import { INFO_PAGES } from "../../src/app/infoPages";
 import { OWNER } from "../../src/app/owner";
+import { BUILT_WITH, PROJECTS } from "../../src/lib/projects";
 import { expect, needsDrawing, openTool, readPdf, runTool, test } from "./helpers";
 import { TOOLS } from "./tool-names";
 import { fixture } from "./fixtures";
@@ -293,6 +294,11 @@ test("the footer is large on pages without a tool, and one line on tools", async
   for (const path of ["/", "/audio/", "/privacy/", "/terms/", "/licenses/", "/404.html"]) {
     await page.goto(path);
     await expect(footer.getByRole("link", { name: "All 29 PDF tools" }), path).toBeVisible();
+    for (const { name, url } of [...PROJECTS.filter(({ show }) => show), BUILT_WITH]) {
+      const link = footer.getByRole("link", { name });
+      await expect(link, path).toHaveAttribute("href", url);
+      expect(await link.getAttribute("rel") ?? "", name).not.toContain("nofollow");
+    }
   }
   // Every page to read opens from there, and has the large footer too.
   for (const { name, path } of INFO_PAGES) {

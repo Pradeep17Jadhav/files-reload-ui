@@ -2,6 +2,7 @@ import { Link } from "uireload/components/link";
 import { PageFooter } from "uireload/components/page-footer";
 import { Stack } from "uireload/components/stack";
 import ShieldOutlined from "uireload/icons/ShieldOutlined";
+import { BUILT_WITH, PROJECTS } from "../lib/projects";
 import { T } from "../text/en";
 import { GROUPS, groupPath, toolPath, TOOLS, toolsOf, type ToolGroup } from "../tools/registry";
 import { INFO_PAGES } from "./infoPages";
@@ -29,6 +30,7 @@ const COLUMNS = [
     title: legal ? T.footer.legal : T.footer.more,
     links: INFO_PAGES.filter((page) => !!page.legal === legal).map(({ name, path }) => ({ label: name, href: path })),
   })),
+  { title: T.footer.projects, links: PROJECTS.filter(({ show }) => show).map(({ name, url }) => ({ label: name, href: url, external: true })) },
 ];
 
 /** Large, with the way to everything, on pages to read and to choose from. */
@@ -40,8 +42,8 @@ export const FullFooter = () => (
     brand={<RouterLink href="/" className="brand" aria-label={T.nav.home}><Logo />{T.brand}</RouterLink>}
     description={T.footer.lead}
     groups={COLUMNS}
-    classNames={{ "group-title": "footer-title" }}
-    bottomStart={T.footer.rights}
+    classNames={{ about: "footer-about", "group-title": "footer-title", "bottom-start": "footer-rights" }}
+    bottomStart={<>{T.footer.rights} {T.footer.builtWith} <Link href={BUILT_WITH.url} external>{BUILT_WITH.name}</Link></>}
     bottomEnd={<span className="footer-promise"><ShieldOutlined />{T.promise.title}</span>}
   />
 );

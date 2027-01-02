@@ -126,6 +126,9 @@ main { flex: 1; outline: none; }
 .full-footer { --uir-page-footer-max-width: 84rem; --uir-page-footer-pad-block: 3rem; --uir-page-footer-fill: var(--plum); --uir-page-footer-border: transparent; --uir-border: #573048; color: var(--uir-text); }
 .full-footer strong { color: var(--marigold); font-weight: 600; }
 .footer-title { margin-bottom: 0.5rem; }
+.full-footer .footer-rights a { color: inherit; font-size: inherit; }
+/* Narrow enough that all groups of links stand in one row. */
+@media (min-width: 80rem) { .full-footer .footer-about { flex: 0 0 15rem; } .full-footer { --uir-page-footer-group-min: 5.75rem; } }
 .footer-promise { display: inline-flex; align-items: center; gap: 0.4rem; }
 .footer-promise svg { width: 1.1rem; height: 1.1rem; color: var(--mint); }
 /* The menus: a column for each topic where there is room, and the icons of the tools in the color of their kind. */

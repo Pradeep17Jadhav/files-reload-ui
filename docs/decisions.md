@@ -112,6 +112,8 @@ These are judgments from reading and small trials, not from building each one.
 - All of them are in `src/app/infoPages.ts`, which makes their addresses and their links in the footer. Pages without a tool have the large footer.
 - **Every sentence has to be true for the code.** A change in what is stored, sent or promised changes these pages too, and the date in `T.footer.changed`.
 - **Who runs the site** is in `src/app/owner.ts`, as its owner gave it. The contact page, the legal notice, the privacy page and the terms take it from there.
+- **Other projects of the owner** are in `src/lib/projects.ts`, and only the large footer links to them: the few with `show` as its last group, and UIReload in its
+  last line. A tool keeps its one line without them. AuthReload is not in any text, since no page is about building a sign-in.
 - The pages were not checked by a lawyer. They do not claim to follow a certain law or standard.
 
 ## Own small pieces instead of libraries

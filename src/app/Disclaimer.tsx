@@ -27,7 +27,7 @@ export function Disclaimer() {
       <Heading>Names of others</Heading>
       <p>The names of companies, websites, file formats and authorities only say what a tool works with. They belong to their owners. FilesReload is not connected with them, and they have not approved it.</p>
       <Heading>Links to other websites</Heading>
-      <p>Some pages link to other websites, such as the source code of a program. We do not control them and are not responsible for what they show or do.</p>
+      <p>The projects that the bottom of the site links to are our own. Some pages also link to websites of others, such as the source code of a program. We do not control those and are not responsible for what they show or do.</p>
       <Heading>Responsibility</Heading>
       <p>How far we are responsible is in <Link as={RouterLink} href="/terms/#no-guarantee">the terms of use</Link>.</p>
     </TextPage>
